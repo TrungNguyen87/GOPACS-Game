@@ -233,7 +233,7 @@ export const en = {
         winter: 'You do not sell electricity. You sell a promise: “If you call me, I will use less.”',
         summer: 'A promise again: “If you call me, I will use more.”',
       } satisfies Record<Season, string>,
-      final: 'Once signed, a bid cannot be changed or withdrawn.',
+      final: 'Once signed, a bid cannot be changed or\u00a0withdrawn.',
     },
     board: {
       bids: 'bids, lowest price first',

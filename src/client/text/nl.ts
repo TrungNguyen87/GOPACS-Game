@@ -216,7 +216,7 @@ export const nl: Texts = {
       least: 'Minstens',
       leastText: (hours) => `${num(hours)} uur per afroep`,
       promise: {
-        winter: 'Je verkoopt geen\u00a0stroom. Je verkoopt een belofte: ‘Als jullie bellen, verbruik ik minder.’',
+        winter: 'Je verkoopt geen\u00a0stroom. Je verkoopt een\u00a0belofte: ‘Als jullie bellen, verbruik ik minder.’',
         summer: 'Weer een belofte: ‘Als jullie bellen, verbruik ik meer.’',
       },
       final: 'Getekend is getekend: een bod kun je niet wijzigen of intrekken.',
