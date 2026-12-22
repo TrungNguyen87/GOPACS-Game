@@ -123,7 +123,7 @@ export function Award({ view, serverNow }: SceneProps) {
       <Head h={t.host.award.h} s={t.host.award.s(bids.filter((b) => b.taken > 0).length)} view={view} serverNow={serverNow}>
         {share !== null && <p class="sub note">{t.host.award.same(t.f.pct(tapShare(view, HELPS.winter) ?? 0))}</p>}
       </Head>
-      <MeritChart bids={bids} need={request} needText={t.host.board.asked(request)} tone="contract" range={priceRange(bids)} mw={Math.max(sumMw(bids), request * 1.3)} width={1792} height={580} />
+      <div class="fill"><MeritChart bids={bids} need={request} needText={t.host.board.asked(request)} tone="contract" range={priceRange(bids)} mw={Math.max(sumMw(bids), request * 1.3)} width={1792} height={580} /></div>
     </Work>
   );
 }
@@ -434,7 +434,7 @@ export function Match({ view, serverNow }: SceneProps) {
       <div key={a} class="board">
         <District place={place} name={place === 'kadijk' ? t.area.kadijk : t.host.match.elsewhere} scene={sceneOf(view)} />
         <h2>{a === 'less' ? M.sells : M.buys}</h2>
-        <MeritChart bids={a === 'less' ? sells : buys} need={need} needText={t.host.board.needed(need)} tone="redispatch" range={range} mw={mw} width={860} height={430} />
+        <div class="fill"><MeritChart bids={a === 'less' ? sells : buys} need={need} needText={t.host.board.needed(need)} tone="redispatch" range={range} mw={mw} width={860} height={430} /></div>
       </div>
     );
   };

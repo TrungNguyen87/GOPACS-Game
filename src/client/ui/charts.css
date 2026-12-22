@@ -1,5 +1,8 @@
 .chart-box { margin: 0; display: grid; gap: 10px; }
 .chart { display: block; width: 100%; height: 100%; overflow: visible; }
+/* A chart that takes the height that is left. Safari does not know how much 100% of a grid row is. */
+.fill { position: relative; min-height: 0; }
+.fill > .chart { position: absolute; inset: 0; }
 .chart text { font-family: var(--text); font-weight: 500; fill: var(--ink-2); }
 .chart .strong { font-family: var(--display); font-weight: 800; fill: var(--ink); }
 .chart text.on { fill: #fff; }
