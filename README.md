@@ -7,7 +7,9 @@ plays on their own phone after scanning a QR code. Together the players keep a f
 Amsterdam under its limit, the way GOPACS does it in reality: with contracts that are called
 the day before, and with redispatch on the day itself.
 
-![The central screen while the players hold their buttons](docs/images/hold.jpg)
+![The big screen during a delivery: three evening hours of a full cable. The first hour is solved, in the second hour 4 MW still has to go](docs/images/hold.jpg)
+
+![Five moments on a phone: your two customers, a bid in the auction, the grid operator calling, hold now, and the meter](docs/images/phones.jpg)
 
 - **3 to 100 players, 35 to 50 minutes**, depending on the parts you choose
 - **English and Dutch.** The big screen can switch at any moment, and every phone chooses its own language
@@ -131,6 +133,10 @@ Een leerspel voor een hele zaal. Eén computer met een beamer laat de stad zien,
 op de eigen telefoon na het scannen van een QR-code. Samen houden de spelers een volle kabel in
 Amsterdam onder de limiet, zoals GOPACS dat in het echt doet: met contracten die de dag ervoor worden
 afgeroepen, en met redispatch op de dag zelf.
+
+![Het grote scherm tijdens het leveren: drie avonduren van een volle kabel. Het eerste uur is opgelost, in het tweede uur moet er nog 4 MW af](docs/images/vasthouden.jpg)
+
+![Vijf momenten op een telefoon: je twee klanten, een bod in de veiling, de netbeheerder die belt, nu vasthouden, en de meter](docs/images/telefoons.jpg)
 
 - **3 tot 100 spelers, 35 tot 50 minuten**, afhankelijk van de delen die je kiest
 - **Nederlands en Engels.** Het grote scherm kan op elk moment wisselen, en elke telefoon kiest zijn eigen taal

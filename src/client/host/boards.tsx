@@ -512,8 +512,9 @@ export function HoldBoard({ view, serverNow }: SceneProps) {
 
   const panel = (h: HoldHour) => {
     const running = now >= h.startsAt && now < h.startsAt + HOUR_MS;
-    // When the hour is over people let go, but what the meter saw stays.
-    const { relief, counter } = now < h.startsAt + HOUR_MS ? h : h.read;
+    // One button serves all hours of a player, so an hour stays still until the one before it is over.
+    // When its own time is over people let go, but what the meter saw stays.
+    const { relief, counter } = now < h.startsAt - HOLD.gap ? { relief: 0, counter: 0 } : now < h.startsAt + HOUR_MS ? h : h.read;
     const left = Math.max(0, h.need - relief);
     const quarter = Math.min(HOLD.quarters, Math.max(0, Math.floor((now - h.startsAt) / HOLD.quarter)));
     const state = running ? 'now' : now < h.startsAt ? 'later' : 'past';
