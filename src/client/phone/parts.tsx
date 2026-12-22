@@ -158,7 +158,6 @@ export function Effect({ view, move }: { view: PlayerView; move: number }) {
   return <p key={move} class={`effect ${good ? 'good' : 'bad'}`}><Sign name={good ? 'yes' : 'no'} />{text}{!good && <> {t.phone.moves.again}</>}</p>;
 }
 
-export const actionOf = (move: number): Action => MOVES[move]!.action;
 export const moveOf = (place: Place, action: Action): number => MOVES.findIndex((m) => m.place === place && m.action === action);
 
 // ---------------------------------------------------------------- talking to the server
