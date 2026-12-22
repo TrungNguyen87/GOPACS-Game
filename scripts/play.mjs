@@ -9,6 +9,7 @@
  * No Cloudflare account is needed for this.
  */
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
 
 const args = process.argv.slice(2);
@@ -35,18 +36,30 @@ const host = option('host') ?? found[0];
 const origin = host ? `http://${host}:${port}` : undefined;
 
 const line = '─'.repeat(64);
-console.log(`\n${line}`);
-if (origin) {
-  // Only on localhost may a page keep the screen of the laptop awake.
-  console.log(`  Open this on this computer, and start a game:\n\n      http://localhost:${port}\n`);
-  console.log(`  Phones on the same Wi-Fi join with the QR code, at ${origin}`);
-  if (found.length > 1 && !option('host')) console.log(`  Other addresses of this computer: ${found.slice(1).join(', ')}\n  (choose one with: npm run play -- --host <address>)`);
-  console.log('  Phones cannot connect? Guest and company Wi-Fi often block this;\n  then put the game online instead (README, "Option 2: online, with Cloudflare").');
-} else {
-  console.log(`  No network address found, so phones cannot join.\n  You can still try the game here: http://localhost:${port}`);
+function tell() {
+  console.log(`\n${line}`);
+  if (origin) {
+    // Only on localhost may a page keep the screen of the laptop awake.
+    console.log(`  The game is ready. Open this on this computer, and start a game:\n\n      http://localhost:${port}\n`);
+    console.log(`  Phones on the same Wi-Fi join with the QR code, at ${origin}`);
+    if (found.length > 1 && !option('host')) console.log(`  Other addresses of this computer: ${found.slice(1).join(', ')}\n  (choose one with: npm run play -- --host <address>)`);
+    console.log('  Phones cannot connect? Guest and company Wi-Fi often block this;\n  then put the game online instead (README, "Option 2: online, with Cloudflare").');
+  } else {
+    console.log(`  No network address found, so phones cannot join.\n  You can still try the game here: http://localhost:${port}`);
+  }
+  console.log(`${line}\n`);
 }
-console.log(`${line}\n`);
 
+const free = await new Promise((resolve) => {
+  const probe = createServer().once('error', (e) => resolve(e.code !== 'EADDRINUSE')).listen(port, '0.0.0.0', () => probe.close(() => resolve(true)));
+});
+if (!free) {
+  console.log(`\nSomething is running on port ${port} already. Perhaps this game, in another window: http://localhost:${port}`);
+  console.log(`Close that first, or use another port:\n\n      npm run play -- --port ${port + 1}\n`);
+  process.exit(1);
+}
+
+console.log('\nStarting the game...');
 const child = spawn(
   process.execPath,
   [
@@ -62,3 +75,11 @@ const child = spawn(
 );
 child.on('exit', (code) => process.exit(code ?? 0));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
+
+// Whoever opens the address too early sees an error, so it is only shown once the game answers.
+for (;;) {
+  const answer = await fetch(`http://127.0.0.1:${port}/api/info`, { signal: AbortSignal.timeout(2000) }).then((r) => r.json()).catch(() => null);
+  if (answer?.joinOrigin) break;
+  await new Promise((resolve) => setTimeout(resolve, 300));
+}
+tell();

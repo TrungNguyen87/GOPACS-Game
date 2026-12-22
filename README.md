@@ -46,9 +46,9 @@ Good for a trial, and for places with their own Wi-Fi. Nothing leaves the room.
 npm run play
 ```
 
-Open http://localhost:8787 on the laptop and start a game. The QR code shows phones the way, to an
-address such as `http://192.168.1.20:8787`. Phones must be on the same Wi-Fi.
-If the firewall asks whether the program may use the network, allow it.
+After a few seconds the window says that the game is ready. Open http://localhost:8787 on the laptop and
+start a game. The QR code shows phones the way, to an address such as `http://192.168.1.20:8787`. Phones
+must be on the same Wi-Fi. If the firewall asks whether the program may use the network, allow it.
 
 Guest and company Wi-Fi often stops devices from seeing each other. Then phones cannot connect,
 and you need option 2. The same goes for iPhones and iPads that still have iOS 26.0 to 26.2: Safari
@@ -125,8 +125,8 @@ tests         core/ and server/
 
 - **Tested:** the rules and complete games with 3 to 100 simulated players, on every change; complete
   games over real network connections with 5 to 100 players, on one computer; the screens in both
-  languages, from a small phone (320 pixels wide) to a very wide projector, in Chromium and in WebKit
-  for Linux, which has the same engine as Safari.
+  languages, from a small phone (320 pixels wide) to a very wide projector, in Chromium, in Firefox, and
+  in WebKit for Linux, which has the same engine as Safari.
 - **Not tested yet:** a real Cloudflare account, real phones, Safari itself, a screen reader, and a real
   audience. So rehearse once in the room itself, with a few different phones.
 - **Phones** need an up-to-date browser; on an iPhone that means iOS 16 or newer.
@@ -172,9 +172,10 @@ mag gebruiken, sta dat dan toe.
 npm run play
 ```
 
-Open daarna http://localhost:8787 op je laptop en start een spel. De QR-code wijst telefoons de weg. Op iPhones
-en iPads met iOS 26.0 tot en met 26.2 [lukt dat vaak niet](https://github.com/jetkvm/kvm/issues/1098): Safari vindt
-een spel op een lokaal netwerk dan niet. Nieuwere versies kunnen het wel.
+Na een paar tellen meldt het venster dat het spel klaarstaat. Open dan http://localhost:8787 op je laptop en start
+een spel. De QR-code wijst telefoons de weg. Op iPhones en iPads met iOS 26.0 tot en met 26.2
+[lukt dat vaak niet](https://github.com/jetkvm/kvm/issues/1098): Safari vindt een spel op een lokaal netwerk dan
+niet. Nieuwere versies kunnen het wel.
 
 **Met een groep, online.** Op gastwifi en bedrijfsnetwerken kunnen apparaten elkaar vaak niet zien. Zet het
 spel dan online met een [Cloudflare-account](https://dash.cloudflare.com/sign-up). Log één keer in:
@@ -210,7 +211,7 @@ npm run crowd -- http://localhost:8787 KVTM 30
 ```
 
 **Wat is getest, en wat niet.** Wel: de regels en complete spellen met 3 tot 100 gesimuleerde spelers, spellen
-over echte verbindingen op één computer, en alle schermen in beide talen, in Chromium en in WebKit voor Linux, dat
-dezelfde kern heeft als Safari. Nog niet: een echt Cloudflare-account, echte telefoons, Safari zelf, een schermlezer
-en een echte zaal. Oefen dus een keer in de zaal zelf, met een paar verschillende telefoons. Telefoons hebben een
-recente browser nodig; op een iPhone is dat iOS 16 of nieuwer.
+over echte verbindingen op één computer, en alle schermen in beide talen, in Chromium, in Firefox en in WebKit voor
+Linux, dat dezelfde kern heeft als Safari. Nog niet: een echt Cloudflare-account, echte telefoons, Safari zelf, een
+schermlezer en een echte zaal. Oefen dus een keer in de zaal zelf, met een paar verschillende telefoons. Telefoons
+hebben een recente browser nodig; op een iPhone is dat iOS 16 of nieuwer.
