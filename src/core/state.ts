@@ -26,8 +26,6 @@ export interface SeatBid {
   seq: number;
   /** The player pressed the button. */
   final: boolean;
-  /** Nobody touched it: preset or computer. */
-  auto: boolean;
 }
 
 /** Keys are seat numbers. */

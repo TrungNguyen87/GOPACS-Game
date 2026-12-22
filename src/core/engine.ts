@@ -48,17 +48,17 @@ export function prepareSeason(s: State, season: Season): SeasonState {
 
 export const cableOf = (season: SeasonState): number => CABLE_MW * season.scale;
 
-export function placeContractBid(s: State, season: Season, seat: number, margin: number, final: boolean, auto = false): void {
+export function placeContractBid(s: State, season: Season, seat: number, margin: number, final: boolean): void {
   const { action } = SEASONS[season];
   const state = s.seasons[season]!;
   const price = contractCost(season, seat) + margin;
-  state.bids[seat] = { action, margin, price, seq: state.bids[seat]?.seq ?? s.seq++, final, auto };
+  state.bids[seat] = { action, margin, price, seq: state.bids[seat]?.seq ?? s.seq++, final };
   state.out = state.out.filter((x) => x !== seat);
 }
 
 export function openAuction(s: State, season: Season): void {
   s.seats.forEach((player, seat) => {
-    if (player === null) placeContractBid(s, season, seat, MARGIN.computer, true, true);
+    if (player === null) placeContractBid(s, season, seat, MARGIN.computer, true);
   });
 }
 
@@ -109,7 +109,7 @@ export function bestPrices(offers: readonly Offer[], side: Side, need: number, w
 export function closeAuction(s: State, season: Season, absent: (seat: number) => boolean): void {
   const state = s.seasons[season]!;
   s.seats.forEach((_, seat) => {
-    if (!state.bids[seat] && !state.out.includes(seat) && absent(seat)) placeContractBid(s, season, seat, startMargin(s, seat), true, true);
+    if (!state.bids[seat] && !state.out.includes(seat) && absent(seat)) placeContractBid(s, season, seat, startMargin(s, seat), true);
   });
   const request = requestOf(season, state);
   const bids = contractBids(season, state).filter((b) => misfit(request, b) === null);
@@ -168,12 +168,10 @@ export function canOrder(s: State, day: DayId, seat: number, action: Action): bo
   return !(isCalled(s.days[day]!, seat) && action === SEASONS[DAYS[day].season].action);
 }
 
-export function placeOrder(s: State, day: DayId, seat: number, action: Action, margin: number, final: boolean, auto = false): void {
+export function placeOrder(s: State, day: DayId, seat: number, action: Action, margin: number, final: boolean): void {
   const state = s.days[day]!;
   const { orders } = state;
-  orders[seat] = {
-    action, margin, price: orderPrice(DAYS[day].season, seat, action, margin), seq: orders[seat]?.seq ?? s.seq++, final, auto,
-  };
+  orders[seat] = { action, margin, price: orderPrice(DAYS[day].season, seat, action, margin), seq: orders[seat]?.seq ?? s.seq++, final };
   state.out = state.out.filter((x) => x !== seat);
 }
 
@@ -204,7 +202,7 @@ export function openOrders(s: State, day: DayId, coached: (seat: number) => bool
     if (!computer && !coached(seat)) continue;
     const action = shortSide(s, day, seat, expected);
     expected[action] += customerOf(season, seat, action).mw;
-    if (computer) placeOrder(s, day, seat, action, MARGIN.computer, true, true);
+    if (computer) placeOrder(s, day, seat, action, MARGIN.computer, true);
     else state.advice[seat] = action;
   }
 }
@@ -238,7 +236,7 @@ export function orderOffers(s: State, day: DayId): { sells: Offer[]; buys: Offer
 export function closeOrders(s: State, day: DayId, absent: (seat: number) => boolean): void {
   const state = s.days[day]!;
   s.seats.forEach((_, seat) => {
-    if (!state.orders[seat] && !state.out.includes(seat) && absent(seat)) placeOrder(s, day, seat, shortSide(s, day, seat, tanks(s, day)), startMargin(s, seat), true, true);
+    if (!state.orders[seat] && !state.out.includes(seat) && absent(seat)) placeOrder(s, day, seat, shortSide(s, day, seat, tanks(s, day)), startMargin(s, seat), true);
   });
   const { sells, buys } = orderOffers(s, day);
   const match = matchRedispatch(problemOf(day, state.needMw), sells, buys);

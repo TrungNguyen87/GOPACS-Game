@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAREFUL } from '../../src/core/bots';
 import { Random } from '../../src/core/random';
 import { MAX_PLAYERS } from '../../src/core/room';
+import { MARGIN } from '../../src/core/state';
 import type { HostView, PlayerView } from '../../src/core/view';
 import { autoplay, goTo, playThrough, World, type Screen } from './world';
 
@@ -125,7 +126,7 @@ describe('latecomers', () => {
     // Nearly over: too short to think, so this one keeps what the computer did.
     world.pass(host.view!.endsAt! - world.now - 4_000);
     world.join('Later');
-    expect(world.state.seasons.winter!.bids[world.state.players[2]!.seat]).toMatchObject({ auto: true });
+    expect(world.state.seasons.winter!.bids[world.state.players[2]!.seat]).toMatchObject({ margin: MARGIN.computer, final: true });
     goTo(world, host, 'award:winter/show');
     expect(late.view!.contract).toMatchObject({ price: null, chosen: false });
   });

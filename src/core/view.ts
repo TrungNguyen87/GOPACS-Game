@@ -1,6 +1,6 @@
 import { pairOfSeat, type CustomerKind, type Pair } from './customers';
 import {
-  billAtCost, cableOf, canOrder, chartOf, contractBids, contractCost, customerOf, hourStart, isComputer, orderCost,
+  billAtCost, cableOf, canOrder, chartOf, contractBids, contractCost, customerOf, hourStart, orderCost,
   outcomeOf, pressCounts, quartersOf, requestOf, seatOf, shareOf, shareSoFar, tanks, ticketsOf, waitingPrice,
   type Chart, type DayOutcome, type Ticket,
 } from './engine';
@@ -60,7 +60,6 @@ export interface Ask {
 export interface Person {
   id: string;
   name: string;
-  seat: number;
   online: boolean;
   /** Has done what is asked right now. */
   ready: boolean;
@@ -102,8 +101,6 @@ export interface HoldHour {
   counter: number;
   /** The same two in MWh, as the meter will read them if nobody presses or lets go any more. */
   read: { relief: number; counter: number };
-  /** MW that will be there if everybody holds. */
-  promised: number;
 }
 
 export interface NameList {
@@ -144,7 +141,7 @@ export interface HostView extends Moment {
   /** First taps on the four buttons (see MOVES), once the answer is known. */
   taps: number[] | null;
   tanks: Record<Action, number> | null;
-  call: { ringing: number; accepted: number; humans: number; companies: number } | null;
+  call: { ringing: number; accepted: number; companies: number } | null;
   sells: BoardBid[] | null;
   buys: BoardBid[] | null;
   pairs: { less: string | null; more: string | null; mw: number }[] | null;
@@ -196,7 +193,6 @@ export interface PlayerView extends Moment {
   contract: (BidResult & { mw: number }) | null;
   /** The phone is ringing for this player right now. */
   ringing: 'tennet' | 'operator' | null;
-  accepted: boolean;
   tickets: Ticket[];
   order: (OrderResult & { mw: number; filled: number }) | null;
   partner: { name: string | null; action: Action; mw: number } | null;
@@ -308,7 +304,7 @@ export function hostView(s: State, live: Live, extra: Pick<HostView, 'done' | 'm
     minutes: extra.minutes,
     step: s.beat,
     steps: live.script.length,
-    people: s.players.map((p) => ({ id: p.id, name: p.name, seat: p.seat, online: live.online.has(p.id), ready: extra.ready.has(p.id), lit: playing && live.down.has(p.id) })),
+    people: s.players.map((p) => ({ id: p.id, name: p.name, online: live.online.has(p.id), ready: extra.ready.has(p.id), lit: playing && live.down.has(p.id) })),
     computers: Math.max(0, s.seats.length - humans),
     done: extra.done,
     facts: factsOf(s, live, beat),
@@ -320,7 +316,6 @@ export function hostView(s: State, live: Live, extra: Pick<HostView, 'done' | 'm
     call: day && kind === 'call' ? {
       ringing: day.called.length - day.accepted.length,
       accepted: day.accepted.length,
-      humans: day.called.filter((c) => !isComputer(s, c.seat)).length,
       companies: day.called.length,
     } : null,
     sells: matchBoard ? marketBids(s, dayId!, 'less', kind === 'match' || beat.q === 'spread') : null,
@@ -416,7 +411,7 @@ function holdHours(s: State, live: Live, dayId: DayId): HoldHour[] {
   const limit = cableOf(s.seasons[plan.season]!);
   const hours = plan.hours.map(({ hour, why }, i): HoldHour => ({
     hour, why, area, limit, startsAt: day.startsAt === null ? 0 : hourStart(day.startsAt, i),
-    need: why === 'redispatch' ? day.needMw : day.callMw, relief: 0, counter: 0, read: { relief: 0, counter: 0 }, promised: 0,
+    need: why === 'redispatch' ? day.needMw : day.callMw, relief: 0, counter: 0, read: { relief: 0, counter: 0 },
   }));
   s.seats.forEach((id, seat) => {
     const automatic = id === null || !live.online.has(id);
@@ -425,7 +420,6 @@ function holdHours(s: State, live: Live, dayId: DayId): HoldHour[] {
     const mine = tickets.map((t) => t.i);
     for (const t of tickets) {
       const h = hours[t.i]!;
-      if (t.action === action) h.promised += t.mw;
       const side = t.action === action ? 'relief' : 'counter';
       const pressed = since !== undefined && day.startsAt !== null && pressCounts(day.startsAt, t.i, since, mine);
       if (automatic || pressed) h[side] += t.mw;
@@ -483,8 +477,7 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
   const pick = base ? s.answers[answerKey(beat)]?.[player.id] ?? null : null;
   const contract = awarded ? contractResult(s, season, seat) : null;
   const order = matched ? orderResult(s, dayId, seat) : null;
-  const called = day?.called.some((c) => c.seat === seat) ?? false;
-  const accepted = day?.accepted.includes(seat) ?? false;
+  const mustAccept = !!day && day.called.some((c) => c.seat === seat) && !day.accepted.includes(seat);
 
   let tickets: Ticket[] = [];
   if (dayId && day) {
@@ -513,8 +506,7 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     } : null,
     bid: bidFor(s, live, beat, stage, player),
     contract: contract && { ...contract, mw: customerOf(season!, seat, SEASONS[season!].action).mw },
-    ringing: kind === 'call' && called && !accepted ? (stage === 'tennet' ? 'tennet' : stage === 'ring' ? 'operator' : null) : null,
-    accepted,
+    ringing: kind === 'call' && mustAccept ? (stage === 'tennet' ? 'tennet' : stage === 'ring' ? 'operator' : null) : null,
     tickets,
     order: order ? {
       ...order,

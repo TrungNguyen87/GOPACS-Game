@@ -26,12 +26,14 @@ describe('the questions before the game', () => {
     const { world, host, anna } = single();
     const bram = world.join('Bram');
     expect(anna.view!.checks!.map((c) => c.q)).toEqual(['place', 'contract', 'opposite']);
+    expect(anna.view!.checks!.map((c) => c.given)).toEqual([false, false, false]);
     for (const q of ['place', 'contract', 'opposite']) anna.send({ t: 'answer', at: 'lobby/open', q, pick: 2 });
     bram.send({ t: 'answer', at: 'lobby/open', q: 'place', pick: 1 });
     bram.send({ t: 'answer', at: 'lobby/open', q: 'spread', pick: 1 });
     bram.send({ t: 'answer', at: 'lobby/open', pick: 1 });
     world.pass(300);
     expect(anna.view!.checks!.map((c) => c.pick)).toEqual([2, 2, 2]);
+    expect(bram.view!.checks!.map((c) => c.given)).toEqual([true, false, false]);
     expect(host.view!.done).toEqual({ n: 1, of: 2 });
     expect(host.view!.people.map((p) => p.ready)).toEqual([true, false]);
     expect(Object.keys(world.state.answers).sort()).toEqual(['contract', 'opposite', 'place']);
@@ -94,7 +96,7 @@ describe('the auction', () => {
     goTo(world, host, 'auction:winter/open');
     const { bids } = world.state.seasons.winter!;
     expect(Object.keys(bids)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
-    expect(Object.values(bids).every((b) => b.auto && b.final)).toBe(true);
+    expect(Object.values(bids).every((b) => b.final)).toBe(true);
     // A preset is not a bid.
     expect(anna.view!.bid!.now).toMatchObject({ final: false, out: false });
   });
@@ -114,7 +116,7 @@ describe('the auction', () => {
     bram.close();
     goTo(world, host, 'question:cheapest/open');
     expect(world.state.seasons.winter!.bids[0]).toBeUndefined();
-    expect(world.state.seasons.winter!.bids[1]).toMatchObject({ auto: true, final: true });
+    expect(world.state.seasons.winter!.bids[1]).toMatchObject({ margin: MARGIN.start, final: true });
   });
 
   it('is voluntary, until you sign', () => {
@@ -212,7 +214,8 @@ describe('a call', () => {
       expect(anna.view!.ringing).toBe('operator');
       goTo(world, host, 'call:winter1/shown');
       // Silence is acceptance as well.
-      expect(anna.view).toMatchObject({ ringing: null, accepted: true });
+      expect(anna.view!.ringing).toBeNull();
+      expect(world.state.days.winter1!.accepted).toContain(seat);
       expect(anna.view!.tickets).toMatchObject([{ why: 'contract', hour: 20, action: 'less' }]);
     }
   });
@@ -226,7 +229,8 @@ describe('a call', () => {
     goTo(world, host, 'call:winter2/tennet');
     // Who has no call has nothing to accept.
     bram.send({ t: 'accept', at: 'call:winter2/tennet' });
-    expect(bram.view).toMatchObject({ ringing: null, accepted: false, tickets: [] });
+    expect(bram.view).toMatchObject({ ringing: null, tickets: [] });
+    expect(world.state.days.winter2!.accepted).not.toContain(1);
     expect(anna.view!.ringing).toBe('tennet');
     expect(anna.view!.tickets.map((t) => t.hour)).toEqual([18]);
     anna.send({ t: 'accept', at: 'call:winter2/tennet' });
@@ -331,7 +335,7 @@ describe('a room where nobody offers the other side', () => {
     goTo(world, host, 'order:winter1/open');
     for (const p of phones) p.send({ t: 'bid', at: 'order:winter1/open', action: 'more', margin: 10, final: true });
     goTo(world, host, 'match:winter1/both');
-    expect(phones[0]!.view!.order).toMatchObject({ action: 'more', chosen: false, limit: null, points: null });
+    expect(phones[0]!.view!.order).toMatchObject({ action: 'more', chosen: false, tied: false, limit: null, points: null });
     goTo(world, host, 'result:winter1/show');
     expect(host.view!.outcome).toMatchObject({ ok: false, unsolved: 5, redispatchBill: 0 });
   });
@@ -411,6 +415,20 @@ describe('orders for redispatch', () => {
     anna.send(order(20, true));
     anna.send(order(50, true));
     expect(world.state.days.winter2!.orders[0]).toMatchObject({ margin: 50, price: free.action === 'less' ? free.own + 50 : free.own - 50 });
+  });
+
+  it('start on the second day with the prices that just won on the first', () => {
+    const { world, host, anna } = single();
+    // Somebody whose first order this is gets advice instead.
+    goTo(world, host, 'order:winter1/open');
+    expect(anna.view!.bid).toMatchObject({ yesterday: null, advice: expect.any(String) });
+    anna.send({ t: 'bid', at: 'order:winter1/open', action: anna.view!.bid!.advice, margin: 90, final: true });
+    goTo(world, host, 'match:winter1/both');
+    const { sells, buys } = world.state.days.winter1!.match!;
+    const [sold, bought] = [sells, buys].map((side) => side.map((f) => f.price));
+    expect(new Set([...sold!, ...bought!]).size).toBeGreaterThan(2);
+    goTo(world, host, 'order:winter2/open');
+    expect(anna.view!.bid!.yesterday).toEqual({ less: Math.max(...sold!), more: Math.min(...bought!) });
   });
 
   it('are not possible for a customer that is already called', () => {

@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { QUESTIONS } from '../../src/core/questions';
 import { Room } from '../../src/core/room';
-import { RoomRunner } from '../../src/core/runner';
+import { HOST, RoomRunner } from '../../src/core/runner';
 import { goTo, World } from './world';
 
 describe('the clock', () => {
@@ -185,6 +185,19 @@ describe('a finger on the button', () => {
     }
     expect(host.views).toBe(views + 6);
     expect(world.saves).toBe(saves);
+  });
+});
+
+describe('a tap', () => {
+  it('makes the server work out one phone again, not all of them', () => {
+    const world = new World();
+    const host = world.host();
+    const phones = ['Anna', 'Bram', 'Cato', 'Daan'].map((name) => world.join(name));
+    goTo(world, host, 'who:winter/open');
+    const worked = vi.spyOn(world.runner.room, 'view');
+    for (const p of phones) p.send({ t: 'answer', at: 'who:winter/open', pick: 3 });
+    const ids = world.state.players.map((p) => p.id);
+    expect(worked.mock.calls.flat().filter((who) => who !== HOST)).toEqual(ids);
   });
 });
 

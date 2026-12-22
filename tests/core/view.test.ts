@@ -74,6 +74,39 @@ describe('what the room understood', () => {
   });
 });
 
+describe('the numbers in the sentences', () => {
+  it('are those of this room, on this day', () => {
+    // Twenty companies: 60% of the 20 MW contracts, and 45% of 20 MW on the day itself.
+    expect(shown['question:cheapest/shown']!.facts).toMatchObject({ companies: 20, cable: 80, decoyPrice: 30, decoyHours: 0.5, minHours: 1 });
+    expect(shown['match:winter1/inside']!.facts).toMatchObject({ call: 12, need: 9 });
+    expect(shown['hold:winter1/run']!.hold!.map((h) => [h.hour, h.why, h.need])).toEqual([[19, 'redispatch', 9], [20, 'contract', 12]]);
+  });
+
+  it('say how many companies the computer plays', () => {
+    const world = new World();
+    const host = world.host();
+    for (const name of ['Anna', 'Bram', 'Cato']) world.join(name);
+    goTo(world, host, 'warmup/story');
+    expect(host.view!.computers).toBe(7);
+    expect(shown['warmup/story']!.computers).toBe(0);
+  });
+});
+
+describe('explaining to a neighbour', () => {
+  it('shows only at the end how many people heard each of the four ideas', () => {
+    const world = new World();
+    const host = world.host();
+    const [anna, bram] = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'explain/swap');
+    anna.send({ t: 'heard', items: [0, 2] });
+    goTo(world, host, 'explain/last');
+    expect(host.view!.heard).toBeNull();
+    bram.send({ t: 'heard', items: [2] });
+    goTo(world, host, 'explain/shown');
+    expect(host.view!.heard).toEqual({ part: [0.5, 0, 1, 0], listeners: 2 });
+  });
+});
+
 describe('both halves of redispatch', () => {
   it('are on the meter: as many MW less inside as more outside', () => {
     for (const [at, view] of Object.entries(shown).filter(([, v]) => v.kind === 'result')) {

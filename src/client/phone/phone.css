@@ -54,11 +54,6 @@
   .move-grid:not(.big) .tile { display: none; }
   .move-grid:not(.big) .customer-row { grid-template-columns: minmax(0, 1fr) auto; }
 }
-/* Text at 200%. */
-@container (width < 17rem) {
-  .move-grid:not(.big) .customer-row { grid-template-columns: minmax(0, 1fr); }
-  .move-grid:not(.big) .move-buttons button { width: 100%; }
-}
 .effect { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.75rem 0.9rem; border-radius: 0.8rem; font-size: 1.02rem; line-height: 1.3; animation: appear 0.25s both; }
 .effect .sign { margin-top: 0.15rem; font-size: 1.1rem; }
 .effect.good { background: var(--good-soft); }
@@ -104,7 +99,7 @@
 /* a ringing phone */
 .phone main:has(> .incoming) { padding: 0; align-content: stretch; }
 .incoming { display: grid; grid-template-rows: auto 1fr auto auto auto; justify-items: center; gap: 1rem; min-height: 100%; padding: 2rem 1.25rem 1.5rem; background: #142042; color: #fff; text-align: center; }
-.incoming h1 { font-size: 2.4rem; }
+.incoming h1 { font-size: min(2.4rem, 13cqw); }
 .incoming > div p { font-size: 1.2rem; }
 .incoming > p { font-size: 1.1rem; }
 .incoming-icon { align-self: center; display: grid; place-items: center; width: 7.5rem; height: 7.5rem; border-radius: 50%; background: var(--contract); font-size: 3.6rem; animation: shake-phone 1.1s infinite; box-shadow: 0 0 0 1.1rem rgb(196 60 10 / 0.35), 0 0 0 2.2rem rgb(196 60 10 / 0.18); }
@@ -197,6 +192,29 @@
 .join-form small { font-size: 0.95rem; color: var(--ink-2); }
 .join-form .lang { justify-self: end; }
 a.btn { text-decoration: none; }
+
+/* A phone on its side, or with large text: "Accept" must be in sight while it rings. */
+@container (height < 28rem) {
+  .incoming { gap: 0.6rem; grid-template-rows: none; align-content: safe center; padding-block: 1rem; }
+  .incoming-icon { display: none; }
+  .accept { min-height: 3.6rem; }
+}
+
+/* Text at 200%: pictures go, and everything stands below each other. */
+@container (width < 17rem) {
+  .move-grid:not(.big) .customer-row { grid-template-columns: minmax(0, 1fr); }
+  .move-grid.big .move-buttons button, .move-grid:not(.big) .move-buttons button { width: 100%; font-size: 1rem; }
+  .ph-foot .tile, .meet .tile, .meet-picture .city { display: none; }
+  .phone main > .btn.contract, .phone main > .btn.redispatch { position: static; box-shadow: none; }
+  .sum p { flex-wrap: wrap; justify-content: center; }
+  .phone .margin { grid-template-columns: 3rem 3rem; justify-content: space-between; }
+  .phone .margin > div { grid-area: 2 / 1 / 3 / 3; }
+  .ph-head { padding-inline: 0.7rem 0.2rem; }
+  .ph-head button { flex: none; padding: 0 0.4rem; }
+  .score, .final-score > p { flex-wrap: wrap; gap: 0.5rem; }
+  .final-score li { grid-template-columns: 1fr auto; }
+  .final-score li i { grid-area: 2 / 1 / 3 / 3; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .incoming-icon, .hold-panel.go .hold, .warmup.cook .hold:not(.down) { animation: none; }
