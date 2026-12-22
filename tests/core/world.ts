@@ -90,6 +90,14 @@ export class World {
     for (const screen of this.screens) if (!screen.closed) this.runner.attach(screen, screen.actor);
   }
 
+  /** The server crashes: the connections are lost as well, and every phone has to come back by itself. */
+  crash(): void {
+    for (const screen of this.screens) screen.closed = true;
+    this.screens.clear();
+    this.restart();
+    this.runner.room.expectAll();
+  }
+
   get state(): State {
     return JSON.parse(this.runner.room.serialise()) as State;
   }

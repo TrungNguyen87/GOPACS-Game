@@ -45,6 +45,8 @@ const AGREED = 0.85;
 export class Room {
   private script: Beat[];
   private readonly online = new Set<string>();
+  /** On their way back after a crash; until the next step the clock waits for them. */
+  private readonly expected = new Set<string>();
   private readonly down = new Map<string, number>();
   private changedAll = false;
   private changedWho = new Set<Actor>();
@@ -150,7 +152,13 @@ export class Room {
     return this.s.players.some((p) => p.id === id);
   }
 
+  /** All connections were lost at once, so whoever is back first is not the only one. */
+  expectAll(): void {
+    for (const p of this.s.players) this.expected.add(p.id);
+  }
+
   setOnline(id: Actor, online: boolean, now: number): void {
+    this.expected.delete(id);
     if (!this.hasPlayer(id) || this.online.has(id) === online) return;
     if (online) this.online.add(id);
     else {
@@ -222,6 +230,7 @@ export class Room {
     const { s } = this;
     // "What this room did" would be empty when everything was skipped.
     if (this.script[beat]!.kind === 'final' && stage === 0 && !hasReview(s)) stage = 1;
+    this.expected.clear();
     s.beat = beat;
     s.stage = stage;
     s.startedAt = now;
@@ -297,7 +306,7 @@ export class Room {
       done = (p) => state.accepted.includes(p.seat);
     } else return null;
     const ready = who.filter(done);
-    return { ready, waiting: who.filter((p) => !done(p) && this.online.has(p.id)) };
+    return { ready, waiting: who.filter((p) => !done(p) && (this.online.has(p.id) || this.expected.has(p.id))) };
   }
 
   /** Do not make people wait for a clock when everybody is done. */

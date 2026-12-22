@@ -139,5 +139,6 @@ confidential, so ours are invented. The [design notes](DESIGN.md) list every sim
 | Somebody comes in late | Press J. They get two customers as well |
 | The big screen lost its connection | It reconnects by itself. Do not close the tab: only this browser can lead this game |
 | You closed the tab, or the page was reloaded | Open the same address again in the same browser: `/host/` with the code. Then press F for full screen, and S if the loudspeaker on the button has a cross next to it |
+| You play on your own laptop, and the window in which you started the game was closed | Open it again and type `npm run play` once more. Be quick, because the clock goes on. Phones and big screen come back by themselves |
 | Very few bids or orders | Wait, press +, or say aloud what the big screen shouts: “We need buyers!” |
 | An unsuitable name | N, the cross behind the name, then “Remove …”. That phone cannot come back into this game |

@@ -204,6 +204,48 @@ describe('latecomers', () => {
   });
 });
 
+describe('coming back after a crash of the server', () => {
+  /** Three people in the auction; Anna has signed when all connections are lost. */
+  function crashed() {
+    const world = new World();
+    const names = ['Anna', 'Bram', 'Cor'];
+    names.forEach((name) => world.join(name));
+    goTo(world, world.host(), 'auction:winter/open');
+    const sign = (phone: Screen<PlayerView>) => phone.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: 30, final: true });
+    sign([...world.screens].find((s) => s.view?.name === 'Anna')!);
+    world.pass(1000);
+    world.crash();
+    world.pass(3000);
+    return { world, host: world.host(), sign };
+  }
+
+  it('the first phone does not end the step for the others', () => {
+    const { world, host, sign } = crashed();
+    world.join('Anna');
+    world.pass(5000);
+    expect(host.view).toMatchObject({ at: 'auction:winter/open', done: { n: 1, of: 3 } });
+    expect(host.view!.endsAt! - world.now).toBeGreaterThan(50_000);
+    sign(world.join('Bram'));
+    world.pass(5000);
+    expect(host.view!.at).toBe('auction:winter/open');
+    sign(world.join('Cor'));
+    world.pass(2500);
+    expect(host.view!.at).toBe('question:cheapest/open');
+  });
+
+  it('a phone that stays away only counts until the next step', () => {
+    const { world, host, sign } = crashed();
+    const back = [world.join('Anna'), world.join('Bram')];
+    sign(back[1]!);
+    world.pass(5000);
+    expect(host.view!.at).toBe('auction:winter/open');
+    goTo(world, host, 'question:cheapest/open');
+    for (const phone of back) phone.send({ t: 'answer', at: 'question:cheapest/open', pick: 1 });
+    world.pass(2500);
+    expect(host.view!.at).toBe('question:cheapest/shown');
+  });
+});
+
 describe('leaving', () => {
   it('nobody has to wait for a phone that is gone', () => {
     const world = new World();

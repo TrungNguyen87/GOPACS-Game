@@ -142,5 +142,6 @@ service provider* (CSP). Zie [gopacs.eu](https://www.gopacs.eu/).
 | Iemand komt later binnen | Druk op J. De nieuwe speler krijgt ook twee klanten |
 | Het grote scherm is de verbinding kwijt | Het maakt vanzelf weer verbinding. Sluit het tabblad niet: alleen deze browser kan dit spel leiden |
 | Het tabblad is gesloten of de pagina opnieuw geladen | Open hetzelfde adres opnieuw in dezelfde browser: `/host/` met de code erachter. Druk dan op F voor volledig scherm, en op S als er een kruisje bij de luidspreker staat |
+| Je speelt op je eigen laptop, en het venster waarin je het spel hebt gestart is gesloten | Open het opnieuw en typ nog een keer `npm run play`. Wees snel, want de klok loopt door. Telefoons en het grote scherm komen vanzelf terug |
 | Heel weinig biedingen of orders | Wacht, druk op +, of zeg hardop wat het grote scherm roept: ‘We hebben kopers nodig!’ |
 | Een ongepaste naam | N, het kruisje achter de naam, dan ‘Verwijder …’. Die telefoon kan niet meer terug in dit spel |

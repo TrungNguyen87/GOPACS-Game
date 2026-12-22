@@ -181,6 +181,29 @@ describe('a room', () => {
     });
   });
 
+  it('waits after a crash for those who are not back yet, but not after a sleep', async () => {
+    const { code, hostToken, host, anna, stub } = await room();
+    const bo = await Tab.open<PlayerView>(code);
+    bo.send({ t: 'join', token: 'bo-token', name: 'Bo' });
+    await until(() => host.view!.people.length === 2);
+    bo.socket.close(1000, 'bye');
+    await until(() => !host.view!.people[1]!.online);
+    anna.send({ t: 'answer', at: 'lobby/open', q: 'place', pick: 1 });
+    anna.send({ t: 'answer', at: 'lobby/open', q: 'contract', pick: 1 });
+    anna.send({ t: 'answer', at: 'lobby/open', q: 'opposite', pick: 1 });
+    await until(() => host.view!.done?.n === 1);
+    expect(host.view!.done).toEqual({ n: 1, of: 1 });
+    await evictDurableObject(stub);
+    anna.send({ t: 'hold', down: true });
+    await until(() => host.view!.people[0]!.lit);
+    expect(host.view!.done).toEqual({ n: 1, of: 1 });
+    await abortAllDurableObjects();
+    const back = await Tab.open<HostView>(code);
+    back.send({ t: 'host', token: hostToken });
+    await until(() => back.view);
+    expect(back.view!.done).toEqual({ n: 1, of: 2 });
+  });
+
   it('knows when a phone is gone and takes it back', async () => {
     const { code, host, anna } = await room();
     anna.socket.close(1000, 'bye');

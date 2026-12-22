@@ -103,6 +103,9 @@ export class GameRoom extends DurableObject<Env> {
       },
       later: (ms, run) => void setTimeout(run, ms),
     });
-    for (const ws of this.ctx.getWebSockets()) this.runner.attach(ws, ws.deserializeAttachment() as Actor | null);
+    const sockets = this.ctx.getWebSockets();
+    for (const ws of sockets) this.runner.attach(ws, ws.deserializeAttachment() as Actor | null);
+    // After a sleep they are all still there; after a crash there are none.
+    if (sockets.length === 0) room.expectAll();
   }
 }
