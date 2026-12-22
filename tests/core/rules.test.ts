@@ -1,0 +1,230 @@
+import { describe, expect, it } from 'vitest';
+import { HOUR_MS, hourStart } from '../../src/core/engine';
+import { bidPoints } from '../../src/core/score';
+import { MARGIN } from '../../src/core/state';
+import type { HostView, PlayerView } from '../../src/core/view';
+import { goTo, World, type Screen } from './world';
+
+/** A game with one human, who asks little and therefore gets every deal. */
+function single(seed = 1): { world: World; host: Screen<HostView>; anna: Screen<PlayerView> } {
+  const world = new World(seed);
+  const host = world.host();
+  const anna = world.join('Anna');
+  return { world, host, anna };
+}
+
+const contractBid = (margin: number, final: boolean) => ({ t: 'bid', at: 'auction:winter/open', action: 'less', margin, final });
+
+describe('the auction', () => {
+  it('takes what the slider shows when time is up', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'auction:winter/open');
+    anna.send(contractBid(70, false));
+    goTo(world, host, 'auction:winter/closed');
+    expect(world.state.seasons.winter!.bids[0]).toMatchObject({ margin: 70, price: anna.view!.less.cost + 70 });
+  });
+
+  it('is final: no change after the button', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'auction:winter/open');
+    anna.send(contractBid(20, true));
+    anna.send(contractBid(90, false));
+    anna.send(contractBid(90, true));
+    expect(world.state.seasons.winter!.bids[0]).toMatchObject({ margin: 20, final: true });
+  });
+
+  it('ignores prices the slider cannot show, the wrong customer and late taps', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'auction:winter/open');
+    anna.send(contractBid(MARGIN.max + 10, true));
+    anna.send(contractBid(15, true));
+    anna.send({ ...contractBid(20, true), action: 'more' });
+    anna.send({ ...contractBid(20, true), at: 'check:place/open' });
+    expect(world.state.seasons.winter!.bids[0]).toBeUndefined();
+  });
+
+  it('never picks the cheap bid that cannot last long enough', () => {
+    const { world, host } = single();
+    goTo(world, host, 'award:winter/show');
+    const decoy = host.view!.bids!.find((b) => b.id === 'decoy')!;
+    expect(decoy).toMatchObject({ taken: 0, misfit: 'hours' });
+    expect(host.view!.bids!.every((b) => b.price >= decoy.price)).toBe(true);
+    expect(host.view!.firstOut).toBeGreaterThanOrEqual(host.view!.limit!);
+  });
+
+  it('keeps bids secret until the clock stops', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'auction:winter/open');
+    anna.send(contractBid(20, true));
+    world.pass(300);
+    expect(host.view!.bids).toBeNull();
+    expect(host.view!.done).toEqual({ n: 1, of: 1 });
+    // During the question the bids are on the wall, but not yet who wins and why.
+    goTo(world, host, 'question:cheapest/open');
+    expect(host.view!.bids!.length).toBeGreaterThan(5);
+    expect(host.view).toMatchObject({ limit: null, firstOut: null });
+    expect(host.view!.bids!.every((b) => b.taken === 0 && b.misfit === null)).toBe(true);
+    expect(anna.view!.contract).toBeNull();
+  });
+});
+
+describe('a call', () => {
+  it('reaches a person on the first day, and can only be accepted', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { world, host, anna } = single(seed);
+      goTo(world, host, 'auction:winter/open');
+      anna.send(contractBid(0, true));
+      goTo(world, host, 'call:winter1/ring');
+      expect(anna.view!.ringing).toBe('operator');
+      goTo(world, host, 'call:winter1/shown');
+      // Silence is acceptance as well.
+      expect(anna.view).toMatchObject({ ringing: null, accepted: true });
+      expect(anna.view!.tickets).toMatchObject([{ why: 'contract', hour: 20, action: 'less' }]);
+    }
+  });
+
+  it('can come twice: first TenneT, then the own operator with the complete list', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'auction:winter/open');
+    anna.send(contractBid(0, true));
+    goTo(world, host, 'call:winter2/tennet');
+    expect(anna.view!.ringing).toBe('tennet');
+    expect(anna.view!.tickets.map((t) => t.hour)).toEqual([18]);
+    anna.send({ t: 'accept', at: 'call:winter2/tennet' });
+    expect(anna.view!.ringing).toBeNull();
+    goTo(world, host, 'call:winter2/ring');
+    expect(anna.view!.ringing).toBe('operator');
+    expect(anna.view!.tickets.map((t) => t.hour)).toEqual([18, 20]);
+    anna.send({ t: 'accept', at: 'call:winter2/ring' });
+    expect(anna.view!.ringing).toBeNull();
+  });
+});
+
+describe('points for a price', () => {
+  const sell = (price: number, own: number, chosen: boolean) => bidPoints(price, 120, own, chosen, true);
+  it('grow with the part of the possible profit that was asked', () => {
+    expect([sell(40, 40, true), sell(80, 40, true), sell(120, 40, true)]).toEqual([0, 50, 100]);
+    expect(bidPoints(90, 60, 110, true, false)).toBe(40);
+  });
+  it('are zero for asking too much, and do not count when nothing could be won', () => {
+    expect(sell(130, 40, false)).toBe(0);
+    expect(sell(150, 130, false)).toBeNull();
+    expect(sell(120, 120, true)).toBe(100);
+  });
+});
+
+describe('orders for redispatch', () => {
+  it('can be changed until the clock stops, unlike a bid in the auction', () => {
+    const { world, host, anna } = single(2);
+    goTo(world, host, 'order:winter2/open');
+    const { choices } = anna.view!.bid!;
+    const free = choices.find((c) => !c.busy)!;
+    const order = (margin: number, final: boolean) => ({ t: 'bid', at: 'order:winter2/open', action: free.action, margin, final });
+    anna.send(order(20, true));
+    anna.send(order(50, true));
+    expect(world.state.days.winter2!.orders[0]).toMatchObject({ margin: 50, price: free.action === 'less' ? free.own + 50 : free.own - 50 });
+  });
+
+  it('are not possible for a customer that is already called', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'auction:winter/open');
+    anna.send(contractBid(0, true));
+    goTo(world, host, 'order:winter1/open');
+    expect(anna.view!.bid!.choices).toMatchObject([{ action: 'less', busy: true }, { action: 'more', busy: false }]);
+    anna.send({ t: 'bid', at: 'order:winter1/open', action: 'less', margin: 0, final: true });
+    expect(world.state.days.winter1!.orders[0]!.action).toBe('more');
+  });
+
+  it('cost the operator the difference between both sides, and the best bid from a full district is refused', () => {
+    const { world, host } = single(3);
+    goTo(world, host, 'match:winter2/outside');
+    const { sells, buys, facts } = host.view!;
+    const value = (list: typeof sells) => list!.reduce((sum, b) => sum + b.taken * b.price, 0);
+    expect(facts).toMatchObject({ sells: value(sells), buys: value(buys) });
+    expect(buys![0]).toMatchObject({ id: 'blocked', blocked: 'noord', taken: 0 });
+  });
+
+  it('show no result on any screen before the match', () => {
+    const { world, host, anna } = single(3);
+    goTo(world, host, 'order:winter1/closed');
+    expect(host.view).toMatchObject({ sells: null, buys: null, facts: { sells: 0, buys: 0 } });
+    expect(anna.view!.order).toBeNull();
+    goTo(world, host, 'match:winter1/inside');
+    expect(anna.view!.order).toBeNull();
+    goTo(world, host, 'match:winter1/outside');
+    expect(anna.view!.order).not.toBeNull();
+  });
+});
+
+describe('holding the line', () => {
+  function atRun(seed = 1) {
+    const game = single(seed);
+    goTo(game.world, game.host, 'auction:winter/open');
+    game.anna.send(contractBid(0, true));
+    goTo(game.world, game.host, 'hold:winter1/run');
+    const start = game.world.state.days.winter1!.startsAt!;
+    const until = (t: number) => game.world.pass(t - game.world.now);
+    /** What the meter saw in the evening hour, for example "1100". */
+    const read = () => {
+      goTo(game.world, game.host, 'hold:winter1/shown');
+      return game.world.state.days.winter1!.meter![0]!.slice(4).map(Number).join('');
+    };
+    return { ...game, start, until, read, evening: hourStart(start, 1) };
+  }
+
+  it('delivers everything when the button is down during the own hour, give or take a slow thumb', () => {
+    const { anna, until, evening, read } = atRun();
+    until(evening + 400);
+    anna.send({ t: 'hold', down: true });
+    until(evening + HOUR_MS - 400);
+    anna.send({ t: 'hold', down: false });
+    expect(read()).toBe('1111');
+  });
+
+  it('counts whole quarter-hours only, like the real meter', () => {
+    expect(atRun().read()).toBe('0000');
+    const { anna, until, evening, read } = atRun();
+    until(evening);
+    anna.send({ t: 'hold', down: true });
+    until(evening + 1300);
+    anna.send({ t: 'hold', down: false });
+    until(evening + 2700);
+    anna.send({ t: 'hold', down: true });
+    until(evening + 3900);
+    anna.send({ t: 'hold', down: false });
+    expect(read()).toBe('1001');
+  });
+
+  it('does not reward pressing from the very beginning without looking', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'auction:winter/open');
+    anna.send(contractBid(0, true));
+    goTo(world, host, 'order:winter1/open');
+    // Far too greedy: not chosen, so only the evening hour of the contract is left.
+    anna.send({ t: 'bid', at: 'order:winter1/open', action: 'more', margin: MARGIN.max, final: true });
+    goTo(world, host, 'hold:winter1/run');
+    expect(anna.view!.hold!.hours.map((h) => h.mine)).toEqual([false, true]);
+    anna.send({ t: 'hold', down: true });
+    goTo(world, host, 'hold:winter1/shown');
+    expect(world.state.days.winter1!.meter![0]).not.toContain(true);
+  });
+
+  it('forgives a phone that lost its connection', () => {
+    const { anna, read } = atRun();
+    anna.close();
+    expect(read()).toBe('1111');
+  });
+
+  it('survives a server restart in the middle of an hour', () => {
+    const { anna, until, evening, read, world } = atRun();
+    until(evening + 200);
+    anna.send({ t: 'hold', down: true });
+    until(evening + 1000);
+    world.restart();
+    // The phone keeps reporting while the finger is down.
+    anna.send({ t: 'hold', down: true });
+    until(evening + HOUR_MS);
+    anna.send({ t: 'hold', down: false });
+    expect(read()).toBe('0111');
+  });
+});

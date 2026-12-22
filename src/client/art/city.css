@@ -1,0 +1,96 @@
+/* Weather of the picture. Everything else in city.tsx keeps its own colour. */
+.city {
+  display: block;
+  width: 100%;
+  height: 100%;
+  --sky-top: #3f9fdb;
+  --sky-low: #d6eff8;
+  --cloud: #ffffff;
+  --far: #9cc3d4;
+  --water-top: #4aa7c9;
+  --water-low: #1f6f9a;
+  --tint: transparent;
+  --win: #5f7d90;
+  --win-lit: #7f9cad;
+  --quay: #7c6a5c;
+  --leaf: #5b9a4a;
+  --sun: #ffe27a;
+}
+.city.dusk {
+  --sky-top: #2c3f78;
+  --sky-low: #f7a26b;
+  --cloud: #c97f86;
+  --far: #6d5a80;
+  --water-top: #9a6a80;
+  --water-low: #26345f;
+  --tint: rgb(33 30 82 / 0.34);
+  --win: #2a2f4d;
+  --win-lit: #ffd782;
+  --quay: #4a4152;
+  --leaf: #49704b;
+  --sun: #ffd9a0;
+}
+.city.storm {
+  --sky-top: #44535f;
+  --sky-low: #b4c0c4;
+  --cloud: #6d7b85;
+  --far: #82929b;
+  --water-top: #6b838e;
+  --water-low: #2f4856;
+  --tint: rgb(35 48 62 / 0.26);
+  --win: #37444e;
+  --win-lit: #ffe3a0;
+  --quay: #55504d;
+  --leaf: #4d7350;
+  --sun: transparent;
+}
+.city .sky-top { stop-color: var(--sky-top); }
+.city .sky-low { stop-color: var(--sky-low); }
+.city .water-top { stop-color: var(--water-top); }
+.city .water-low { stop-color: var(--water-low); }
+.city .sun { fill: var(--sun); }
+.city .clouds { fill: var(--cloud); opacity: 0.85; }
+.city .far { fill: var(--far); }
+.city .mast { fill: #f3f5f5; }
+.city .leaf { fill: var(--leaf); }
+.city .glass { fill: #cfe9ea; fill-opacity: 0.72; }
+.city .shade { fill: #10182c; fill-opacity: 0.2; }
+.city .edge { fill: #fff; fill-opacity: 0.35; }
+.city .tint { fill: var(--tint); }
+.city .quay { fill: var(--quay); }
+.city .mirror { opacity: 0.22; }
+.city .ripples { fill: none; stroke: #fff; stroke-opacity: 0.32; stroke-width: 3; stroke-linecap: round; }
+.city .pylon { fill: none; stroke: #4b5a68; stroke-width: 3; }
+.city .wires { fill: none; stroke: #4b5a68; stroke-width: 1.6; }
+.city .win { fill: var(--win); transition: fill 0.5s; }
+.city .win.lit { fill: var(--win-lit); }
+.city .led { fill: #6fd3ff; transition: fill 0.5s; }
+.city .grow { fill: #ff7ac0; fill-opacity: 0; transition: fill-opacity 0.5s; }
+.city.dusk .grow, .city.storm .grow { fill-opacity: 0.42; }
+.city .beacon { fill: #ff4b3e; }
+.city .heat { fill: #ff3b2f; opacity: 0; transition: opacity 0.4s; }
+.city .hot .heat { opacity: 0.5; animation: heat 1s ease-in-out infinite alternate; }
+.city .dark .win, .city .dark .win.lit, .city .dark .led { fill: #171b26; }
+.city .dark .grow, .city .dark .beacon { fill-opacity: 0; }
+.city .rotor { animation: turn 8s linear infinite; }
+.city .sails { animation-duration: 16s; }
+.city.calm .turbine .rotor { animation-play-state: paused; }
+.city .eagles { fill: #1c2230; animation: glide 9s ease-out both; }
+.city .ferry { animation: sail 70s linear infinite; }
+
+@keyframes heat { from { transform: scale(0.9); } to { transform: scale(1.12); } }
+.city .heat { transform-box: fill-box; transform-origin: center; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes glide { from { transform: translate(-260px, 60px); } to { transform: translate(420px, 96px); } }
+@keyframes sail { 0% { transform: translateX(300px); } 48% { transform: translateX(1500px); } 52% { transform: translateX(1500px); } 100% { transform: translateX(300px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .city .rotor, .city .ferry, .city .hot .heat { animation: none; }
+  .city .ferry { transform: translateX(980px); }
+  .city .eagles { animation: none; transform: translate(420px, 96px); }
+}
+
+/* Company tiles */
+.tile { display: block; width: 3rem; height: 3rem; flex: none; }
+.tile .cut { fill: var(--tile); }
+.tile .cut-line { stroke: var(--tile); }

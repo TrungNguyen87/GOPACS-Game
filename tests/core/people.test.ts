@@ -1,0 +1,192 @@
+import { describe, expect, it } from 'vitest';
+import { Random } from '../../src/core/random';
+import { MAX_PLAYERS } from '../../src/core/room';
+import type { HostView, PlayerView } from '../../src/core/view';
+import { autoplay, CAREFUL, goTo, playThrough, World, type Screen } from './world';
+
+const names = (host: Screen<HostView>) => host.view!.people.map((p) => p.name);
+
+describe('joining', () => {
+  it('needs a name, and tidies it', () => {
+    const world = new World();
+    const host = world.host();
+    const phone = world.open<PlayerView>();
+    phone.send({ t: 'join', token: 'a' });
+    expect(phone.refused).toBe('name');
+    phone.send({ t: 'join', token: 'a', name: '   \u200b ' });
+    expect(phone.view).toBeNull();
+    phone.send({ t: 'join', token: 'a', name: '  Anna \n' });
+    expect(phone.view!.name).toBe('Anna');
+    world.pass(500);
+    expect(names(host)).toEqual(['Anna']);
+  });
+
+  it('keeps names apart', () => {
+    const world = new World();
+    const host = world.host();
+    world.join('Sam', '1');
+    world.join('sam', '2');
+    world.join('SAM', '3');
+    world.pass(500);
+    expect(names(host)).toEqual(['Sam', 'sam 2', 'SAM 3']);
+  });
+
+  it('refuses a wrong key for the big screen', () => {
+    const world = new World();
+    const fake = world.open<HostView>();
+    fake.send({ t: 'host', token: 'guess' });
+    expect(fake.refused).toBe('token');
+    fake.send({ t: 'next', at: 'lobby/open' });
+    expect(world.state.beat).toBe(0);
+  });
+
+  it('stops at the maximum', () => {
+    const world = new World();
+    for (let i = 0; i < MAX_PLAYERS; i++) expect(world.join(`P${i}`).refused).toBeNull();
+    expect(world.join('one too many').refused).toBe('full');
+    expect(world.runner.room.publicInfo().full).toBe(true);
+  });
+
+  it('brings a phone back to its own company after a lost connection', () => {
+    const world = new World();
+    const host = world.host();
+    const phone = world.join('Anna', 'a');
+    world.join('Bram', 'b');
+    const { less, more } = phone.view!;
+    phone.close();
+    world.pass(500);
+    expect(host.view!.people.map((p) => p.online)).toEqual([false, true]);
+    const again = world.open<PlayerView>();
+    again.send({ t: 'join', token: 'a' });
+    expect(again.view).toMatchObject({ name: 'Anna', less, more });
+    world.pass(500);
+    expect(host.view!.people.map((p) => p.online)).toEqual([true, true]);
+  });
+
+  it('counts somebody with two tabs once, and offline only when both are closed', () => {
+    const world = new World();
+    const host = world.host();
+    const one = world.join('Anna', 'a');
+    const two = world.join('Anna', 'a');
+    world.pass(500);
+    expect(names(host)).toEqual(['Anna']);
+    one.close();
+    world.pass(500);
+    expect(host.view!.people[0]!.online).toBe(true);
+    two.close();
+    world.pass(500);
+    expect(host.view!.people[0]!.online).toBe(false);
+  });
+});
+
+describe('latecomers', () => {
+  it('take over a computer company with everything it had', () => {
+    const world = new World(4);
+    const host = world.host();
+    world.join('Anna');
+    goTo(world, host, 'call:winter1/shown');
+    const before = world.state;
+    const late = world.join('Late');
+    const after = world.state;
+    expect(after.seats).toHaveLength(before.seats.length);
+    const { seat } = after.players[1]!;
+    expect(before.seats[seat]).toBeNull();
+    const bid = before.seasons.winter!.bids[seat]!;
+    expect(late.view!.contract).toMatchObject({ price: bid.price });
+    // The bid was not theirs, so it earns no points either.
+    goTo(world, host, 'result:winter1/show');
+    expect(late.view!.tally!.market.of).toBe(100);
+  });
+
+  it('get a new company when no computer is left', () => {
+    const world = new World(5);
+    const host = world.host();
+    for (let i = 0; i < 12; i++) world.join(`P${i}`);
+    goTo(world, host, 'question:early/open');
+    const late = world.join('Late');
+    expect(world.state.seats).toHaveLength(13);
+    // No bid in the auction, so no contract; ordering later works as for everybody.
+    expect(late.view!.contract).toBeNull();
+    goTo(world, host, 'order:winter1/open');
+    expect(late.view!.bid).not.toBeNull();
+    goTo(world, host, 'match:winter1/outside');
+    expect(late.view!.order).not.toBeNull();
+  });
+
+  it('can come in at any moment and still finish', () => {
+    const world = new World(6);
+    const host = world.host();
+    const random = new Random(1);
+    autoplay(world.join('First'), random, CAREFUL);
+    let n = 0;
+    playThrough(world, host, () => autoplay(world.join(`Late ${++n}`), random, CAREFUL));
+    expect(n).toBeGreaterThan(60);
+    for (const player of world.state.players) {
+      const view = world.runner.room.view(player.id) as PlayerView;
+      expect(view.kind).toBe('reality');
+      expect(view.tally!.score).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe('leaving', () => {
+  it('nobody has to wait for a phone that is gone', () => {
+    const world = new World(7);
+    const host = world.host();
+    const [a, b] = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'check:place/open');
+    a.send({ t: 'answer', at: 'check:place/open', pick: 1 });
+    world.pass(5000);
+    expect(host.view!.at).toBe('check:place/open');
+    b.close();
+    world.pass(2500);
+    expect(host.view!.at).toBe('check:contract/open');
+  });
+
+  it('phones can come and go all the time without stopping the game', () => {
+    const world = new World(8);
+    const host = world.host();
+    const random = new Random(2);
+    const phones = Array.from({ length: 15 }, (_, i) => world.join(`P${i}`));
+    phones.forEach((p) => autoplay(p, random, CAREFUL));
+    playThrough(world, host, () => {
+      phones.forEach((phone, i) => {
+        if (random.next() < 0.15 && !phone.closed) phone.close();
+        else if (phone.closed && random.next() < 0.5) {
+          phones[i] = world.join(`P${i}`);
+          autoplay(phones[i]!, random, CAREFUL);
+        }
+      });
+    });
+    expect(world.state.players).toHaveLength(15);
+  });
+
+  it('a removed player is told so, cannot return, and leaves a computer company behind', () => {
+    const world = new World(9);
+    const host = world.host();
+    const random = new Random(3);
+    const bad = world.join('%$#!', 'bad');
+    autoplay(world.join('Anna'), random, CAREFUL);
+    goTo(world, host, 'award:winter/show');
+    host.send({ t: 'remove', id: host.view!.people[0]!.id });
+    world.pass(500);
+    expect(bad.refused).toBe('removed');
+    expect(bad.closed).toBe(true);
+    expect(names(host)).toEqual(['Anna']);
+    expect(world.join('again', 'bad').refused).toBe('removed');
+    expect(world.state.seats[0]).toBeNull();
+    playThrough(world, host);
+  });
+
+  it('a player cannot remove anybody or drive the game', () => {
+    const world = new World(10);
+    const host = world.host();
+    const phone = world.join('Anna');
+    const other = world.join('Bram');
+    for (const msg of [{ t: 'remove', id: 'p2' }, { t: 'next', at: 'lobby/open' }, { t: 'skip', at: 'lobby/open' }, { t: 'setup', lang: 'nl', parts: { summer: false } }]) phone.send(msg);
+    world.pass(500);
+    expect(host.view).toMatchObject({ at: 'lobby/open', lang: 'en', parts: { summer: true } });
+    expect(other.closed).toBe(false);
+    expect(names(host)).toHaveLength(2);
+  });
+});

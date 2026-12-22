@@ -1,0 +1,557 @@
+import type { Customer } from './customers';
+import {
+  billAtCost, cableOf, canOrder, chartOf, contractBids, contractCost, customerOf, hourStart, isComputer, orderCost,
+  outcomeOf, pressCounts, quartersOf, requestOf, seatOf, shareOf, tanks, ticketsOf, withoutContracts,
+  type Chart, type DayOutcome, type Ticket,
+} from './engine';
+import { meritOrder, misfit, type Misfit } from './market';
+import type { Lang } from './protocol';
+import { CHECKS, QUESTIONS, type CheckId, type QuestionId } from './questions';
+import { AREA_OF, DAYS, POWER_PRICE, SEASONS, type Action, type Area, type DayId, type HourWhy, type Season } from './scenario';
+import type { Beat, Chapter, Kind, Parts } from './script';
+import { answerKey, answerPoints, contractResult, orderResult, tallyOf, type BidResult, type Tally } from './score';
+import { MARGIN, type Player, type State } from './state';
+
+/** What a view needs besides the saved state. */
+export interface Live {
+  script: readonly Beat[];
+  online: ReadonlySet<string>;
+  /** Players with a finger on the button, and since when. */
+  down: ReadonlyMap<string, number>;
+}
+
+export interface Moment {
+  /** Unique name of this moment; goes back with every message. */
+  at: string;
+  beat: string;
+  kind: Kind;
+  chapter: Chapter;
+  season: Season | null;
+  day: DayId | null;
+  stage: string;
+  endsAt: number | null;
+  pausedLeft: number | null;
+}
+
+/** Amounts that appear in sentences. */
+export interface Facts {
+  companies: number;
+  cable: number;
+  power: number;
+  request: number;
+  minHours: number;
+  call: number;
+  need: number;
+  sells: number;
+  buys: number;
+  blockedPrice: number;
+  decoyPrice: number;
+  decoyHours: number;
+}
+
+export interface Ask {
+  q: QuestionId;
+  /** Options in the order of the screen. */
+  options: readonly number[];
+  /** Known once the answer is revealed. */
+  right: number | null;
+}
+
+export interface Person {
+  id: string;
+  name: string;
+  seat: number;
+  online: boolean;
+  /** Has done what is asked right now. */
+  ready: boolean;
+  /** Holds the button, in the lobby or in the warm-up. */
+  lit: boolean;
+}
+
+export interface HostAsk extends Ask {
+  /** Answers per option id; hidden while people are still thinking. */
+  counts: number[] | null;
+  /** Part of the answers that was right, at the start and now (closing check only). */
+  before: number | null;
+}
+
+export interface BoardBid {
+  id: string;
+  mw: number;
+  price: number;
+  /** MW that was taken. */
+  taken: number;
+  computer: boolean;
+  misfit: Misfit | null;
+  /** District without room for this counter bid. */
+  blocked: Area | null;
+}
+
+export interface HoldHour {
+  hour: number;
+  why: HourWhy;
+  area: Area;
+  startsAt: number;
+  limit: number;
+  need: number;
+  /** MW of the pressed buttons, inside and outside the full area. */
+  relief: number;
+  counter: number;
+  /** MW that will be there if everybody holds. */
+  promised: number;
+}
+
+export interface NameList {
+  names: string[];
+  value: number;
+}
+
+export interface Review {
+  days: { day: DayId; outcome: DayOutcome }[];
+  checks: { q: CheckId; before: number | null; after: number | null }[];
+  /** Right answers to the question that was asked twice in one day. */
+  early: number | null;
+  late: number | null;
+  redispatchBill: number;
+  redispatchAtCost: number;
+  contractBill: number;
+  contractMwh: number;
+  /** The same MWh bought on the day itself. */
+  withoutContracts: number;
+  withoutUnsolved: number;
+  best: { market: NameList | null; know: NameList | null; deliver: NameList | null };
+}
+
+export interface HostView extends Moment {
+  role: 'host';
+  code: string;
+  lang: Lang;
+  parts: Parts;
+  minutes: number;
+  /** Position in the game, for the progress line. */
+  step: number;
+  steps: number;
+  people: Person[];
+  computers: number;
+  done: { n: number; of: number } | null;
+  facts: Facts | null;
+  chart: Chart | null;
+  ask: HostAsk | null;
+  bids: BoardBid[] | null;
+  /** Last fee that won, and the first one that fitted but did not. */
+  limit: number | null;
+  firstOut: number | null;
+  tanks: Record<Action, number> | null;
+  call: { ringing: number; accepted: number; humans: number; companies: number } | null;
+  sells: BoardBid[] | null;
+  buys: BoardBid[] | null;
+  pairs: { less: string | null; more: string | null; mw: number }[] | null;
+  hold: HoldHour[] | null;
+  outcome: DayOutcome | null;
+  heard: { part: number[]; listeners: number } | null;
+  review: Review | null;
+}
+
+export interface PhoneAsk extends Ask {
+  pick: number | null;
+  points: number | null;
+}
+
+export interface PhoneBid {
+  mode: 'contract' | 'order';
+  choices: { action: Action; own: number; busy: boolean }[];
+  now: { action: Action | null; margin: number; final: boolean };
+  /** Last accepted prices of the previous day. */
+  yesterday: Record<Action, number> | null;
+  /** The game chose the side, as an example. */
+  coached: boolean;
+}
+
+export interface Earning extends Ticket {
+  own: number;
+  /** What the meter saw, per quarter-hour. */
+  quarters: boolean[];
+  profit: number;
+}
+
+export interface PlayerView extends Moment {
+  role: 'player';
+  code: string;
+  lang: Lang;
+  name: string;
+  less: Customer;
+  more: Customer;
+  facts: Facts | null;
+  ask: PhoneAsk | null;
+  /** First tap and latest tap in "who can help?". */
+  tapped: { first: Action | null; last: Action | null; right: Action } | null;
+  bid: PhoneBid | null;
+  contract: (BidResult & { mw: number }) | null;
+  /** The phone is ringing for this player right now. */
+  ringing: 'tennet' | 'operator' | null;
+  accepted: boolean;
+  tickets: Ticket[];
+  order: (BidResult & { action: Action; mw: number; filled: number }) | null;
+  partner: { name: string | null; action: Action; mw: number } | null;
+  hold: { startsAt: number; hours: { hour: number; mine: boolean; startsAt: number }[] } | null;
+  earnings: Earning[] | null;
+  /** What the meter saw today, per own hour. */
+  meter: { hour: number; quarters: boolean[] }[] | null;
+  tally: Tally | null;
+  heard: number[];
+}
+
+// ---------------------------------------------------------------- what may be known already
+
+const indexOf = (live: Live, id: string): number => live.script.findIndex((b) => b.id === id);
+
+/** Has the result of this beat been shown to the room? Every beat ends with its reveal. */
+export function isShown(s: State, live: Live, index: number): boolean {
+  if (index < 0) return false;
+  return index < s.beat || (index === s.beat && s.stage === live.script[index]!.stages.length - 1);
+}
+
+const shown = (s: State, live: Live, id: string): boolean => isShown(s, live, indexOf(live, id));
+
+function momentOf(s: State, live: Live): Moment {
+  const beat = live.script[s.beat]!;
+  const stage = beat.stages[s.stage]!.id;
+  return {
+    at: `${beat.id}/${stage}`, beat: beat.id, kind: beat.kind, chapter: beat.chapter, season: beat.season, day: beat.day, stage,
+    endsAt: s.endsAt, pausedLeft: s.pausedLeft,
+  };
+}
+
+function factsOf(s: State, live: Live, beat: Beat): Facts | null {
+  const season = beat.season ? s.seasons[beat.season] : undefined;
+  if (!season || !beat.season) return null;
+  const plan = SEASONS[beat.season];
+  const day = beat.day ? s.days[beat.day] : undefined;
+  const chart = chartOf(s, beat.season, day ? beat.day : null);
+  const matched = beat.day !== null && shown(s, live, `match:${beat.day}`);
+  return {
+    companies: s.seats.length,
+    cable: cableOf(season),
+    power: POWER_PRICE,
+    request: season.mw,
+    minHours: plan.minHours,
+    call: day ? day.callMw : Math.max(...chart.hours) - chart.limit,
+    need: day?.needMw ?? 0,
+    sells: matched ? day?.match?.sellValue ?? 0 : 0,
+    buys: matched ? day?.match?.buyValue ?? 0 : 0,
+    blockedPrice: beat.day ? DAYS[beat.day].blocked?.price ?? 0 : 0,
+    decoyPrice: plan.decoy?.price ?? 0,
+    decoyHours: plan.decoy?.maxHours ?? 0,
+  };
+}
+
+function askOf(beat: Beat, revealed: boolean): Ask | null {
+  if (!beat.q) return null;
+  const question: { right: number; first: readonly number[]; again?: readonly number[] } = QUESTIONS[beat.q];
+  return { q: beat.q, options: beat.kind === 'again' ? question.again ?? question.first : question.first, right: revealed ? question.right : null };
+}
+
+/** Part of the given answers that was right. */
+function partRight(s: State, key: string, right: number, only?: ReadonlySet<string>): number | null {
+  const picks = Object.entries(s.answers[key] ?? {}).filter(([id]) => !only || only.has(id));
+  return picks.length === 0 ? null : picks.filter(([, pick]) => pick === right).length / picks.length;
+}
+
+/** Before and after only make sense for people who answered both times. */
+function checkShift(s: State, q: CheckId): { before: number | null; after: number | null } {
+  const both = new Set(Object.keys(s.answers[q] ?? {}).filter((id) => s.answers[`${q}2`]?.[id] !== undefined));
+  const { right } = QUESTIONS[q];
+  return { before: partRight(s, q, right, both), after: partRight(s, `${q}2`, right, both) };
+}
+
+// ---------------------------------------------------------------- the big screen
+
+export function hostView(s: State, live: Live, extra: Pick<HostView, 'done' | 'minutes'> & { ready: ReadonlySet<string> }): HostView {
+  const beat = live.script[s.beat]!;
+  const moment = momentOf(s, live);
+  const { kind, stage, day: dayId, season } = moment;
+  const day = dayId ? s.days[dayId] : undefined;
+  const revealed = isShown(s, live, s.beat);
+  const humans = s.players.length;
+  const playing = kind === 'lobby' || kind === 'warmup';
+
+  let ask: HostAsk | null = null;
+  const base = askOf(beat, revealed && kind !== 'check');
+  if (base) {
+    const key = answerKey(beat);
+    const counts = Array.from({ length: base.options.length }, () => 0);
+    for (const pick of Object.values(s.answers[key] ?? {})) counts[pick]!++;
+    ask = { ...base, counts: base.right === null ? null : counts, before: kind === 'again' && revealed ? checkShift(s, beat.q as CheckId).before : null };
+  } else if (kind === 'who' && revealed) {
+    const right = SEASONS[season!].action;
+    const firsts = Object.values(s.answers.who ?? {});
+    ask = { q: 'mirror', options: [], right: null, counts: [firsts.filter((p) => ACTIONS[p] !== right).length, firsts.filter((p) => ACTIONS[p] === right).length], before: null };
+  }
+
+  const auctionBoard = kind === 'award' || beat.q === 'cheapest';
+  const bids = auctionBoard && season ? auctionBids(s, season, kind === 'award') : null;
+  const matchBoard = day?.match && (kind === 'match' || beat.q === 'spread');
+  return {
+    role: 'host',
+    ...moment,
+    code: s.code,
+    lang: s.lang,
+    parts: s.parts,
+    minutes: extra.minutes,
+    step: s.beat,
+    steps: live.script.length,
+    people: s.players.map((p) => ({ id: p.id, name: p.name, seat: p.seat, online: live.online.has(p.id), ready: extra.ready.has(p.id), lit: playing && live.down.has(p.id) })),
+    computers: Math.max(0, s.seats.length - humans),
+    done: extra.done,
+    facts: factsOf(s, live, beat),
+    chart: chartFor(s, live, beat, stage),
+    ask,
+    bids,
+    limit: kind === 'award' && season ? s.seasons[season]!.limit : null,
+    firstOut: kind === 'award' ? bids?.find((b) => !b.taken && !b.misfit)?.price ?? null : null,
+    tanks: day && kind === 'order' ? tanks(day) : null,
+    call: day && kind === 'call' ? {
+      ringing: day.called.length - day.accepted.length,
+      accepted: day.accepted.length,
+      humans: day.called.filter((c) => !isComputer(s, c.seat)).length,
+      companies: day.called.length,
+    } : null,
+    sells: matchBoard ? marketBids(s, dayId!, 'less') : null,
+    buys: matchBoard ? marketBids(s, dayId!, 'more') : null,
+    pairs: day && kind === 'hold' && stage === 'partners' ? day.links.map((l) => ({ less: nameAt(s, l.sellId), more: nameAt(s, l.buyId), mw: l.mw })) : null,
+    hold: day && kind === 'hold' ? holdHours(s, live, dayId!) : null,
+    outcome: day && (kind === 'result' || (kind === 'hold' && stage === 'shown') || beat.q === 'meter') ? outcomeOf(s, dayId!) : null,
+    heard: kind === 'explain' && stage === 'shown' ? {
+      part: [0, 1, 2, 3].map((i) => Object.values(s.heard).filter((items) => items.includes(i)).length / Math.max(1, Object.keys(s.heard).length)),
+      listeners: Object.keys(s.heard).length,
+    } : null,
+    review: kind === 'final' || kind === 'debrief' ? reviewOf(s, live) : null,
+  };
+}
+
+/** Picks of "who can help?" are stored as numbers, like all other answers. */
+export const ACTIONS: readonly Action[] = ['less', 'more'];
+
+function nameAt(s: State, id: string): string | null {
+  const seat = seatOf(id);
+  const player = seat === null ? null : s.seats[seat];
+  return s.players.find((p) => p.id === player)?.name ?? null;
+}
+
+function chartFor(s: State, live: Live, beat: Beat, stage: string): Chart | null {
+  if (!beat.season || !s.seasons[beat.season]) return null;
+  const { day } = beat;
+  if (!day) return chartOf(s, beat.season, null);
+  const state = s.days[day]!;
+  const matched = beat.kind === 'match' || shown(s, live, `match:${day}`);
+  return chartOf(s, beat.season, day, {
+    called: beat.kind !== 'call' || stage === 'shown',
+    surprise: beat.kind === 'gate' ? stage === 'surprise' : s.beat > indexOf(live, `gate:${day}`),
+    redispatch: matched ? state.match?.mw ?? 0 : 0,
+  });
+}
+
+function auctionBids(s: State, season: Season, revealed: boolean): BoardBid[] {
+  const state = s.seasons[season]!;
+  const request = requestOf(season, state);
+  return meritOrder(contractBids(season, state), 'sell').map((b) => {
+    const seat = seatOf(b.id);
+    return {
+      id: b.id,
+      mw: b.mw,
+      price: b.price,
+      taken: revealed && seat !== null && state.won.includes(seat) ? b.mw : 0,
+      computer: seat === null || isComputer(s, seat),
+      misfit: revealed ? misfit(request, b) : null,
+      blocked: null,
+    };
+  });
+}
+
+function marketBids(s: State, dayId: DayId, action: Action): BoardBid[] {
+  const day = s.days[dayId]!;
+  const match = day.match!;
+  const fills = action === 'less' ? match.sells : match.buys;
+  const { blocked } = DAYS[dayId];
+  const scale = s.seasons[DAYS[dayId].season]!.scale;
+  const offers = Object.entries(day.orders)
+    .filter(([, o]) => o.action === action)
+    .map(([key, o]) => ({ id: `s${key}`, areaId: AREA_OF[action], mw: customerOf(Number(key), action).mw, price: o.price, seq: o.seq }));
+  if (blocked && action === 'more') offers.push({ id: 'blocked', areaId: blocked.area, mw: blocked.mw * scale, price: blocked.price, seq: -1 });
+  return meritOrder(offers, action === 'less' ? 'sell' : 'buy').map((o) => ({
+    id: o.id,
+    mw: o.mw,
+    price: o.price,
+    taken: fills.find((f) => f.offerId === o.id)?.mw ?? 0,
+    computer: o.id === 'blocked' || isComputer(s, seatOf(o.id)!),
+    misfit: null,
+    blocked: o.id === 'blocked' ? blocked!.area : null,
+  }));
+}
+
+function holdHours(s: State, live: Live, dayId: DayId): HoldHour[] {
+  const day = s.days[dayId]!;
+  const plan = DAYS[dayId];
+  const { area, action } = SEASONS[plan.season];
+  const limit = cableOf(s.seasons[plan.season]!);
+  const hours = plan.hours.map(({ hour, why }, i): HoldHour => ({
+    hour, why, area, limit, startsAt: day.startsAt === null ? 0 : hourStart(day.startsAt, i),
+    need: why === 'redispatch' ? day.needMw : day.callMw, relief: 0, counter: 0, promised: 0,
+  }));
+  s.seats.forEach((id, seat) => {
+    const automatic = id === null || !live.online.has(id);
+    const since = id === null ? undefined : live.down.get(id);
+    const tickets = ticketsOf(s, dayId, seat);
+    const mine = tickets.map((t) => t.i);
+    for (const t of tickets) {
+      const h = hours[t.i]!;
+      if (t.action === action) h.promised += t.mw;
+      const pressed = automatic || (since !== undefined && day.startsAt !== null && pressCounts(day.startsAt, t.i, since, mine));
+      if (pressed) h[t.action === action ? 'relief' : 'counter'] += t.mw;
+    }
+  });
+  return hours;
+}
+
+function reviewOf(s: State, live: Live): Review {
+  const days = (Object.keys(DAYS) as DayId[]).flatMap((day) => {
+    const outcome = outcomeOf(s, day);
+    return outcome ? [{ day, outcome }] : [];
+  });
+  const sum = (f: (d: { day: DayId; outcome: DayOutcome }) => number) => days.reduce((total, d) => total + f(d), 0);
+  const waited = days.map((d) => withoutContracts(s, d.day));
+  return {
+    days,
+    checks: s.parts.check ? CHECKS.map((q) => ({ q, ...checkShift(s, q) })) : [],
+    early: partRight(s, 'early', QUESTIONS.early.right),
+    late: partRight(s, 'late1', QUESTIONS.late.right),
+    redispatchBill: sum((d) => d.outcome.redispatchBill),
+    redispatchAtCost: sum((d) => billAtCost(s, d.day)),
+    contractBill: sum((d) => s.days[d.day]!.called.reduce((total, c) => total + c.mw * s.seasons[DAYS[d.day].season]!.bids[c.seat]!.price, 0)),
+    contractMwh: sum((d) => s.days[d.day]!.callMw),
+    withoutContracts: waited.reduce((total, w) => total + w.bill, 0),
+    withoutUnsolved: waited.reduce((total, w) => total + w.unsolved, 0),
+    best: bestOf(s, live),
+  };
+}
+
+/** Three different ways to be the best; nobody is ever shown at the bottom of a list. */
+function bestOf(s: State, live: Live): Review['best'] {
+  const tallies = s.players.map((p) => ({ name: p.name, t: tallyOf(s, live.script, p, (i) => isShown(s, live, i)) }));
+  const present = tallies.filter(({ t }) => t.items >= 0.6 * t.ofItems);
+  const best = (pick: (t: Tally) => { got: number; of: number }): NameList | null => {
+    const rated = present.flatMap(({ name, t }) => (pick(t).of > 0 ? [{ name, value: Math.round((100 * pick(t).got) / pick(t).of) }] : []));
+    if (rated.length === 0) return null;
+    const value = Math.max(...rated.map((r) => r.value));
+    return { value, names: rated.filter((r) => r.value === value).map((r) => r.name) };
+  };
+  return { market: best((t) => t.market), know: best((t) => t.know), deliver: best((t) => t.deliver) };
+}
+
+// ---------------------------------------------------------------- a phone
+
+export function playerView(s: State, live: Live, player: Player): PlayerView {
+  const beat = live.script[s.beat]!;
+  const moment = momentOf(s, live);
+  const { kind, stage, day: dayId, season } = moment;
+  const { seat } = player;
+  const revealed = isShown(s, live, s.beat);
+  const day = dayId ? s.days[dayId] : undefined;
+  const awarded = season !== null && shown(s, live, `award:${season}`);
+  const matched = dayId !== null && shown(s, live, `match:${dayId}`);
+
+  const base = askOf(beat, revealed && kind !== 'check');
+  const pick = base ? s.answers[answerKey(beat)]?.[player.id] ?? null : null;
+  const contract = awarded ? contractResult(s, season, seat) : null;
+  const order = matched ? orderResult(s, dayId, seat) : null;
+  const called = day?.called.some((c) => c.seat === seat) ?? false;
+  const accepted = day?.accepted.includes(seat) ?? false;
+
+  let tickets: Ticket[] = [];
+  if (dayId && day) {
+    // A call is known once the phone has rung; a match once the room has seen it.
+    tickets = ticketsOf(s, dayId, seat).filter((t) => (t.why === 'redispatch' ? matched : kind !== 'call' || stage !== 'tennet' || t.why === 'tennet'));
+  }
+  const showEarnings = dayId !== null && (kind === 'result' || (beat.q === 'meter' && revealed));
+
+  return {
+    role: 'player',
+    ...moment,
+    code: s.code,
+    lang: s.lang,
+    name: player.name,
+    less: customerOf(seat, 'less'),
+    more: customerOf(seat, 'more'),
+    facts: factsOf(s, live, beat),
+    ask: base ? { ...base, pick, points: base.right === null || kind === 'check' ? null : answerPoints(beat.q!, pick ?? undefined) } : null,
+    tapped: kind === 'who' ? {
+      first: ACTIONS[s.answers.who?.[player.id] ?? -1] ?? null,
+      last: ACTIONS[s.answers.whoNow?.[player.id] ?? -1] ?? null,
+      right: SEASONS[season!].action,
+    } : null,
+    bid: bidFor(s, beat, stage, seat),
+    contract: contract && { ...contract, mw: customerOf(seat, SEASONS[season!].action).mw },
+    ringing: kind === 'call' && called && !accepted ? (stage === 'tennet' ? 'tennet' : stage === 'ring' ? 'operator' : null) : null,
+    accepted,
+    tickets,
+    order: order && day ? {
+      ...order,
+      action: day.orders[seat]!.action,
+      mw: customerOf(seat, day.orders[seat]!.action).mw,
+      filled: tickets.find((t) => t.why === 'redispatch')?.mw ?? 0,
+    } : null,
+    partner: matched ? partnerOf(s, dayId, seat) : null,
+    hold: day?.startsAt && kind === 'hold' && stage === 'run' ? {
+      startsAt: day.startsAt,
+      hours: DAYS[dayId!].hours.map(({ hour }, i) => ({ hour, startsAt: hourStart(day.startsAt!, i), mine: tickets.some((t) => t.i === i) })),
+    } : null,
+    earnings: showEarnings && day?.meter ? tickets.map((t) => {
+      const own = t.why === 'redispatch' ? orderCost(seat, t.action) : contractCost(seat, t.action);
+      const perMwh = t.why === 'redispatch' && t.action === 'more' ? own - t.price : t.price - own;
+      return { ...t, own, quarters: quartersOf(day, seat, t.i)!, profit: t.mw * shareOf(day, seat, t.i) * perMwh };
+    }) : null,
+    meter: day?.meter && (kind === 'hold' || beat.q === 'meter') ? tickets.map((t) => ({ hour: t.hour, quarters: quartersOf(day, seat, t.i)! })) : null,
+    tally: kind === 'result' || kind === 'final' || kind === 'debrief' || kind === 'reality' ? tallyOf(s, live.script, player, (i) => isShown(s, live, i)) : null,
+    heard: s.heard[player.id] ?? [],
+  };
+}
+
+function bidFor(s: State, beat: Beat, stage: string, seat: number): PhoneBid | null {
+  if (beat.kind === 'auction') {
+    const { action } = SEASONS[beat.season!];
+    const bid = s.seasons[beat.season!]!.bids[seat];
+    return {
+      mode: 'contract',
+      choices: ACTIONS.map((a) => ({ action: a, own: contractCost(seat, a), busy: false })),
+      // In winter the right customer was chosen one step earlier; in summer it is up to the player.
+      now: { action: bid || beat.season === 'winter' ? action : null, margin: bid?.margin ?? MARGIN.start, final: bid?.final ?? false },
+      yesterday: null,
+      coached: beat.season === 'winter',
+    };
+  }
+  if (beat.kind === 'order' && stage !== 'example') {
+    const dayId = beat.day!;
+    const order = s.days[dayId]!.orders[seat];
+    const choices = ACTIONS.map((a) => ({ action: a, own: orderCost(seat, a), busy: !canOrder(s, dayId, seat, a) }));
+    const only = choices.some((c) => c.busy) ? choices.find((c) => !c.busy)!.action : null;
+    const before = dayId === 'winter2' ? s.days.winter1?.match : null;
+    return {
+      mode: 'order',
+      choices,
+      now: { action: order?.action ?? only, margin: order?.margin ?? MARGIN.start, final: order?.final ?? false },
+      yesterday: before && before.sells.length > 0 && before.buys.length > 0 ? { less: Math.max(...before.sells.map((f) => f.price)), more: Math.min(...before.buys.map((f) => f.price)) } : null,
+      coached: dayId === 'winter1',
+    };
+  }
+  return null;
+}
+
+/** The biggest link of this seat: the person (or computer company) who does the opposite. */
+function partnerOf(s: State, dayId: DayId, seat: number): PlayerView['partner'] {
+  const mine = s.days[dayId]!.links.filter((l) => seatOf(l.sellId) === seat || seatOf(l.buyId) === seat);
+  const biggest = mine.sort((a, b) => b.mw - a.mw)[0];
+  if (!biggest) return null;
+  const selling = seatOf(biggest.sellId) === seat;
+  return { name: nameAt(s, selling ? biggest.buyId : biggest.sellId), action: selling ? 'more' : 'less', mw: biggest.mw };
+}
+

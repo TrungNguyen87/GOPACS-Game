@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { fillInOrder, matchRedispatch, meritOrder, totalMw, type Offer } from '../src/core/market';
+import {
+  awardAuction,
+  fillInOrder,
+  linkPartners,
+  matchRedispatch,
+  meritOrder,
+  misfit,
+  totalMw,
+  type ContractBid,
+  type FlexRequest,
+  type Offer,
+} from '../../src/core/market';
 
 let seq = 0;
 const offer = (areaId: string, mw: number, price: number, id = `${areaId}-${mw}@${price}`): Offer => ({
@@ -132,5 +143,50 @@ describe('the match is optimal, checked against brute force', () => {
         expect(r.buyValue).toBe(bestValue(buys, r.mw, -1, roomByArea));
       }
     }
+  });
+});
+
+describe('GOPACS Auctions', () => {
+  const request: FlexRequest = { areaId: 'hk', direction: 'offtake', mw: 10, minHours: 2 };
+  const bid = (mw: number, price: number, more: Partial<ContractBid> = {}): ContractBid => ({
+    ...offer('hk', mw, price),
+    direction: 'offtake',
+    maxHours: 4,
+    ...more,
+  });
+
+  it('takes whole bids, cheapest first, until the request is covered', () => {
+    const bids = [bid(3, 130), bid(4, 90), bid(2, 110), bid(3, 120), bid(1, 140)];
+    const r = awardAuction(request, bids);
+    expect(r.won).toEqual([bids[1]!.id, bids[2]!.id, bids[3]!.id, bids[0]!.id]);
+    expect(r.mw).toBe(12);
+    expect(r.limit).toBe(130);
+  });
+
+  it('leaves out bids that do not fit, however cheap', () => {
+    const wrong = [bid(9, 1, { areaId: 'hw' }), bid(9, 1, { direction: 'feedIn' }), bid(9, 1, { maxHours: 1 })];
+    expect(wrong.map((b) => misfit(request, b))).toEqual(['area', 'direction', 'hours']);
+    const good = bid(2, 200);
+    expect(awardAuction(request, [...wrong, good])).toEqual({ won: [good.id], mw: 2, limit: 200 });
+  });
+
+  it('gives equal fees to whoever bid first, and copes with no bids at all', () => {
+    const [late, early] = [bid(10, 80, { seq: 9 }), bid(10, 80, { seq: 2 })];
+    expect(awardAuction(request, [late, early]).won).toEqual([early.id]);
+    expect(awardAuction(request, [])).toEqual({ won: [], mw: 0, limit: null });
+  });
+});
+
+describe('partners', () => {
+  it('links every MW exactly once', () => {
+    const links = linkPartners({
+      sells: [{ offerId: 's1', mw: 2, price: 200 }, { offerId: 's2', mw: 3, price: 250 }],
+      buys: [{ offerId: 'b1', mw: 1, price: 190 }, { offerId: 'b2', mw: 1, price: 140 }, { offerId: 'b3', mw: 3, price: 110 }],
+    });
+    expect(links).toEqual([
+      { sellId: 's1', buyId: 'b1', mw: 1 },
+      { sellId: 's1', buyId: 'b2', mw: 1 },
+      { sellId: 's2', buyId: 'b3', mw: 3 },
+    ]);
   });
 });

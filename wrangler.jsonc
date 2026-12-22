@@ -2,7 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "gopacs-game",
   "main": "src/server/worker.ts",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-12-22",
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",
@@ -10,8 +12,11 @@
     "run_worker_first": ["/api/*", "/ws/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }]
+    "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }],
+    // A deploy may wait up to two hours for running games. Still: never deploy during a workshop.
+    "code_update_strategy": { "mode": "deferred", "max_delay": 7200 }
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }],
-  "observability": { "enabled": true }
+  "exports": {
+    "GameRoom": { "type": "durable-object", "storage": "sqlite" }
+  }
 }

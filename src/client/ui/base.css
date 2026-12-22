@@ -1,0 +1,53 @@
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-700.css';
+@import '@fontsource/barlow/latin-ext-500.css';
+@import '@fontsource/barlow/latin-ext-700.css';
+@import '@fontsource/barlow-semi-condensed/latin-700.css';
+@import '@fontsource/barlow-semi-condensed/latin-800.css';
+@import '@fontsource/barlow-semi-condensed/latin-ext-700.css';
+@import '@fontsource/barlow-semi-condensed/latin-ext-800.css';
+
+/*
+ * One light look for every screen: classrooms are bright and projectors are weak.
+ * The two products keep the colours of the GOPACS workshop: contracts orange,
+ * redispatch purple. Red means one thing only: over the limit.
+ */
+:root {
+  color-scheme: light;
+  --ink: #15181d;
+  --ink-2: #4a525d;
+  --ground: #ffffff;
+  --soft: #eef1f3;
+  --rule: #d5dade;
+  --bar: #9fb0bd;
+  --contract: #c43c0a;
+  --contract-soft: #fbe4da;
+  --redispatch: #6a2c9c;
+  --redispatch-soft: #ece1f5;
+  --over: #d3282a;
+  --over-soft: #fbdcdc;
+  --good: #1d7a43;
+  --good-soft: #dcf1e3;
+  --display: 'Barlow Semi Condensed', 'Arial Narrow', Arial, sans-serif;
+  --text: 'Barlow', Arial, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 500 1rem/1.4 var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1.05; text-wrap: balance; }
+p { text-wrap: pretty; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.num { font-family: var(--display); font-weight: 800; font-variant-numeric: tabular-nums; }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid #145ec1; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}

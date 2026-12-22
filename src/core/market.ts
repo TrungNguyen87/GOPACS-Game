@@ -94,6 +94,60 @@ export function fillInOrder<T extends Offer>(
 }
 
 // ---------------------------------------------------------------------------
+// GOPACS Auctions: a contract for the best bids
+// ---------------------------------------------------------------------------
+
+export interface FlexRequest {
+  areaId: string;
+  direction: CongestionDirection;
+  /** Controllable power asked for, in MW. */
+  mw: number;
+  /** A bid must be able to keep going for at least this long. */
+  minHours: number;
+}
+
+/** `price` is the fee per MWh each time the contract is called. */
+export interface ContractBid extends Offer {
+  direction: CongestionDirection;
+  maxHours: number;
+}
+
+export type Misfit = 'area' | 'direction' | 'hours';
+
+/** Why a bid cannot serve the request at all, whatever its price; null when it fits. */
+export function misfit(request: FlexRequest, bid: ContractBid): Misfit | null {
+  if (bid.areaId !== request.areaId) return 'area';
+  if (bid.direction !== request.direction) return 'direction';
+  if (bid.maxHours < request.minHours) return 'hours';
+  return null;
+}
+
+export interface AuctionResult {
+  /** Winning bids, best first. */
+  won: string[];
+  mw: number;
+  /** Highest fee that still won, or null when nothing fitted. */
+  limit: number | null;
+}
+
+/**
+ * First: does it fit? Then: what does it cost? Whole bids are taken, cheapest first,
+ * until the request is covered, so the last one may go a little over. Every winner is
+ * paid the fee it asked. GOPACS does not publish how operators weigh bids; this is the
+ * simplest rule that keeps "the cheapest does not always win" true.
+ */
+export function awardAuction(request: FlexRequest, bids: readonly ContractBid[]): AuctionResult {
+  const won: ContractBid[] = [];
+  let mw = 0;
+  for (const bid of meritOrder(bids.filter((b) => misfit(request, b) === null), 'sell')) {
+    if (mw >= request.mw) break;
+    won.push(bid);
+    mw += bid.mw;
+  }
+  return { won: won.map((b) => b.id), mw, limit: won.at(-1)?.price ?? null };
+}
+
+// ---------------------------------------------------------------------------
 // Redispatch
 // ---------------------------------------------------------------------------
 
@@ -170,4 +224,28 @@ export function matchRedispatch(problem: RedispatchProblem, sells: readonly Offe
     spread: sellValue - buyValue,
     blockedOfferIds,
   };
+}
+
+/** Two orders that hold each other in balance. */
+export interface Link {
+  sellId: string;
+  buyId: string;
+  mw: number;
+}
+
+/**
+ * Pairs the MW of both sides, best with best. In reality the whole set is matched at
+ * once; the pairs only show players that every MW here has a counterpart elsewhere.
+ */
+export function linkPartners(result: Pick<RedispatchResult, 'sells' | 'buys'>): Link[] {
+  const links: Link[] = [];
+  const sells = result.sells.map((f) => ({ ...f }));
+  const buys = result.buys.map((f) => ({ ...f }));
+  while (sells[0] && buys[0]) {
+    const mw = Math.min(sells[0].mw, buys[0].mw);
+    links.push({ sellId: sells[0].offerId, buyId: buys[0].offerId, mw });
+    if ((sells[0].mw -= mw) <= 0) sells.shift();
+    if ((buys[0].mw -= mw) <= 0) buys.shift();
+  }
+  return links;
 }

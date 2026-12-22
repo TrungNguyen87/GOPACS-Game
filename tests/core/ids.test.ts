@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cleanName, makeRoomCode, makeToken, normaliseRoomCode } from '../src/core/ids';
-import { Random } from '../src/core/random';
+import { cleanName, makeRoomCode, makeToken, normaliseRoomCode } from '../../src/core/ids';
+import { Random } from '../../src/core/random';
 
 describe('room codes', () => {
   it('survive a round trip through sloppy typing', () => {

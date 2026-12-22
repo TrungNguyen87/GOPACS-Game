@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { parseClientMsg } from '../../src/core/protocol';
+import { Random } from '../../src/core/random';
+
+const parse = (value: unknown) => parseClientMsg(JSON.stringify(value));
+
+describe('messages from phones', () => {
+  it('pass through when they are well-formed', () => {
+    for (const msg of [
+      { t: 'host', token: 'abc' },
+      { t: 'join', token: 'abc' },
+      { t: 'join', token: 'abc', name: 'Anna' },
+      { t: 'next', at: 'lobby/open' },
+      { t: 'pause' },
+      { t: 'due' },
+      { t: 'answer', at: 'x/open', pick: 2 },
+      { t: 'bid', at: 'x/open', action: 'more', margin: 30, final: true },
+      { t: 'hold', down: true },
+      { t: 'heard', items: [0, 3] },
+    ]) expect(parse(msg)).toEqual(msg);
+  });
+
+  it('lose everything that does not belong there', () => {
+    expect(parse({ t: 'answer', at: 'x', pick: 1, admin: true, __proto__: { x: 1 } })).toEqual({ t: 'answer', at: 'x', pick: 1 });
+    expect(parse({ t: 'setup', lang: 'fr', parts: { summer: false, evil: true, check: 'yes' } })).toEqual({ t: 'setup', parts: { summer: false } });
+    expect(parse({ t: 'heard', items: [1, 1, 1] })).toEqual({ t: 'heard', items: [1] });
+  });
+
+  it('are dropped when anything is wrong', () => {
+    for (const bad of [
+      null, 5, 'next', [], {}, { t: 'nonsense' }, { t: 'next' }, { t: 'next', at: 7 }, { t: 'answer', at: 'x', pick: -1 },
+      { t: 'answer', at: 'x', pick: 1.5 }, { t: 'answer', at: 'x', pick: '1' }, { t: 'bid', at: 'x', action: 'steal', margin: 1, final: true },
+      { t: 'bid', at: 'x', action: 'less', margin: 1e9, final: true }, { t: 'bid', at: 'x', action: 'less', margin: 10 }, { t: 'hold' },
+      { t: 'heard', items: [9] }, { t: 'heard', items: [0, 1, 2, 3, 0] }, { t: 'host', token: '' }, { t: 'join', token: 'x'.repeat(65) },
+    ]) expect(parse(bad)).toBeNull();
+    for (const raw of ['', '{', 'ping', undefined, new ArrayBuffer(4), 'x'.repeat(5000), `{"t":"join","token":"a","name":"${'n'.repeat(5000)}"}`]) expect(parseClientMsg(raw)).toBeNull();
+  });
+
+  it('never make the parser throw, whatever they are', () => {
+    const r = new Random(1);
+    const keys = ['t', 'at', 'pick', 'token', 'name', 'action', 'margin', 'final', 'down', 'items', 'parts', 'lang', 'id'];
+    const values = [null, true, 0, -1, 1e99, '', 'host', 'join', 'setup', 'bid', 'answer', 'heard', 'less', [], [[]], {}, { summer: 1 }];
+    for (let i = 0; i < 5000; i++) {
+      const msg = Object.fromEntries(Array.from({ length: r.int(0, 6) }, () => [r.pick(keys), r.pick(values)]));
+      expect(() => parse(msg)).not.toThrow();
+    }
+  });
+});
