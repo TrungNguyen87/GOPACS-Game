@@ -5,7 +5,7 @@ const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], { encodin
 async function start(n) {
   const port = 4440 + n, phone = n === 9; let udid, wanted = { browserName: 'Safari' };
   if (phone) {
-    const phones = JSON.parse(simctl('list', 'devices', 'available', '-j')).devices[`com.apple.CoreSimulator.SimRuntime.iOS-${process.env.IOS.replace('.', '-')}`]; const it = phones.find((p) => p.name === (process.env.PHONE || 'iPhone 17')) ?? phones[0]; udid = it.udid;
+    const phones = JSON.parse(simctl('list', 'devices', 'available', '-j')).devices[`com.apple.CoreSimulator.SimRuntime.iOS-${process.env.IOS.replace('.', '-')}`]; let it = phones.find((p) => p.name === 'iPhone 17') ?? phones[0]; if (process.env.PHONE_TYPE) try { it = { name: process.env.PHONE_TYPE, udid: simctl('create', 'small phone', `com.apple.CoreSimulator.SimDeviceType.${process.env.PHONE_TYPE}`, `com.apple.CoreSimulator.SimRuntime.iOS-${process.env.IOS.replace('.', '-')}`).trim() }; } catch (e) { console.log('no', process.env.PHONE_TYPE, String(e.stderr || e.message).slice(0, 200)); } udid = it.udid;
     const t = Date.now(); simctl('bootstatus', udid, '-b'); console.log(`${it.name} with iOS ${process.env.IOS} is on after ${Math.round((Date.now() - t) / 1000)} s`);
     wanted = { browserName: 'Safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': udid };
   }

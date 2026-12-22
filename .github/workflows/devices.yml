@@ -11,7 +11,7 @@ permissions:
 jobs:
   iphone:
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 17
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -19,13 +19,14 @@ jobs:
           node-version: 22
       - run: npm install
       - name: A complete game, with the big screen in Safari on this Mac and a phone in Safari on an iPhone simulator
-        timeout-minutes: 11
+        timeout-minutes: 13
         run: |
           sudo safaridriver --enable || true
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           nohup npm run play > game.log 2>&1 &
           for i in $(seq 1 120); do curl -sf http://localhost:8787/api/info > info.json && break; sleep 0.5; done
           cat info.json; echo
-          HOST_ORIGIN=http://localhost:8787 CLIENT=./safari.cjs IOS=26.5 POINTER=touch node devices/play.cjs "$(node -p "require('./info.json').joinOrigin")" out nl 12
+          HOST_ORIGIN=http://localhost:8787 CLIENT=./safari.cjs IOS=26.5 PHONE_TYPE=iPhone-SE-3rd-generation POINTER=touch node devices/play.cjs "$(node -p "require('./info.json').joinOrigin")" out nl 12
       - name: What was found
         if: always()
         run: |
