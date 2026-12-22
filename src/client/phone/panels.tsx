@@ -291,6 +291,7 @@ function PartnerPanel({ view }: PanelProps) {
           <span>{H.partner}</span>
           <h2>{partner.name ?? H.computer}</h2>
           <p>{H.does(partner.mw, partner.action)}</p>
+          {tickets.some((x) => x.why === 'redispatch' && x.mw > partner.mw) && <p>{H.rest}</p>}
           {partner.name && <b>{H.wave}</b>}
         </div>
       )}

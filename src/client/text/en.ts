@@ -84,8 +84,8 @@ export const en = {
     },
     opposite: {
       ask: () => 'Today a bakery is paid to use less power. Why must a greenhouse across town use more at the same moment?',
-      options: () => ['The country must always use as much as it makes', 'The greenhouse has a cheaper contract', 'It does not have to: using less is enough', 'I do not know yet'],
-      why: () => 'The plans for today are fixed. Every MW less here needs its opposite somewhere else.',
+      options: () => ['The country must always use as much power as it makes', 'The greenhouse has a cheaper contract', 'It does not have to: using less is enough', 'I do not know yet'],
+      why: () => 'The plans are already fixed. Every MW less here has to be used somewhere else.',
     },
     cheapest: {
       ask: (f) => `The lowest bid is only ${eur(f.decoyPrice)}, from a fast-charging station. Does it win a contract?`,
@@ -100,7 +100,7 @@ export const en = {
     late: {
       ask: (f) => `It is 16:00, on the day itself. Kadijk must use ${num(f.need)}\u00a0MW less. Must somebody elsewhere use ${num(f.need)}\u00a0MW more?`,
       options: () => ['Yes, MW for MW', 'No'],
-      why: (f) => `After 12:00 the plans are fixed, and use and generation must stay equal. ${num(f.need)}\u00a0MW less here leaves ${num(f.need)}\u00a0MW too much in the country.`,
+      why: (f) => `After 12:00 the plans are fixed, and the country must use as much power as it makes. ${num(f.need)}\u00a0MW less here leaves ${num(f.need)}\u00a0MW too much.`,
     },
     spread: {
       ask: (f) => (f.buys >= 0
@@ -260,7 +260,7 @@ export const en = {
     },
     gate: {
       gate: { time: '12:00', when: 'the day before', h: 'The day-ahead market closes', s: 'Tomorrow’s buyers and sellers are now known. All plans are fixed.', sign: 'Day-ahead market', closed: 'Closed' },
-      winter1: { time: '16:00', when: 'the day itself', h: 'Eagles!', s: (mw: number) => `Protected sea eagles fly over, so the wind turbines in Kadijk stop. Now that power must come through the cable too: ${num(mw)}\u00a0MW too much at 19:00.` },
+      winter1: { time: '16:00', when: 'the day itself', h: 'Eagles!', s: (mw: number) => `Protected sea eagles fly over, so the wind turbines in Kadijk stop. That power must now come through the cable too: ${num(mw)}\u00a0MW too much at 19:00.` },
       winter2: { time: '16:00', when: 'the day itself', h: 'Colder than forecast', s: (mw: number) => `All heat pumps run at full power. At 19:00 there will be ${num(mw)}\u00a0MW too much on the cable.` },
       summer: { time: '11:00', when: 'the day itself', h: 'The clouds stay away', s: (mw: number) => `More sun than forecast. At 14:00 Kadijk sends out ${num(mw)}\u00a0MW more than the cable carries.` },
       late: 'Too late to call a contract.',
@@ -376,7 +376,7 @@ export const en = {
       early: 'Contract calls',
       lateBill: 'Redispatch',
       atCost: 'Redispatch if everybody had asked only their costs',
-      waited: 'The same MW, as redispatch on the\u00a0day\u00a0itself',
+      waited: 'The same MW, if bought on the\u00a0day\u00a0itself',
       choice: {
         contract: ['One bid or deal, for years', 'Also paid for being available', 'Called the day before: you must deliver', 'No opposite order needed'],
         redispatch: ['You place an order when you like', 'Paid only if your order is used', 'You decide again every day', 'Needs an opposite order elsewhere'],
@@ -389,7 +389,7 @@ export const en = {
         'After a real bid you hear from the grid operator within 14 days. How they weigh bids is not public.',
         'Failing to deliver can cost you money in reality. In the game you only lose the fee.',
         'The power price changes every quarter-hour. In the game it is always €150.',
-        'Redispatch already opens at 15:00 the day before, and there is an intraday market too.',
+        'You can place redispatch orders from 15:00 the day before, through a trading platform (ETPA, EPEX\u00a0SPOT) or TenneT. There is an intraday market too.',
         'A grid operator acts long before the lights go out. Its official name is now system operator.',
       ],
     },
@@ -493,7 +493,7 @@ export const en = {
       won: 'You have a contract!',
       wonS: (mw: number, price: string) => `If they call you: ${num(mw)}\u00a0MW, for ${price} per MWh.`,
       lost: 'No contract',
-      lostS: 'You can sell on the day itself.',
+      lostS: 'You can still take part on the day itself.',
       none: 'You did not bid',
     },
     judge: {
@@ -545,6 +545,7 @@ export const en = {
       alone: 'No partner needed: your call came before 12:00.',
       you: 'you',
       does: (mw: number, action: Action) => `uses ${num(mw)}\u00a0MW ${action} at the same moment`,
+      rest: 'Others do the rest.',
       wave: 'Wave!',
       hours: (hours: readonly string[]) => (hours.length === 1 ? `Your hour: ${hours[0]}` : `Your hours: ${list(hours)}`),
       noHour: 'No hour for you today',
