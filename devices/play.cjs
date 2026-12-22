@@ -5,13 +5,18 @@ const FIT = fs.readFileSync(__dirname + '/fit.js', 'utf8'); const env = Object.f
 const issues = new Map(); const note = (who, at, list) => { for (const i of list) { const k = `${who}  ${i}`; if (!issues.has(k)) issues.set(k, new Set()); issues.get(k).add(at); } };
 const slug = (s) => s.replace(/[:/]/g, '-'); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HOOK = (fit) => { if (window.__errs) return; window.__errs = []; addEventListener('error', (e) => __errs.push('PAGE ' + e.message)); addEventListener('unhandledrejection', (e) => __errs.push('REJECT ' + e.reason)); const old = console.error; console.error = (...a) => { __errs.push('LOG ' + a.join(' ')); old(...a); }; (0, eval)(fit); };
-let done = false, photo = 0;
+let done = false, photo = 0, seen = {}; const save = () => fs.writeFileSync(`${out}/issues.txt`, [...issues].map(([k, a]) => `${k}   @ ${[...a].slice(0, 4).join(', ')}${a.size > 4 ? ` +${a.size - 4}` : ''}`).sort().join('\n') + '\n');
+const state = () => ({ path: location.pathname, front: document.hasFocus(), visible: document.visibilityState, errors: window.__errs ?? 'no hook', fonts: [...document.fonts].filter((f) => f.status === 'loaded').length, text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 260) });
 const until = async (f, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await f().catch(() => null); if (v) return v; await sleep(100); } throw new Error('waited too long: ' + f); };
 (async () => {
-  const host = await start(8), phone = await start(9); await host.size(1920, process.env.CLIENT ? 1080 : 1118); await phone.size(process.env.CLIENT ? 390 : 500, process.env.CLIENT ? 700 : 860);
-  await host.go(here0 + '/'); await until(() => host.exec(() => Boolean(document.querySelector('.landing-card .btn.contract')))); await host.exec(HOOK, FIT); await host.shot(`${out}/000-landing.png`);
-  await host.exec((l) => localStorage.setItem('gopacs:lang', l), lang); await host.go(here0 + '/'); await until(() => host.exec(() => Boolean(document.querySelector('.landing-card .btn.contract')))); await host.click('.landing-card .btn.contract');
-  await until(() => host.exec(() => location.pathname.startsWith('/host/') && Boolean(document.querySelector('.stage')))); await host.exec(HOOK, FIT);
+  const phone = await start(9), host = await start(8); seen = { host, phone }; await host.size(1920, process.env.CLIENT ? 1080 : 1118); await phone.size(process.env.CLIENT ? 390 : 500, process.env.CLIENT ? 700 : 860);
+  await host.go(here0 + '/'); await until(() => host.exec(() => Boolean(document.querySelector('.landing-card .btn.contract')))); await host.exec(HOOK, FIT); await sleep(1500); await host.shot(`${out}/000-landing.png`);
+  await host.exec((l) => localStorage.setItem('gopacs:lang', l), lang); await host.go(here0 + '/'); await until(() => host.exec(() => Boolean(document.querySelector('.landing-card .btn.contract')))); await sleep(1500); console.log('before the click', JSON.stringify(await host.exec(state)));
+  const arrived = () => host.exec(() => location.pathname.startsWith('/host/') && Boolean(document.querySelector('.stage')));
+  await host.click('.landing-card .btn.contract'); const ok = await until(arrived, 5000).catch(() => false); console.log('start with a real click:', ok, JSON.stringify(await host.exec(state)));
+  if (!ok) { await host.shot(`${out}/000-stuck.png`); await host.exec(() => document.querySelector('.landing-card .btn.contract')?.click()); await sleep(3000); console.log('after a click by script:', JSON.stringify(await host.exec(state))); }
+  await until(arrived); await host.exec(HOOK, FIT);
+  await host.exec(() => { const A = window.AudioContext; window.AudioContext = class extends A { constructor(...a) { super(...a); window.__audio = this; } }; window.__awake = 'waiting'; if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { window.__awake = 'yes'; l.release(); }, (e) => (window.__awake = 'no: ' + e.name)); else window.__awake = 'not in this browser'; });
   const code = await host.exec(() => location.pathname.split('/').pop()); const inner = await host.exec(() => innerWidth + 'x' + innerHeight); console.log('room', code, 'window', inner);
   const log = fs.openSync(`${out}/crowd.log`, 'w'); const people = spawn('node', ['scripts/crowd.mjs', origin, code, crowd], { stdio: ['ignore', log, log], env });
   const play = async () => { const p = phone; await p.go(`${origin}/${code}`); await until(() => p.exec(() => Boolean(document.querySelector('.join-form input')))); await p.exec(HOOK, FIT); note('phone', 'join', await p.exec(() => __fit('.full-page'))); await p.shot(`${out}/000-join-phone.png`);
@@ -38,13 +43,23 @@ const until = async (f, ms = 20000) => { const t = Date.now(); while (Date.now()
       note('phone', here, (await p.exec(() => __errs.splice(0)).catch(() => []))); } };
   const player = play().catch((e) => note('phone', '', ['STOPPED ' + e.message.slice(0, 300)]));
   const at = () => host.exec(() => document.querySelector('.stage')?.dataset.at ?? ''); const shot = (n) => host.shot(`${out}/${String(photo).padStart(3, '0')}-${slug(n)}.png`); const fit = async (n) => note('host', n, await host.exec(() => __fit('.stage')));
+  // Next in turn with a real click and a real key (page down, like a clicker). Whatever does nothing twice is noted, and then a script presses.
+  const count = { click: [0, 0], key: [0, 0], script: [0, 0] }; let tried = '', tries = 0;
+  const press = async (here) => { if (tried !== here) { tried = here; tries = 0; } tries++; const way = tries > 2 ? 'script' : photo % 2 ? 'click' : 'key'; if (tries === 3) note('host', here, ['NEXT did nothing twice']);
+    const act = way === 'click' ? host.click('.bar .next') : way === 'key' ? host.actions([{ type: 'key', id: 'keys', actions: [{ type: 'keyDown', value: '\uE00F' }, { type: 'keyUp', value: '\uE00F' }] }]) : host.exec(() => document.querySelector('.bar .next').click());
+    await act.catch((e) => note('host', here, [`${way} ${e.message.slice(0, 120)}`])); count[way][1]++; await sleep(350); if (await at() !== here) count[way][0]++; };
   const t0 = Date.now(); let last = '', since = 0;
   while (Date.now() - t0 < 540000) { const here = await at(); if (here !== last) { last = here; since = Date.now(); photo++; await sleep(here.includes('gate/gate') ? 3200 : here.startsWith('result') ? 2300 : 1100); if (await at() !== here) continue; await shot(here); await fit(here); }
     if ((only && here.startsWith(only)) || here.startsWith('reality')) { await sleep(1500); await shot(here); break; }
     const { full, running } = await host.exec(() => { const p = document.querySelector('.bar-status progress'); return { full: p ? p.value / p.max : null, running: Boolean(document.querySelector('.hold-head .countdown, .hour')) }; }); const waited = Date.now() - since, lobby = here.startsWith('lobby');
     const ready = lobby ? waited > 11000 + Number(crowd) * 45 : here === 'warmup/cook' ? waited > 6500 : here === 'warmup/letgo' ? waited > 4500 : full !== null ? (full >= 0.97 && waited > 5000) || waited > 26000 : /debate:late\/talk|explain/.test(here) ? waited > 4500 : waited > 2600;
-    if (ready && !running) { if (await at() === here) { if (here.startsWith('debrief')) { await host.exec(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))); await sleep(500); await fit(here + '+answer'); await shot(here + '+answer'); } await host.click('.bar .next').catch((e) => note('host', here, ['NEXT ' + e.message.slice(0, 120)])); } await sleep(150); } else await sleep(200); }
+    if (ready && !running) { if (await at() === here) { if (here.startsWith('debrief')) { await host.exec(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))); await sleep(500); await fit(here + '+answer'); await shot(here + '+answer'); } await press(here); } await sleep(150); } else await sleep(200); }
+  console.log('Next worked / was tried:', JSON.stringify(count)); console.log('sound:', await host.exec(() => (window.__audio ? window.__audio.state : 'never started')), '| may keep the screen awake:', await host.exec(() => window.__awake), '| fonts:', await host.exec(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family + ' ' + f.weight).join(', ')));
+  const f = () => host.actions([{ type: 'key', id: 'keys', actions: [{ type: 'keyDown', value: 'f' }, { type: 'keyUp', value: 'f' }] }]).catch((e) => console.log('F', e.message)); const full = () => host.exec(() => Boolean(document.fullscreenElement) + ' ' + innerWidth + 'x' + innerHeight).catch((e) => e.message.slice(0, 100));
+  await f(); await sleep(2500); console.log('full screen after F:', await full()); await shot('full').catch(() => 0); await f(); await sleep(2000); console.log('after F again:', await full());
   note('host', 'end', await host.exec(() => __errs)); done = true; await player; people.kill('SIGINT');
-  fs.writeFileSync(`${out}/issues.txt`, [...issues].map(([k, a]) => `${k}   @ ${[...a].slice(0, 4).join(', ')}${a.size > 4 ? ` +${a.size - 4}` : ''}`).sort().join('\n') + '\n');
+  save();
   console.log(`${out}: ended at ${last} after ${Math.round((Date.now() - t0) / 1000)} s, ${issues.size} notes`); await host.end(); await phone.end(); stop(); process.exit(0);
-})().catch((e) => { console.log('FAILED', e.message); stop(); process.exit(1); });
+})().catch(async (e) => { console.log('FAILED', e.message); save();
+  for (const [k, b] of Object.entries(seen)) { console.log(k, JSON.stringify(await b.exec(state).catch((x) => x.message.slice(0, 200)))); await b.shot(`${out}/999-stuck-${k}.png`).catch(() => 0); }
+  stop(); process.exit(1); });

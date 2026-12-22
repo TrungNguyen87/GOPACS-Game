@@ -11,7 +11,7 @@ permissions:
 jobs:
   iphone:
     runs-on: macos-26
-    timeout-minutes: 14
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -19,6 +19,7 @@ jobs:
           node-version: 22
       - run: npm install
       - name: A complete game, with the big screen in Safari on this Mac and a phone in Safari on an iPhone simulator
+        timeout-minutes: 11
         run: |
           sudo safaridriver --enable || true
           nohup npm run play > game.log 2>&1 &
