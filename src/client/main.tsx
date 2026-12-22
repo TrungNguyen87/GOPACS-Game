@@ -9,7 +9,7 @@ import { openSocket } from './link';
 import { PhoneApp } from './phone/phone';
 import { useSession } from './session';
 import { recall } from './storage';
-import { startLang, TEXTS } from './text/lang';
+import { isLang, startLang, TEXTS, usePageLang } from './text/lang';
 import './ui/base.css';
 
 /** The central screen of an existing room. Only the computer that opened it knows the key. */
@@ -19,7 +19,9 @@ function HostApp({ code }: { code: string }) {
     () => ({ t: 'host', token: recall(`host:${code}`) ?? '-' }),
   );
   const [joinOrigin, setJoinOrigin] = useState(location.origin);
-  const t = TEXTS[startLang()];
+  const lang = isLang(session.view?.lang) ? session.view.lang : startLang();
+  usePageLang(lang);
+  const t = TEXTS[lang];
   useEffect(() => {
     // On a laptop the page may be open on localhost, but phones need its address on the Wi-Fi.
     fetch('/api/info').then(async (r) => r.ok && setJoinOrigin(((await r.json()) as { joinOrigin: string }).joinOrigin)).catch(() => undefined);

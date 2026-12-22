@@ -26,7 +26,8 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
   const t = TEXTS[isLang(view.lang) ? view.lang : 'en'];
   const [open, setOpen] = useState<Window>(null);
   const [answer, setAnswer] = useState('');
-  const [sound, setSound] = useState(false);
+  // Null until somebody has decided about the sound.
+  const [sound, setSound] = useState<boolean | null>(null);
   const player = useRef<Sound | null>(null);
   player.current ??= new Sound();
   useAwake();
@@ -43,16 +44,24 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   };
-  const next = () => send({ t: 'next', at: view.at });
+  const next = () => {
+    // Browsers allow sound from the first click, and a game with ringing phones needs it.
+    if (online && view.kind === 'lobby' && sound === null) toggleSound();
+    send({ t: 'next', at: view.at });
+  };
+  /** After a click the space bar belongs to "Next" again, and not to the button that was clicked. */
+  const release = (e: MouseEvent) => {
+    if (e.detail > 0) setTimeout(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  };
   const showAnswer = () => setAnswer(view.at);
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
   keys.current = (e) => {
     const on = e.target instanceof Element ? e.target : null;
-    if (e.ctrlKey || e.metaKey || e.altKey || on?.closest('.phone, input, textarea')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || on?.closest('.phone')) return;
     const forward = e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown' || e.key === 'ArrowRight';
-    // A focused button already reacts to these two itself.
-    if ((e.key === ' ' || e.key === 'Enter') && on?.closest('button')) return;
+    // A focused button or switch already reacts to these two itself.
+    if ((e.key === ' ' || e.key === 'Enter') && on?.closest('button, input')) return;
     const key = forward ? 'next' : e.key.toLowerCase();
     if (key === 'escape') setOpen(null);
     else if (key === 'next') {
@@ -83,12 +92,12 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
   return (
     <TextContext.Provider value={t}>
       <Stage at={view.at}>
-        <div class="host" lang={view.lang}>
+        <div class="host" lang={view.lang} onClick={release}>
           <Strip view={view} />
           <main key={`${view.beat}`}>{sceneFor(view, scene, { send, joinAt, joinUrl, online, answer: answer === view.at, onAnswer: showAnswer })}</main>
           <ControlBar
-            view={view} joinAt={joinAt} send={send} serverNow={serverNow}
-            sound={sound} onSound={toggleSound}
+            view={view} joinAt={joinAt} onNext={next} send={send} serverNow={serverNow}
+            sound={sound === true} onSound={toggleSound}
             onPeople={() => setOpen('people')} onJoin={() => setOpen('join')} onSkip={() => setOpen('skip')} onFull={fullscreen}
           />
           {open === 'people' && <PeopleWindow view={view} send={send} onClose={() => setOpen(null)} />}

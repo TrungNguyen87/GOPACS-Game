@@ -52,7 +52,7 @@ export function TicketCard({ ticket, stamp }: { ticket: Ticket; stamp?: string }
     <div class={`ticket ${contract ? 'contract' : 'redispatch'}${stamp ? ' gone' : ''}`}>
       <span>{contract ? W.contract : W.redispatch}</span>
       <b class="num">{t.span(hour)}</b>
-      <p><strong>{t.f.num(mw)} MW {t.LESS[action]}</strong> {pays ? W.pay(t.f.eur(price)) : W.get(t.f.eur(Math.abs(price)))}</p>
+      <p><strong>{t.mw(mw)} {t.LESS[action]}</strong> {pays ? W.pay(t.f.eur(price)) : W.get(t.f.eur(Math.abs(price)))}</p>
       {stamp && <em>{stamp}</em>}
     </div>
   );

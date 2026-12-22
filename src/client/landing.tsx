@@ -3,7 +3,7 @@ import { CODE_LENGTH, normaliseRoomCode } from '../core/ids';
 import type { Lang } from '../core/protocol';
 import { City } from './art/city';
 import { remember } from './storage';
-import { chooseLang, startLang, TextContext, TEXTS } from './text/lang';
+import { chooseLang, startLang, TextContext, TEXTS, usePageLang } from './text/lang';
 import { LangSwitch } from './ui/bits';
 import './landing.css';
 
@@ -17,10 +17,7 @@ export function Landing({ go }: { go: (path: string) => void }) {
   const [problem, setProblem] = useState<string | null>(null);
   const t = TEXTS[lang];
   const L = t.landing;
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    document.title = t.title;
-  }, [lang]);
+  usePageLang(lang);
   useEffect(() => {
     fetch('/api/info').then(async (r) => r.ok && setNeedsKey(((await r.json()) as { needsKey: boolean }).needsKey)).catch(() => undefined);
   }, []);

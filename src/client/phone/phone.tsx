@@ -6,7 +6,7 @@ import type { PlayerView } from '../../core/view';
 import { openSocket } from '../link';
 import { useAwake, useSession, type Session } from '../session';
 import { recall, remember } from '../storage';
-import { chooseLang, startLang, TextContext, TEXTS, useT } from '../text/lang';
+import { chooseLang, startLang, TextContext, TEXTS, usePageLang, useT } from '../text/lang';
 import { useSecondsLeft } from '../ui/controls';
 import { MeetPanel, Panel } from './panels';
 import { Customers } from './parts';
@@ -124,9 +124,7 @@ export function PhoneApp({ code }: { code: string }) {
       .catch(() => undefined);
     return () => stop.abort();
   }, []);
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
+  usePageLang(lang);
   const pickLang = (next: Lang) => {
     chooseLang(next);
     setLang(next);

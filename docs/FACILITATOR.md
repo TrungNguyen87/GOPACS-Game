@@ -1,12 +1,14 @@
 # Guide for the facilitator
 
+*Nederlands: [handleiding voor de begeleider](BEGELEIDER.md)*
+
 You do not need to be an expert. The screen tells the story; you decide the pace and let people talk.
 
 ## Before the session
 
 - [ ] Play it once on your own: first page, **Try it on your own**. It takes ten minutes.
 - [ ] Test the Wi-Fi of the room **with two phones**, one of them on mobile data.
-- [ ] Connect the sound. The ringing phones and the slamming doors do half of the work.
+- [ ] Connect the sound. It switches on when you start the game. The ringing phones and the slamming doors do half of the work.
 - [ ] Open the game on the day itself: it disappears 24 hours after you opened it.
 - [ ] Decide which parts you want. You can still skip a part during the game.
 
@@ -17,6 +19,10 @@ You do not need to be an expert. The screen tells the story; you decide the pace
 | 45 minutes or more | everything | about 29 | 45 |
 
 The bar at the bottom always shows how many minutes are left.
+
+**English and Dutch.** The big screen switches with the **NL EN** button in the bar at the bottom, also
+in the middle of a game. A phone starts in the language of the big screen, and everybody can choose the
+other language at the top. So a mixed group can simply play together.
 
 ## The keys
 
@@ -76,7 +82,7 @@ spoken. *Contract or redispatch: what suits your own organisation?* has no answe
 ## Questions people ask
 
 **Is GOPACS a market?** No. It is a platform of the Dutch grid operators. Contracts come from its
-auctions. Redispatch orders come from trading platforms (ETPA and EPEX SPOT).
+auctions. Redispatch orders come in through a trading platform (ETPA or EPEX SPOT) or through TenneT.
 
 **Is this the day-ahead auction?** No, although the words look alike. The day-ahead auction at 12:00
 sells electricity for tomorrow, in all of Europe. GOPACS Auctions awards contracts for flexibility,
@@ -94,8 +100,8 @@ game the line does not hold.
 **Are these prices realistic?** The order of size is, for redispatch. Fees in contracts are secret, so
 those are invented. The [design notes](DESIGN.md) list every simplification.
 
-**Can my organisation do this?** From about 100 kW, usually together with a *congestion service
-provider* (CSP). See [gopacs.eu](https://www.gopacs.eu/en/).
+**Can my organisation do this?** From about 100 kW. Redispatch always goes through a certified
+*congestion service provider* (CSP). See [gopacs.eu](https://www.gopacs.eu/en/).
 
 ## When something goes wrong
 

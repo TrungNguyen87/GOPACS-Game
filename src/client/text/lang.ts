@@ -1,5 +1,5 @@
 import { createContext } from 'preact';
-import { useContext } from 'preact/hooks';
+import { useContext, useEffect } from 'preact/hooks';
 import type { Lang } from '../../core/protocol';
 import { recall, remember } from '../storage';
 import { en, type Texts } from './en';
@@ -26,4 +26,12 @@ export function startLang(fallback?: unknown): Lang {
 
 export function chooseLang(lang: Lang): void {
   remember('lang', lang);
+}
+
+/** The page itself speaks the language too: its tab, screen readers and hyphenation. */
+export function usePageLang(lang: Lang): void {
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = TEXTS[lang].title;
+  }, [lang]);
 }

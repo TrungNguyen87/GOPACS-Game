@@ -137,7 +137,7 @@ export function OrderPanel(props: PanelProps) {
       <div class="done-card redispatch">
         <Sign name="yes" />
         <h1>{B.placed}</h1>
-        <p>{t.customer[customer.kind].name}: <strong>{t.f.num(customer.mw)} MW {t.LESS[now.action]}</strong></p>
+        <p>{t.customer[customer.kind].name}: <strong>{t.mw(customer.mw)} {t.LESS[now.action]}</strong></p>
         <b class="num">{t.f.eur(Math.abs(price))}</b><span>{!buying ? B.ask : price < 0 ? B.get : B.pay}, {t.perMwh}</span>
         <p>{B.placedS}</p>
         <button type="button" class="btn quiet" onClick={() => change(true)}>{B.change}</button>

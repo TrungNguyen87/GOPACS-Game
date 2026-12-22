@@ -316,7 +316,7 @@ export interface DayOutcome {
   hours: HourOutcome[];
   unsolved: number;
   ok: boolean;
-  /** EUR paid by the operator, after the meter was read. */
+  /** EUR paid by the operator: contracts per delivered quarter-hour, redispatch the difference that was agreed. */
   contractBill: number;
   redispatchBill: number;
 }
@@ -329,15 +329,14 @@ export function outcomeOf(s: State, dayId: DayId): DayOutcome | null {
   if (!day?.meter || !day.match) return null;
   const { action } = SEASONS[DAYS[dayId].season];
   const hours: HourOutcome[] = DAYS[dayId].hours.map(({ hour, why }) => ({ hour, why, need: why === 'redispatch' ? day.needMw : day.callMw, relief: 0 }));
-  const out: DayOutcome = { promised: 0, metered: 0, hours, unsolved: day.match.unsolvedMw, ok: false, contractBill: 0, redispatchBill: 0 };
+  const out: DayOutcome = { promised: 0, metered: 0, hours, unsolved: day.match.unsolvedMw, ok: false, contractBill: 0, redispatchBill: day.match.spread };
   s.seats.forEach((_, seat) => {
     for (const t of ticketsOf(s, dayId, seat)) {
       const mwh = t.mw * shareOf(day, seat, t.i);
       out.promised += t.mw;
       out.metered += mwh;
       if (t.action === action) hours[t.i]!.relief += mwh;
-      if (t.why === 'redispatch') out.redispatchBill += (t.action === 'less' ? 1 : -1) * mwh * t.price;
-      else out.contractBill += mwh * t.price;
+      if (t.why !== 'redispatch') out.contractBill += mwh * t.price;
     }
   });
   out.ok = hours.every((h) => h.need === 0 || h.relief >= GOOD_ENOUGH * h.need);

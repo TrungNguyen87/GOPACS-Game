@@ -54,6 +54,7 @@ export function Lobby({ view, send, joinAt, joinUrl }: SceneProps & { send: (msg
       <span><b>{name}</b> <em>{hint}</em></span>
     </label>
   );
+  const size = crowd(view.people.length);
   return (
     <Picture scene="dusk">
       <div class="lobby">
@@ -62,13 +63,13 @@ export function Lobby({ view, send, joinAt, joinUrl }: SceneProps & { send: (msg
           <Qr url={joinUrl} label={`QR: ${joinUrl}`} />
           <p>{L.or} <b>{joinAt}</b><br />{L.code} <strong class="code">{view.code}</strong></p>
         </div>
-        <div class="lobby-side">
+        <div class={`lobby-side ${size}`}>
           <h1 class="title">{t.title}</h1>
-          <p class="subtitle">{t.subtitle}</p>
-          {view.people.length === 0 ? <p class="waiting">{L.waiting}</p> : <Names people={view.people} />}
-          {view.people.length > 0 && <p class="hint">{L.practise}</p>}
+          {size !== 'many' && <p class="subtitle">{t.subtitle}</p>}
+          {view.people.length === 0 ? <p class="waiting">{L.waiting}</p> : <p class="hint">{L.practise}</p>}
+          <Names people={view.people} />
         </div>
-        <div class={`card settings${crowd(view.people.length) === 'many' ? ' small' : ''}`}>
+        <div class={`card settings${size === 'many' ? ' small' : ''}`}>
           <header><h2>{L.settings}</h2><span>{L.minutes(view.minutes)}</span></header>
           {part('winter2', L.winter2, L.winter2Hint)}
           {part('summer', L.summer, L.summerHint)}
@@ -107,7 +108,7 @@ export function Warmup({ view, serverNow }: SceneProps) {
       <Head h={W[stage].h} s={says} view={view} serverNow={serverNow} />
       {stage !== 'dark' && (
         <div class={`gauge${over ? ' over' : ''}`}>
-          <b class="num">{t.f.num(Math.round(load * scale))} MW</b>
+          <b class="num">{t.mw(Math.round(load * scale))}</b>
           <div class="gauge-bar">
             <i style={{ width: `${(Math.min(load, CABLE_MW) / SCALE_MW) * 100}%` }} />
             <em style={{ left: `${(CABLE_MW / SCALE_MW) * 100}%`, width: `${(Math.max(0, load - CABLE_MW) / SCALE_MW) * 100}%` }} />
@@ -386,7 +387,7 @@ export function RealWorld({ view, serverNow, live }: SceneProps & { live: boolea
       <Head h={R.h} s={R.s(t.f.date(data.date))} view={view} serverNow={serverNow} />
       <div class="reality">
         <div class="card big-number"><b class="num">{data.requests}</b><span>{R.requests}</span></div>
-        <div class="card big-number"><b class="num">{t.f.num(Math.round(data.mw))} MW</b><span>{R.asked}</span><p>{R.direction(data.offtake, data.feedIn)}</p></div>
+        <div class="card big-number"><b class="num">{t.mw(Math.round(data.mw))}</b><span>{R.asked}</span><p>{R.direction(data.offtake, data.feedIn)}</p></div>
         <div class="card places">
           <h2>{R.where}</h2>
           <ul>{data.examples.map((e, i) => <li key={i}><b>{e.place}</b><span>{t.mw(Math.round(e.mw * 10) / 10)}</span><small>{e.operator}, {R.from(t.f.date(e.from))}</small></li>)}</ul>

@@ -95,7 +95,7 @@ function LobbyPanel({ view, send }: PanelProps) {
   return (
     <>
       <Title sub={L.practise}>{L.in}</Title>
-      <Hold onHold={holding} done={[]} tone="">{(down) => (down ? L.down : L.hold)}</Hold>
+      <div class="practise"><Hold onHold={holding} done={[]} tone="">{(down) => (down ? L.down : L.hold)}</Hold></div>
     </>
   );
 }
@@ -145,12 +145,14 @@ function WhoPanel({ view, send }: PanelProps) {
   const [picked, pick] = useState<number | null>(null);
   const move = picked ?? last;
   const shown = view.stage === 'shown';
+  // Whoever needed a second try also ends with the right button, and the screen says so.
+  const found = first === right ? t.phone.moves.first : last === right ? t.phone.moves.found : null;
   return (
     <>
       <Title>{t.phone.moves.who}</Title>
       <MoveGrid view={view} selected={shown ? right : move} big busy={shown ? MOVES.map((_, i) => i).filter((i) => i !== right) : []} onPick={(i) => { if (shown) return; pick(i); send({ t: 'answer', at: view.at, pick: i }); }} />
       {move !== null && !shown && <Effect view={view} move={move} />}
-      {shown && first !== null && <p class={`effect ${first === right ? 'good' : 'bad'}`}><Sign name={first === right ? 'yes' : 'no'} />{first === right ? t.phone.ask.right : t.phone.ask.wrong}</p>}
+      {shown && <p class="effect good"><Sign name="yes" />{found ?? t.phone.moves.answer}</p>}
     </>
   );
 }
@@ -361,7 +363,7 @@ function ResultPanel({ view }: PanelProps) {
         );
       })}
       {earnings.length > 0 && <p class="profit">{R.profit(t.f.eur(profit))}</p>}
-      <p class="score"><span>{R.score}</span><b class="num">{view.tally!.score}</b></p>
+      <p class="score"><span>{R.score} <small>{R.scoreOf}</small></span><b class="num">{t.f.pct(view.tally!.score / 100)}</b></p>
     </>
   );
 }
@@ -408,12 +410,12 @@ function EndPanel({ view }: PanelProps) {
   const F = t.phone.final;
   const { score, market, know, deliver } = view.tally!;
   const part = (name: string, item: { got: number; of: number }) => item.of > 0 && (
-    <li><span>{name}</span><i><em style={{ width: `${(100 * item.got) / item.of}%` }} /></i><b class="num">{Math.round((100 * item.got) / item.of)}</b></li>
+    <li><span>{name}</span><i><em style={{ width: `${(100 * item.got) / item.of}%` }} /></i><b class="num">{t.f.pct(item.got / item.of)}</b></li>
   );
   return (
     <>
       <Title>{F.h(view.name)}</Title>
-      <div class="final-score"><p><span>{F.score}</span><b class="num">{score}</b></p><ul>{part(F.market, market)}{part(F.know, know)}{part(F.deliver, deliver)}</ul></div>
+      <div class="final-score"><p><span>{F.score} <small>{F.scoreOf}</small></span><b class="num">{t.f.pct(score / 100)}</b></p><ul>{part(F.market, market)}{part(F.know, know)}{part(F.deliver, deliver)}</ul></div>
       <h2>{F.keep}</h2>
       <ol class="keep">{t.lessons.map((l) => <li key={l.key}><b>{l.key}</b> {l.text}</li>)}</ol>
       <p class="note">{F.week}</p>

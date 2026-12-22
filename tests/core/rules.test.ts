@@ -198,6 +198,23 @@ describe('nobody has to join in', () => {
   });
 });
 
+describe('what the operator pays', () => {
+  it('is the agreed difference for redispatch, and for a contract only what the meter saw', () => {
+    const world = new World(6);
+    const host = world.host();
+    const phones = Array.from({ length: 12 }, (_, i) => world.join(`P${i}`));
+    goTo(world, host, 'auction:winter/open');
+    for (const p of phones) p.send(contractBid(20, true));
+    goTo(world, host, 'order:winter1/open');
+    phones.forEach((p, i) => p.send({ t: 'bid', at: 'order:winter1/open', action: i % 2 === 0 ? 'less' : 'more', margin: 20, final: true }));
+    // Nobody touches the button.
+    goTo(world, host, 'result:winter1/show');
+    const { match } = world.state.days.winter1!;
+    expect(match!.spread).toBeGreaterThan(0);
+    expect(host.view!.outcome).toMatchObject({ ok: false, metered: 0, contractBill: 0, redispatchBill: match!.spread });
+  });
+});
+
 describe('a room where nobody offers the other side', () => {
   it('solves nothing, and says so to the people who did offer', () => {
     const world = new World(5);

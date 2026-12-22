@@ -7,6 +7,9 @@ import { LOOK } from '../areas';
  * One glyph per company, 48 x 48, in the text colour of its tile. `cut` shapes show the
  * tile colour through, so a glyph needs no colours of its own and works on every tile.
  */
+/** Companies that nobody in the room looks after also bid. */
+export type GlyphName = CustomerKind | 'charger' | 'shipyard';
+
 const GLYPHS = {
   coldstore: (
     <g fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
@@ -118,8 +121,20 @@ const GLYPHS = {
       <path d="M4 33q5 -4.500 10 0t10 0t10 0t10 0M4 41.500q5 -4.500 10 0t10 0t10 0t10 0" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" />
     </g>
   ),
-} satisfies Record<CustomerKind, ComponentChildren>;
-
+  charger: (
+    <g fill="currentColor">
+      <path d="M9 4h18a3 3 0 0 1 3 3v33h3v4H3v-4h3V7a3 3 0 0 1 3 -3z" />
+      <path class="cut" d="M20 9L10.500 23H17L15 33L25.500 18.500H19z" />
+      <path d="M30 21h4a4 4 0 0 1 4 4v8a3.500 3.500 0 0 0 7 0V18l-6 -7" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+  ),
+  shipyard: (
+    <g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="24" cy="9" r="4.500" />
+      <path d="M24 14V43M15 21H33M6 29C7 38 14 43 24 43S41 38 42 29M6 29l-2 6M6 29l6 3.500M42 29l2 6M42 29l-6 3.500" />
+    </g>
+  ),
+} satisfies Record<GlyphName, ComponentChildren>;
 
 /** A company on a tile in the colour of its district. */
 export function CompanyTile({ kind, area }: { kind: CustomerKind; area: Area }) {
@@ -133,7 +148,7 @@ export function CompanyTile({ kind, area }: { kind: CustomerKind; area: Area }) 
 }
 
 /** The bare glyph inside another drawing. `tile` is the colour behind it. */
-export function Glyph({ kind, x, y, size, color, tile }: { kind: CustomerKind; x: number; y: number; size: number; color: string; tile: string }) {
+export function Glyph({ kind, x, y, size, color, tile }: { kind: GlyphName; x: number; y: number; size: number; color: string; tile: string }) {
   return (
     <svg x={x} y={y} width={size} height={size} viewBox="0 0 48 48" style={{ color, '--tile': tile }} aria-hidden="true">
       {GLYPHS[kind]}

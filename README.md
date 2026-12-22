@@ -1,5 +1,7 @@
 # Hold the line: a game about GOPACS
 
+*[Nederlands](#blijf-aan-de-lijn-een-spel-over-gopacs)*
+
 A learning game for a whole room. One computer with a projector shows the city, and everybody
 plays on their own phone after scanning a QR code. Together the players keep a full cable in
 Amsterdam under its limit, the way GOPACS does it in reality: with contracts that are called
@@ -7,8 +9,8 @@ the day before, and with redispatch on the day itself.
 
 ![The central screen while the players hold their buttons](docs/images/hold.jpg)
 
-- **3 to 100 players, about 40 minutes** with talking, or 25 for the short version
-- **English and Dutch**, chosen on every phone separately
+- **3 to 100 players, 25 to 45 minutes**, depending on the parts you choose
+- **English and Dutch.** The big screen can switch at any moment, and every phone chooses its own language
 - **No app, no accounts.** Players only type a first name, and everything is deleted after 24 hours
 - **Up to date until December 2026**, including GOPACS Auctions (October 2026) and calls by TenneT (November 2026)
 
@@ -32,7 +34,7 @@ side, and the computer plays the other people.
 
 ## Play it with a group
 
-Read the [guide for the facilitator](docs/FACILITATOR.md) first. It is two pages.
+Read the [guide for the facilitator](docs/FACILITATOR.md) first ([ook in het Nederlands](docs/BEGELEIDER.md)). It is two pages.
 
 ### Option 1: on your own laptop
 
@@ -72,9 +74,9 @@ npx wrangler secret put HOST_KEY
 
 Good to know:
 
-- **Free or paid plan?** The game needs no paid features. For a large group I would still use the
-  Workers Paid plan (5 dollars a month): the free plan limits the computing time per message, and every
-  change is sent to all phones. Rehearse with the number of players you expect (see below).
+- **Free or paid plan?** The game needs no paid features. For a large group the Workers Paid plan
+  (5 dollars a month) is still the safe choice: the free plan limits the computing time per message, and
+  every change is sent to all phones. Rehearse with the number of players you expect (see below).
 - **Never deploy during a game.** Phones reconnect by themselves, but it disturbs the players.
 - **Where is the data?** A game runs and is stored inside the EU, and is deleted 24 hours after it was opened.
 - **Company networks** sometimes block new `workers.dev` addresses. For regular use, connect a domain
@@ -111,3 +113,50 @@ tests         core/ and server/
 - **Change a text** in `src/client/text`. TypeScript complains when a language misses something.
 - **Change the rules**: prices, hours and limits in `src/core/scenario.ts`, customers in
   `src/core/customers.ts`, the order of the steps in `src/core/script.ts`.
+
+## What has been tested, and what has not
+
+- **Tested:** the rules and complete games with 3 to 100 simulated players, on every change; complete
+  games over real network connections with 5, 12 and 100 players, on one computer; the screens in
+  Chromium, from a small phone (320 pixels wide) to a very wide projector, in both languages.
+- **Not tested yet:** a real Cloudflare account, real phones, Safari on iPhone and iPad, and a real
+  audience. So rehearse once in the room itself, with a few different phones.
+
+---
+
+# Blijf aan de lijn: een spel over GOPACS
+
+Een leerspel voor een hele zaal. Eén computer met een beamer laat de stad zien, en iedereen speelt mee
+op de eigen telefoon na het scannen van een QR-code. Samen houden de spelers een volle kabel in
+Amsterdam onder de limiet, zoals GOPACS dat in het echt doet: met contracten die de dag ervoor worden
+afgeroepen, en met redispatch op de dag zelf.
+
+- **3 tot 100 spelers, 25 tot 45 minuten**, afhankelijk van de delen die je kiest
+- **Nederlands en Engels.** Het grote scherm kan op elk moment wisselen, en elke telefoon kiest zijn eigen taal
+- **Geen app, geen accounts.** Spelers typen alleen een voornaam, en alles is na 24 uur weg
+- **Bijgewerkt tot december 2026**, met GOPACS Auctions (oktober 2026) en afroepen door TenneT (november 2026)
+
+Dit is een leerspel. Het is niet gemaakt of goedgekeurd door GOPACS of een netbeheerder. Bedrijven en
+prijzen zijn verzonnen.
+
+**Zelf proberen.** Installeer [Node.js](https://nodejs.org) 22.19 of nieuwer en typ in deze map:
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:8787, kies rechtsboven **Nederlands** en dan **Probeer het in je eentje**.
+
+**Met een groep.** Lees eerst de [handleiding voor de begeleider](docs/BEGELEIDER.md). Zijn alle telefoons
+op dezelfde wifi, dan is je eigen laptop genoeg. Open daarop het adres dat dit commando laat zien:
+
+```bash
+npm run play
+```
+
+Op gastwifi en bedrijfsnetwerken kunnen apparaten elkaar vaak niet zien. Zet het spel dan online met
+Cloudflare; hierboven staat hoe ([Option 2](#option-2-online-with-cloudflare), in het Engels).

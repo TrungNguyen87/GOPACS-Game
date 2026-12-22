@@ -9,6 +9,8 @@ import { Qr } from '../ui/bits';
 import { useSecondsLeft } from '../ui/controls';
 
 type Send = (msg: ClientMsg) => void;
+const LANGS: readonly Lang[] = ['nl', 'en'];
+export const otherLang = (lang: Lang): Lang => (lang === 'en' ? 'nl' : 'en');
 
 // ---------------------------------------------------------------- where are we in time?
 
@@ -80,9 +82,10 @@ function Key({ sign, label, onClick, pressed, class: extra = '', disabled, child
   );
 }
 
-export function ControlBar({ view, joinAt, send, sound, onSound, onPeople, onJoin, onFull, onSkip, serverNow }: {
+export function ControlBar({ view, joinAt, onNext, send, sound, onSound, onPeople, onJoin, onFull, onSkip, serverNow }: {
   view: HostView;
   joinAt: string;
+  onNext: () => void;
   send: Send;
   sound: boolean;
   onSound: () => void;
@@ -97,6 +100,8 @@ export function ControlBar({ view, joinAt, send, sound, onSound, onPeople, onJoi
   const holding = kind === 'hold' && stage === 'run';
   const clock = endsAt !== null || pausedLeft !== null;
   const lobby = kind === 'lobby';
+  // While phones ring, the picture shows who picked up.
+  const counted = lobby || kind === 'call' ? null : done;
   useSecondsLeft(endsAt, serverNow);
   return (
     <footer class="bar">
@@ -105,15 +110,21 @@ export function ControlBar({ view, joinAt, send, sound, onSound, onPeople, onJoi
         <b>{view.code}</b>
       </button>
       <div class="bar-done">
-        {done && !lobby && (
+        {counted && (
           <>
-            <progress max={Math.max(1, done.of)} value={done.n} aria-hidden="true" />
-            <span>{(view.ask ? t.controls.answered : t.controls.done)(done.n, done.of)}</span>
+            <progress max={Math.max(1, counted.of)} value={counted.n} aria-hidden="true" />
+            <span>{(view.ask ? t.controls.answered : t.controls.done)(counted.n, counted.of)}</span>
           </>
         )}
       </div>
       <span class="bar-left">{!lobby && kind !== 'reality' && t.controls.left(view.minutes)}</span>
       <div class="bar-keys">
+        {/* In the lobby the language is one of the settings. */}
+        {!lobby && (
+          <button type="button" class="key-btn lang-key" onClick={() => send({ t: 'setup', lang: otherLang(view.lang) })} lang={otherLang(view.lang)} aria-label={t.phone.lang} title={`${t.phone.lang} (L)`}>
+            {LANGS.map((l) => <span key={l} class={l === view.lang ? 'on' : ''}>{l}</span>)}
+          </button>
+        )}
         <Key sign="people" label={`${t.controls.people} (N)`} onClick={onPeople}>{view.people.length}</Key>
         <Key sign={sound ? 'sound' : 'mute'} label={`${sound ? t.controls.sound.on : t.controls.sound.off} (S)`} pressed={sound} onClick={onSound} />
         <Key sign="full" label={`${t.controls.fullscreen} (F)`} onClick={onFull} />
@@ -123,7 +134,7 @@ export function ControlBar({ view, joinAt, send, sound, onSound, onPeople, onJoi
           <Key sign={pausedLeft !== null ? 'play' : 'pause'} label={`${pausedLeft !== null ? t.controls.resume : t.controls.pause} (P)`} onClick={() => send({ t: pausedLeft !== null ? 'resume' : 'pause' })} />
         )}
         {kind !== 'reality' && (
-          <Key class="next" sign="arrow" label={t.controls.next} disabled={holding || (lobby && view.people.length === 0)} onClick={() => send({ t: 'next', at: view.at })}>
+          <Key class="next" sign="arrow" label={t.controls.next} disabled={holding || (lobby && view.people.length === 0)} onClick={onNext}>
             {lobby ? t.controls.startGame : t.controls.next}
           </Key>
         )}
@@ -191,4 +202,3 @@ export function SkipWindow({ onYes, onClose }: { onYes: () => void; onClose: () 
   );
 }
 
-export const otherLang = (lang: Lang): Lang => (lang === 'en' ? 'nl' : 'en');

@@ -1,8 +1,8 @@
 import type { JSX } from 'preact';
 import type { Chart } from '../../core/engine';
-import type { Action } from '../../core/scenario';
+import { SEASONS, type Action } from '../../core/scenario';
 import type { BoardBid } from '../../core/view';
-import { Glyph } from '../art/icons';
+import { Glyph, type GlyphName } from '../art/icons';
 import { useT } from '../text/lang';
 import './charts.css';
 
@@ -65,6 +65,10 @@ export function priceRange(...lists: readonly (readonly { price: number }[])[]):
   return [Math.min(0, ...prices), Math.max(1, ...prices)];
 }
 
+/** The two bids that belong to nobody in the room. */
+const OTHERS: Record<string, GlyphName> = { decoy: 'charger', blocked: 'shipyard' };
+const DECOY_MINUTES = (SEASONS.winter.decoy?.maxHours ?? 0) * 60;
+
 export const sumMw = (bids: readonly { mw: number }[]): number => bids.reduce((sum, b) => sum + b.mw, 0);
 
 /**
@@ -105,8 +109,12 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
     const from = Math.min(zero, y(b.price));
     const label = t.f.eur(b.price);
     const size = Math.min(30, (w - 6) / (label.length * 0.5));
-    const icon = Math.min(56, w - 12, tall - 12);
     const refused = b.misfit !== null || b.blocked !== null;
+    const taken = b.taken > 0;
+    // The last one in is often used only partly: then its picture stands in the part that is used.
+    const part = taken ? Math.max(1, (w * b.taken) / b.mw) : w;
+    const icon = Math.min(56, part - 12, tall - 12);
+    const kind = b.kind ?? OTHERS[b.id];
     const above = (b.price < 0 ? zero : y(b.price)) - 12;
     const show = size >= 22 || named !== null;
     if (show) {
@@ -118,8 +126,8 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
     return (
       <g key={b.id}>
         <rect x={x + 1.5} y={from} width={w - 3} height={tall} rx="4" class={refused ? 'bid refused' : 'bid'} />
-        {b.taken > 0 && <rect x={x + 1.5} y={from} width={Math.max(1, (w * b.taken) / b.mw - 3)} height={tall} rx="4" class={`bid taken ${tone}`} />}
-        {icon >= 26 && b.kind && <Glyph kind={b.kind} x={x + (w - icon) / 2} y={from + tall - icon - 6} size={icon} color={b.taken === b.mw ? '#fff' : '#4a525d'} tile={b.taken === b.mw ? `var(--${tone})` : '#dfe4e8'} />}
+        {taken && <rect x={x + 1.5} y={from} width={Math.max(1, part - 3)} height={tall} rx="4" class={`bid taken ${tone}`} />}
+        {icon >= 26 && kind && <Glyph kind={kind} x={x + (part - icon) / 2} y={from + tall - icon - 6} size={icon} color={taken ? '#fff' : '#4a525d'} tile={taken ? `var(--${tone})` : refused ? '#fff' : '#dfe4e8'} />}
       </g>
     );
   };
@@ -131,7 +139,7 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
     return (
       <g key={b.id}>
         {block(b, x, 'refused')}
-        <text x={x} y={Math.min(zero, y(b.price)) - 46} font-size="26" class="strong">{b.misfit ? t.host.board.tooShort(30) : t.host.board.full}</text>
+        <text x={x} y={Math.min(zero, y(b.price)) - 46} font-size="26" class="strong">{b.misfit ? t.host.board.tooShort(DECOY_MINUTES) : t.host.board.full}</text>
       </g>
     );
   });

@@ -10,7 +10,7 @@ import { HostScreen } from './host/host';
 import type { Link, LinkHandlers } from './link';
 import { PhoneScreen } from './phone/phone';
 import { useSession, type Connect } from './session';
-import { chooseLang, startLang, TextContext, TEXTS } from './text/lang';
+import { chooseLang, isLang, startLang, TextContext, TEXTS, usePageLang } from './text/lang';
 import './demo.css';
 
 const NAMES = ['Aisha', 'Bram', 'Chloe', 'Daan', 'Emre', 'Fenna', 'Guus', 'Hanna', 'Ilias', 'Jet', 'Koen'];
@@ -105,21 +105,17 @@ class Theatre {
 
 /** The big screen and one phone side by side, without a server. */
 export function Demo() {
-  const [lang, setLang] = useState<Lang>(() => startLang());
-  const theatre = useMemo(() => new Theatre(lang), []);
+  const theatre = useMemo(() => new Theatre(startLang()), []);
   useEffect(() => () => theatre.close(), []);
-  const t = TEXTS[lang];
   const host = useSession<HostView>(theatre.connect, () => ({ t: 'host', token: TOKEN }));
+  // One person looks at both screens, so here they always speak the same language.
+  const lang = isLang(host.view?.lang) ? host.view.lang : startLang();
+  const t = TEXTS[lang];
   const phone = useSession<PlayerView>(theatre.connect, () => ({ t: 'join', token: 'me', name: lang === 'nl' ? 'Jij' : 'You' }));
   const [tab, setTab] = useState<'big' | 'phone'>('big');
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
-  const pickLang = (next: Lang) => {
-    chooseLang(next);
-    setLang(next);
-    host.send({ t: 'setup', lang: next });
-  };
+  usePageLang(lang);
+  useEffect(() => chooseLang(lang), [lang]);
+  const pickLang = (next: Lang) => host.send({ t: 'setup', lang: next });
   return (
     <TextContext.Provider value={t}>
       <div class={`demo show-${tab}`}>

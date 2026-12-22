@@ -374,7 +374,8 @@ export function Orders({ view, serverNow }: SceneProps) {
   const both = lacks('less') && lacks('more') && tanks.less === tanks.more;
   const worst: Action | null = both ? null : tanks.less < tanks.more ? (lacks('less') ? 'less' : null) : lacks('more') ? 'more' : null;
   const call = both ? O.both : worst ? O.short[worst] : O.enough;
-  const top = Math.max(need * 1.6, tanks.less, tanks.more);
+  // Never so full that the line sinks into the number at the bottom.
+  const top = Math.min(need * 3, Math.max(need * 1.6, tanks.less, tanks.more));
   const hour = view.day === 'summer' ? 14 : 19;
   return (
     <Work class="orders">
@@ -386,10 +387,10 @@ export function Orders({ view, serverNow }: SceneProps) {
             <div key={a} class={`tank ${lacks(a) ? 'short' : 'full'}${worst === a ? ' worst' : ''}`} style={{ '--mark': LOOK[place].mark }}>
               <District place={place} name={place === 'kadijk' ? t.area.kadijk : t.area.hemweg} scene={sceneOf(view)} hot={place === 'kadijk'} />
               <div class="tank-body">
-                <i class="level" style={{ height: `${(tanks[a] / top) * 100}%` }} />
-                <span class="need" style={{ bottom: `calc(${(need / top) * 100}% - 58px)` }}><b>{t.host.board.needed(need)}</b></span>
+                <i class="level" style={{ height: `${Math.min(1, tanks[a] / top) * 100}%` }} />
+                <span class="need" style={{ bottom: `${(need / top) * 100}%` }}><b>{t.host.board.needed(need)}</b></span>
                 <p><Sign name={a === 'less' ? 'down' : 'up'} /><b>{t.LESS[a]}</b> {O.tank[place]}</p>
-                <strong class="num">{t.f.num(tanks[a])} MW{!lacks(a) && <Sign name="yes" />}</strong>
+                <strong class="num">{t.mw(tanks[a])}{!lacks(a) && <Sign name="yes" />}</strong>
               </div>
             </div>
           );
@@ -445,25 +446,32 @@ export function Match({ view, serverNow }: SceneProps) {
 
 // ---------------------------------------------------------------- hold the line
 
-const MAX_PAIRS = 12;
+const MAX_PAIRS = 14;
 
 export function Partners({ view, serverNow }: SceneProps) {
   const t = useT();
   const H = t.host.hold;
   const pairs = view.pairs!.filter((p) => p.less !== null || p.more !== null);
+  const shown = pairs.slice(0, pairs.length > MAX_PAIRS ? MAX_PAIRS - 1 : MAX_PAIRS);
+  const rows = Math.ceil((shown.length + Number(pairs.length > shown.length)) / 2);
   return (
     <Work class="partners">
       <Head h={H.partners} s={H.s} view={view} serverNow={serverNow} />
-      <ul class={pairs.length > 6 ? 'many' : ''}>
-        {pairs.slice(0, MAX_PAIRS).map((p, i) => (
-          <li key={i}>
-            <span class={p.less ? '' : 'nobody'}><small>{t.LESS.less}</small>{p.less ?? H.computer}</span>
-            <b class="num">{t.mw(p.mw)}</b>
-            <span class={p.more ? '' : 'nobody'}><small>{t.LESS.more}</small>{p.more ?? H.computer}</span>
-          </li>
+      <div class={`pairs${pairs.length > 6 ? ' many' : ''}`}>
+        {[shown.slice(0, rows), shown.slice(rows)].map((column, c) => (column.length > 0 || c === 0) && (
+          <ul key={c}>
+            <li class="pairs-head"><span>{t.LESS.less}</span><span>{t.LESS.more}</span></li>
+            {column.map((p, i) => (
+              <li key={i}>
+                <span class={p.less ? '' : 'nobody'}>{p.less ?? H.computer}</span>
+                <b class="num">{t.mw(p.mw)}</b>
+                <span class={p.more ? '' : 'nobody'}>{p.more ?? H.computer}</span>
+              </li>
+            ))}
+            {c === 1 && pairs.length > shown.length && <li class="pairs-more">{H.more(pairs.length - shown.length)}</li>}
+          </ul>
         ))}
-      </ul>
-      {pairs.length > MAX_PAIRS && <p class="sub">{H.more(pairs.length - MAX_PAIRS)}</p>}
+      </div>
     </Work>
   );
 }
@@ -504,7 +512,7 @@ export function HoldBoard({ view, serverNow }: SceneProps) {
         <header><b class="num">{t.span(h.hour)}</b><span>{h.why === 'redispatch' ? t.host.result.redispatch : t.host.result.calls}</span></header>
         <div class="column">
           <i class="excess" style={{ height: `${ok ? 0 : (left / span) * 62}%` }} />
-          <span class="column-text">{state === 'later' ? '' : ok ? <><Sign name="yes" /> {H.ok}</> : `+${t.f.num(left)} MW`}</span>
+          <span class="column-text">{state === 'later' ? '' : ok ? <><Sign name="yes" /> {H.ok}</> : `+${t.mw(left)}`}</span>
           <i class="cable" />
           <em>{t.host.warmup.limit(h.limit)}</em>
         </div>

@@ -89,14 +89,19 @@ Reality is not public here, or too slow for a workshop. The debrief says so alou
 - **All prices, costs and companies.** Fees in real contracts are confidential.
 - **How a bid wins.** Real operators look for the best fit and do not publish how they weigh. In the
   game a bid must fit and then the lowest price wins.
-- **One price per MWh for a contract.** Real contracts mix a fixed fee per MW per month, a fee per call and a fee per MWh.
+- **One price per MWh for a contract.** Real contracts mix a fixed fee per MW per month, a fee per call and a
+  fee per MW for every quarter-hour delivered.
 - **Speed.** The auction closes after 75 seconds and the result is immediate. In reality you hear
   from the grid operator within 14 days.
 - **You see each other's bids** after the clock has stopped. In reality you do not.
 - **The power price is always €150.** In reality it changes every quarter-hour.
 - **Every MW in Kadijk counts fully.** In reality the place on the grid decides how well a MW helps.
-- **No penalty.** Whoever does not deliver only misses the fee.
-- **No intraday market, no trading platforms, no bidding obligation, no limits per time of day.** The debrief names the first two.
+- **No penalty.** Whoever does not deliver only misses the fee, and for redispatch the operator still pays the
+  difference that was agreed. In reality the payment follows when an order is accepted, and too little delivery
+  can lead to a financial correction and imbalance costs afterwards
+  ([GOPACS: from bid to settlement](https://www.gopacs.eu/en/news/from-redispatch-bid-to-settlement-what-happens-behind-the-scenes/)).
+- **No intraday market, no trading platforms, no bidding obligation, no limits per time of day.** The debrief names
+  the first two. Real redispatch bids go through a trading platform (ETPA, EPEX SPOT) or TenneT's own channel.
 - **Mostly redispatch.** In 2026 contracts were called far more often than redispatch was used. The
   game shows how both work, not how often.
 
@@ -104,8 +109,8 @@ Reality is not public here, or too slow for a workshop. The debrief says so alou
 
 **Scores.** A price earns up to 100 points: the closer to the best price that would still have
 won, the more. Asking your costs is safe but earns little; asking too much earns nothing. Whoever
-could not have won anything gets no points and loses none. Insight and reliability count as much
-as prices. There are no points for speed, there is no ranking during the game, and the room's
+could not have won anything gets no points and loses none. Insight and reliability together count
+about as much as prices. There are no points for speed, there is no ranking during the game, and the room's
 result comes before the three names at the end.
 
 **Everything scales with the group.** The cable carries 40 MW for ten companies and grows with
@@ -120,6 +125,22 @@ and that clock can be paused or made longer. Everything else waits for *Next*.
 **First answers are kept.** A wrong tap immediately shows what it would do, privately, and may be
 corrected. Only the first tap counts for the room's figures, so a discussion starts from what
 people really thought.
+
+**Dutch and English, side by side.** Every sentence exists in both languages, and the game does not start
+to build when one is missing. The big screen can switch at any moment, and every phone has its own
+language. So people can compare notes, the terms are these pairs everywhere:
+
+| English | Nederlands |
+|---|---|
+| grid operator (officially system operator) | netbeheerder (officieel systeembeheerder) |
+| flex request | flexvraag |
+| auction, bid | veiling, bod |
+| capacity steering contract (CSC) | capaciteitssturingscontract (CSC) |
+| call | afroep |
+| redispatch, sell order, buy order | redispatch, verkooporder, kooporder |
+| the difference (spread) | het verschil (spread) |
+| quarter-hour | kwartier |
+| LESS, MORE | MINDER, MEER |
 
 **Privacy.** The game asks for a first name only. A room and everything in it is deleted 24
 hours after it was opened. There are no accounts, cookies or trackers. A phone remembers the

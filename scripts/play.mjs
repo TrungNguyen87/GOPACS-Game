@@ -40,7 +40,7 @@ if (origin) {
   console.log(`  Open this address on the central computer:\n\n      ${origin}\n`);
   console.log('  Phones must be on the same Wi-Fi. They join with the QR code.');
   if (found.length > 1 && !option('host')) console.log(`  Other addresses of this computer: ${found.slice(1).join(', ')}\n  (choose one with: npm run play -- --host <address>)`);
-  console.log('  Phones cannot connect? Guest and company Wi-Fi often block this;\n  then put the game online instead (see README, "Put it online").');
+  console.log('  Phones cannot connect? Guest and company Wi-Fi often block this;\n  then put the game online instead (README, "Option 2: online, with Cloudflare").');
 } else {
   console.log(`  No network address found, so phones cannot join.\n  You can still try the game here: http://localhost:${port}`);
 }
