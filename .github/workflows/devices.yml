@@ -9,28 +9,38 @@ permissions:
   contents: read
 
 jobs:
-  iphone:
+  finger:
     runs-on: macos-26
-    timeout-minutes: 17
+    timeout-minutes: 13
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: npm install
-      - name: A complete game, with the big screen in Safari on this Mac and a phone in Safari on an iPhone simulator
-        timeout-minutes: 13
+      - name: Prepare the phone, the finger and the game at the same time
+        timeout-minutes: 5
         run: |
-          sudo safaridriver --enable || true
+          mkdir -p /tmp/finger
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          UDID=$(xcrun simctl create small com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation com.apple.CoreSimulator.SimRuntime.iOS-26-5)
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          (xcrun simctl bootstatus "$UDID" -b > boot.log 2>&1; date '+phone is on at %T') & BOOT=$!
+          (npm install > npm.log 2>&1 && npm run build > build.log 2>&1; date '+game is built at %T') & GAME=$!
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen > brew.log 2>&1 || tail -5 brew.log
+          (cd devices/finger && xcodegen generate)
+          xcodebuild build-for-testing -quiet -project devices/finger/Finger.xcodeproj -scheme Finger -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd
+          date '+finger is built at %T'
+          wait $BOOT $GAME
+      - name: One player with real touches in the Safari of a small iPhone
+        timeout-minutes: 6
+        run: |
           nohup npm run play > game.log 2>&1 &
-          for i in $(seq 1 120); do curl -sf http://localhost:8787/api/info > info.json && break; sleep 0.5; done
-          cat info.json; echo
-          HOST_ORIGIN=http://localhost:8787 CLIENT=./safari.cjs IOS=26.5 PHONE_TYPE=iPhone-SE-3rd-generation POINTER=touch node devices/play.cjs "$(node -p "require('./info.json').joinOrigin")" out nl 12
-      - name: What was found
+          nohup xcodebuild test-without-building -project devices/finger/Finger.xcodeproj -scheme Finger -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd > test.log 2>&1 &
+          for i in $(seq 1 120); do curl -sf http://localhost:8787/api/info > /dev/null && break; sleep 0.5; done
+          node devices/brain.mjs out
+      - name: What was seen
         if: always()
         run: |
-          cat out/issues.txt || true
-          tail -3 out/crowd.log || true
-          tail -30 game.log
+          grep -v "^    t = " test.log | tail -25 || true
+          tail -5 game.log || true
           for f in out/*.jpg; do echo "::group::photo $(basename "$f") $(stat -f%z "$f")"; base64 -b 900 -i "$f" | sed 's/^/PHOTO /'; echo "::endgroup::"; done

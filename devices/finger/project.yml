@@ -1,0 +1,28 @@
+name: Finger
+options:
+  bundleIdPrefix: test.finger
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: "5.0"
+targets:
+  Blank:
+    type: application
+    platform: iOS
+    sources: [Blank]
+  FingerTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [FingerTests]
+    dependencies:
+      - target: Blank
+schemes:
+  Finger:
+    build:
+      targets:
+        Blank: all
+        FingerTests: [test]
+    test:
+      targets: [FingerTests]

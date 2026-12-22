@@ -8,6 +8,8 @@
   /* On a tablet, or a phone on its side, there is room beside the page. */
   box-shadow: 0 0 0 100vmax #cfd8de;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* A thumb that lands beside the button to hold must not select text either. */
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .ph-head { grid-row: 1; display: flex; justify-content: space-between; align-items: center; height: 2.9rem; padding: 0 0.4rem 0 1rem; background: var(--ink); color: #fff; }
 .ph-head b { font: 700 1.15rem/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
