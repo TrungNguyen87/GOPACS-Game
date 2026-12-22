@@ -5,7 +5,6 @@ import {
 import { cleanName } from './ids';
 import type { ClientMsg, Lang, Refusal } from './protocol';
 import { CHECKS, QUESTIONS, type CheckId } from './questions';
-import { Random } from './random';
 import { HOST, type Actor } from './runner';
 import { DAYS, helpingMove, MIN_COMPANIES, MOVES, SEASONS } from './scenario';
 import { ALL_PARTS, buildScript, type Beat, type Parts } from './script';
@@ -16,7 +15,6 @@ import { firstOrder, hostView, playerView, type HostView, type Live, type Player
 export interface NewRoom {
   code: string;
   hostToken: string;
-  seed: number;
   lang: Lang;
   now: number;
 }
@@ -46,7 +44,6 @@ const AGREED = 0.85;
  */
 export class Room {
   private script: Beat[];
-  private readonly random: Random;
   private readonly online = new Set<string>();
   private readonly down = new Map<string, number>();
   private changedAll = false;
@@ -55,7 +52,6 @@ export class Room {
 
   private constructor(private readonly s: State) {
     this.script = buildScript(s.parts);
-    this.random = new Random(s.random);
   }
 
   static create(options: NewRoom): Room {
@@ -65,7 +61,6 @@ export class Room {
       hostToken: options.hostToken,
       lang: options.lang,
       parts: { ...ALL_PARTS },
-      random: options.seed,
       openedAt: options.now,
       beat: 0,
       stage: 0,
@@ -91,7 +86,6 @@ export class Room {
   }
 
   serialise(): string {
-    this.s.random = this.random.state;
     return JSON.stringify(this.s);
   }
 

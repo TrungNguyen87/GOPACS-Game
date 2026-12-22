@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { QUESTIONS } from '../../src/core/questions';
 import { goTo, World } from './world';
 
 describe('the clock', () => {
@@ -49,7 +50,7 @@ describe('the clock', () => {
   });
 
   it('lets a phone ring long enough to be heard, also when a computer picks up', () => {
-    const world = new World(3);
+    const world = new World();
     const host = world.host();
     goTo(world, host, 'call:winter1/ring');
     world.pass(4_000);
@@ -76,7 +77,104 @@ describe('the clock', () => {
   });
 });
 
+describe('a late alarm', () => {
+  it('does not let anybody answer after the time, because every message looks at the clock', () => {
+    const world = new World();
+    const host = world.host();
+    const anna = world.join('Anna');
+    goTo(world, host, 'who:winter/open');
+    // Time passes, but the server is not woken up.
+    world.now += 26_000;
+    anna.send({ t: 'answer', at: 'who:winter/open', pick: 3 });
+    expect(anna.view!.at).toBe('who:winter/shown');
+    expect(anna.view!.tapped).toMatchObject({ first: null, last: null });
+  });
+});
+
+describe('the question that was asked in the morning as well', () => {
+  const answered = (picks: number[]) => {
+    const world = new World();
+    const host = world.host();
+    const phones = picks.map((_, i) => world.join(`P${i}`));
+    goTo(world, host, 'debate:late/open');
+    phones.forEach((p, i) => p.send({ t: 'answer', at: 'debate:late/open', pick: picks[i] }));
+    world.pass(300);
+    expect(host.view!.ask).toMatchObject({ right: null, before: null });
+    world.pass(2_000);
+    return host.view!;
+  };
+  const { right, first } = QUESTIONS.late;
+  const wrong = first.find((o) => o !== right)!;
+
+  it('is talked about when the room does not agree', () => {
+    expect(answered([right, right, wrong, wrong]).at).toBe('debate:late/talk');
+  });
+
+  it('goes straight to the answer when nearly everybody has it right', () => {
+    const view = answered([right, right, right, right, right, right, right, wrong]);
+    expect(view.at).toBe('debate:late/shown');
+    expect(view.ask).toMatchObject({ right, before: 7 / 8 });
+  });
+});
+
+describe('a finger on the button', () => {
+  it('belongs to one step, except from cooking to letting go', () => {
+    const world = new World();
+    const host = world.host();
+    const anna = world.join('Anna');
+    const lit = () => host.view!.people[0]!.lit;
+    anna.send({ t: 'hold', down: true });
+    world.pass(300);
+    expect(lit()).toBe(true);
+    goTo(world, host, 'warmup/story');
+    expect(lit()).toBe(false);
+    goTo(world, host, 'warmup/cook');
+    anna.send({ t: 'hold', down: true });
+    goTo(world, host, 'warmup/letgo');
+    expect(lit()).toBe(true);
+    goTo(world, host, 'warmup/dark');
+    expect(lit()).toBe(false);
+  });
+
+  it('is shown to the room, but costs no write to storage', () => {
+    const world = new World();
+    const host = world.host();
+    const anna = world.join('Anna');
+    world.pass(300);
+    const { saves } = world;
+    const views = host.views;
+    for (let i = 0; i < 6; i++) {
+      anna.send({ t: 'hold', down: i % 2 === 0 });
+      world.pass(300);
+    }
+    expect(host.views).toBe(views + 6);
+    expect(world.saves).toBe(saves);
+  });
+});
+
+describe('a room that is over', () => {
+  it('tells every screen and closes the connections', () => {
+    const world = new World();
+    const screens = [world.host(), world.join('Anna')];
+    expect(world.runner.room.expired(world.now + 23 * 3600_000)).toBe(false);
+    expect(world.runner.room.expired(world.now + 24 * 3600_000)).toBe(true);
+    world.runner.shutDown();
+    expect(screens.map((x) => [x.gone, x.closed])).toEqual([[true, true], [true, true]]);
+  });
+});
+
 describe('the facilitator', () => {
+  it('can give extra time while the clock runs, and sees it at once', () => {
+    const world = new World();
+    const host = world.host();
+    world.join('Anna');
+    goTo(world, host, 'auction:winter/open');
+    const { endsAt } = host.view!;
+    host.send({ t: 'longer' });
+    world.pass(200);
+    expect(host.view!.endsAt).toBe(endsAt! + 20_000);
+  });
+
   it('cannot skip two steps with a double click', () => {
     const world = new World();
     const host = world.host();

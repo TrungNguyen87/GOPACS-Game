@@ -56,7 +56,6 @@ async function openRoom(request: Request, env: Env): Promise<Response> {
     const opened = await roomStub(env, code).open({
       code,
       hostToken,
-      seed: Math.floor(random() * 2 ** 32),
       lang: body.lang === 'nl' ? 'nl' : 'en',
     });
     if (opened) return Response.json({ code, hostToken });

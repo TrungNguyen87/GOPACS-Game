@@ -206,7 +206,7 @@ describe('a room', () => {
 
   it('never opens twice under one code', async () => {
     const { code, stub } = await room();
-    expect(await stub.open({ code, hostToken: 'thief', seed: 1, lang: 'en' })).toBe(false);
+    expect(await stub.open({ code, hostToken: 'thief', lang: 'en' })).toBe(false);
   });
 
   it('is not upset by nonsense', async () => {

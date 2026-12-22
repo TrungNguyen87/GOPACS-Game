@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { PAIRS } from '../../src/core/customers';
 import {
   billAtCost, canOrder, closeAuction, closeOrders, openAuction, openOrders, outcomeOf, placeContractBid, placeOrder,
-  prepareDay, prepareSeason, readMeters, tanks, ticketsOf, withoutContracts,
+  prepareDay, prepareSeason, readMeters, tanks, ticketsOf, waitingPrice,
 } from '../../src/core/engine';
 import { Random } from '../../src/core/random';
 import { Room } from '../../src/core/room';
@@ -17,7 +17,7 @@ const DAY_IDS = Object.keys(DAYS) as DayId[];
 /** Plays only the market side, without rooms and phones: a thousand games take about a second. */
 function market(players: number, seed: number) {
   const random = new Random(seed);
-  const s = JSON.parse(Room.create({ code: 'KVTM', hostToken: 'x', seed, lang: 'en', now: 0 }).serialise()) as State;
+  const s = JSON.parse(Room.create({ code: 'KVTM', hostToken: 'x', lang: 'en', now: 0 }).serialise()) as State;
   const seats = Math.max(players, MIN_COMPANIES);
   s.seats = Array.from({ length: seats }, (_, i) => (i < players ? `p${i}` : null));
   const style = s.seats.map(() => random.pick<Style>(['shy', 'sensible', 'sensible', 'greedy']));
@@ -28,7 +28,7 @@ function market(players: number, seed: number) {
     if (r && r.points !== null) points[seat]!.push(r.points);
   };
   const busy = s.seats.map(() => 0);
-  const days: { day: DayId; ok: boolean; unsolved: number; called: number; bill: number; atCost: number; waited: number }[] = [];
+  const days: { day: DayId; ok: boolean; unsolved: number; called: number; bill: number; atCost: number; calls: number; waited: number }[] = [];
 
   for (const season of ['winter', 'summer'] as const) {
     prepareSeason(s, season);
@@ -55,7 +55,7 @@ function market(players: number, seed: number) {
       readMeters(s, day, () => true);
       const o = outcomeOf(s, day)!;
       const state = s.days[day]!;
-      days.push({ day, ok: o.ok, unsolved: o.unsolved, called: state.called.length, bill: o.redispatchBill, atCost: billAtCost(s, day), waited: withoutContracts(s, day).bill });
+      days.push({ day, ok: o.ok, unsolved: o.unsolved, called: state.called.length, bill: o.redispatchBill, atCost: billAtCost(s, day), calls: o.contractBill, waited: waitingPrice(s, day) * o.contractMwh });
     }
   }
   return { s, style, points, busy, days, players };
@@ -86,6 +86,11 @@ describe.each([3, 10, 25, 60])('a room with %i players', (n) => {
   it('usually finds enough on both sides, but not always', () => {
     const solved = games.flatMap((g) => g.days).filter((d) => d.unsolved === 0).length / (games.length * 3);
     expect(solved).toBeGreaterThan(0.85);
+  });
+
+  it('makes waiting for the day itself dearer than the contracts, nearly always', () => {
+    const sum = (g: ReturnType<typeof market>, pick: 'calls' | 'waited') => g.days.reduce((total, d) => total + d[pick], 0);
+    expect(games.filter((g) => sum(g, 'waited') > sum(g, 'calls')).length / games.length).toBeGreaterThan(0.95);
   });
 
   it('never costs less than what it costs the companies', () => {

@@ -52,8 +52,8 @@ export class World {
   readonly screens = new Set<AnyScreen>();
   private timers: { at: number; run: () => void; wake: boolean }[] = [];
 
-  constructor(seed = 1) {
-    this.start(Room.create({ code: 'KVTM', hostToken: 'host-secret', seed, lang: 'en', now: this.now }));
+  constructor() {
+    this.start(Room.create({ code: 'KVTM', hostToken: 'host-secret', lang: 'en', now: this.now }));
     this.saved = this.runner.room.serialise();
   }
 

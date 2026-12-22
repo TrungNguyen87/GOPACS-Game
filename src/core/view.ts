@@ -1,7 +1,7 @@
 import { pairOfSeat, type CustomerKind, type Pair } from './customers';
 import {
   billAtCost, cableOf, canOrder, chartOf, contractBids, contractCost, customerOf, hourStart, isComputer, orderCost,
-  outcomeOf, pressCounts, quartersOf, requestOf, seatOf, shareOf, shareSoFar, tanks, ticketsOf, withoutContracts,
+  outcomeOf, pressCounts, quartersOf, requestOf, seatOf, shareOf, shareSoFar, tanks, ticketsOf, waitingPrice,
   type Chart, type DayOutcome, type Ticket,
 } from './engine';
 import { meritOrder, misfit, type Misfit } from './market';
@@ -118,10 +118,8 @@ export interface Review {
   redispatchBill: number;
   redispatchAtCost: number;
   contractBill: number;
-  contractMwh: number;
   /** The same MWh bought on the day itself. */
   withoutContracts: number;
-  withoutUnsolved: number;
   best: { market: NameList | null; know: NameList | null; deliver: NameList | null };
 }
 
@@ -439,7 +437,6 @@ function reviewOf(s: State, live: Live): Review {
     return outcome ? [{ day, outcome }] : [];
   });
   const sum = (f: (d: { day: DayId; outcome: DayOutcome }) => number) => days.reduce((total, d) => total + f(d), 0);
-  const waited = days.map((d) => withoutContracts(s, d.day));
   return {
     days,
     checks: s.parts.check ? CHECKS.map((q) => ({ q, ...checkShift(s, q) })) : [],
@@ -447,10 +444,8 @@ function reviewOf(s: State, live: Live): Review {
     late: partRight(s, 'late1', QUESTIONS.late.right),
     redispatchBill: sum((d) => d.outcome.redispatchBill),
     redispatchAtCost: sum((d) => billAtCost(s, d.day)),
-    contractBill: sum((d) => s.days[d.day]!.called.reduce((total, c) => total + c.mw * s.seasons[DAYS[d.day].season]!.bids[c.seat]!.price, 0)),
-    contractMwh: sum((d) => s.days[d.day]!.callMw),
-    withoutContracts: waited.reduce((total, w) => total + w.bill, 0),
-    withoutUnsolved: waited.reduce((total, w) => total + w.unsolved, 0),
+    contractBill: sum((d) => d.outcome.contractBill),
+    withoutContracts: sum((d) => waitingPrice(s, d.day) * d.outcome.contractMwh),
     best: bestOf(s, live),
   };
 }

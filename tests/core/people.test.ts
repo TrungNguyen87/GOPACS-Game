@@ -82,7 +82,7 @@ describe('joining', () => {
 
 describe('latecomers', () => {
   it('take over a computer company with everything it had', () => {
-    const world = new World(4);
+    const world = new World();
     const host = world.host();
     world.join('Anna');
     goTo(world, host, 'call:winter1/shown');
@@ -100,7 +100,7 @@ describe('latecomers', () => {
   });
 
   it('get a new company when no computer is left', () => {
-    const world = new World(5);
+    const world = new World();
     const host = world.host();
     const others = Array.from({ length: 12 }, (_, i) => world.join(`P${i}`));
     goTo(world, host, 'question:early/open');
@@ -119,7 +119,7 @@ describe('latecomers', () => {
   });
 
   it('are helped with their first order, also on a later day', () => {
-    const world = new World(11);
+    const world = new World();
     const host = world.host();
     const anna = world.join('Anna');
     goTo(world, host, 'order:winter1/open');
@@ -135,7 +135,7 @@ describe('latecomers', () => {
   });
 
   it('can come in at any moment and still finish', () => {
-    const world = new World(6);
+    const world = new World();
     const host = world.host();
     const random = new Random(1);
     autoplay(world.join('First'), random, CAREFUL);
@@ -152,7 +152,7 @@ describe('latecomers', () => {
 
 describe('leaving', () => {
   it('nobody has to wait for a phone that is gone', () => {
-    const world = new World(7);
+    const world = new World();
     const host = world.host();
     const [a, b] = [world.join('Anna'), world.join('Bram')];
     goTo(world, host, 'question:early/open');
@@ -165,7 +165,7 @@ describe('leaving', () => {
   });
 
   it('phones can come and go all the time without stopping the game', () => {
-    const world = new World(8);
+    const world = new World();
     const host = world.host();
     const random = new Random(2);
     const phones = Array.from({ length: 15 }, (_, i) => world.join(`P${i}`));
@@ -183,7 +183,7 @@ describe('leaving', () => {
   });
 
   it('a removed player is told so, cannot return, and leaves a computer company behind', () => {
-    const world = new World(9);
+    const world = new World();
     const host = world.host();
     const random = new Random(3);
     const bad = world.join('%$#!', 'bad');
@@ -200,7 +200,7 @@ describe('leaving', () => {
   });
 
   it('a player cannot remove anybody or drive the game', () => {
-    const world = new World(10);
+    const world = new World();
     const host = world.host();
     const phone = world.join('Anna');
     const other = world.join('Bram');

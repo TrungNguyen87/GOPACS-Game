@@ -166,6 +166,8 @@ describe('GOPACS Auctions', () => {
   it('leaves out bids that do not fit, however cheap', () => {
     const wrong = [bid(9, 1, { areaId: 'hw' }), bid(9, 1, { direction: 'feedIn' }), bid(9, 1, { maxHours: 1 })];
     expect(wrong.map((b) => misfit(request, b))).toEqual(['area', 'direction', 'hours']);
+    // Exactly long enough is long enough.
+    expect(misfit(request, bid(9, 1, { maxHours: 2 }))).toBeNull();
     const good = bid(2, 200);
     expect(awardAuction(request, [...wrong, good])).toEqual({ won: [good.id], mw: 2, limit: 200 });
   });

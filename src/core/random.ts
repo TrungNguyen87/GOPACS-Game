@@ -1,6 +1,6 @@
 /**
- * Small seedable random generator (mulberry32). The state is one integer, so it is
- * stored with the room and a game can be replayed exactly in a test.
+ * Small random generator with a seed (mulberry32), for players who play by themselves. The
+ * game itself leaves nothing to chance: the same taps at the same time give the same game.
  */
 export class Random {
   constructor(public state: number) {}

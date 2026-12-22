@@ -384,7 +384,7 @@ export function RealWorld({ view, serverNow, live }: SceneProps & { live: boolea
         <div class="card big-number"><b class="num">{t.mw(Math.round(data.mw))}</b><span>{R.asked}</span><p>{R.direction(data.offtake, data.feedIn)}</p></div>
         <div class="card places">
           <h2>{R.where}</h2>
-          <ul>{data.examples.map((e, i) => <li key={i}><b>{e.place}</b><span>{t.mw(Math.round(e.mw * 10) / 10)}</span><small>{e.operator}, {R.from(t.f.date(e.from))}</small></li>)}</ul>
+          <ul>{data.examples.map((e, i) => <li key={i}><b>{e.place.replaceAll("'", "’")}</b><span>{t.mw(Math.round(e.mw * 10) / 10)}</span><small>{e.operator}, {R.from(t.f.date(e.from))}</small></li>)}</ul>
         </div>
       </div>
       <p class="thanks">{R.thanks} <small>{R.more}</small></p>

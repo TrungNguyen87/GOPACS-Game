@@ -32,7 +32,7 @@ class Theatre {
 
   constructor(lang: Lang) {
     const random = new Random(crypto.getRandomValues(new Uint32Array(1))[0]!);
-    const room = Room.create({ code: makeRoomCode(() => random.next()), hostToken: TOKEN, seed: random.int(1, 1e9), lang, now: Date.now() });
+    const room = Room.create({ code: makeRoomCode(() => random.next()), hostToken: TOKEN, lang, now: Date.now() });
     this.runner = new RoomRunner<Conn>(room, {
       now: () => Date.now(),
       send: (conn, data) => conn.receive(data),

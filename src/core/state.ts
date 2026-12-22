@@ -74,7 +74,6 @@ export interface State {
   hostToken: string;
   lang: Lang;
   parts: Parts;
-  random: number;
   openedAt: number;
   /** Position in the script. */
   beat: number;

@@ -8,7 +8,7 @@ import type { HostView, PlayerView } from '../../src/core/view';
 import { autoplay, playThrough, World, type Screen } from './world';
 
 function game(players: number, seed: number, style: (i: number) => Style = () => RANDOM) {
-  const world = new World(seed);
+  const world = new World();
   const host = world.host();
   const random = new Random(seed * 7919);
   const phones: Screen<PlayerView>[] = [];
@@ -38,6 +38,15 @@ function checkEverything(world: World, host: HostView, phones: Screen<PlayerView
     expect(phone.view.at).toBe(host.at);
     expect(JSON.stringify(phone.view)).not.toMatch(SECRET);
     if (phone.view.ask && !['shown', 'show'].includes(phone.view.stage)) expect(phone.view.ask.right).toBeNull();
+    // Points are for the pauses, not for while people decide.
+    expect(view.tally !== null).toBe(['result', 'final', 'debrief', 'reality'].includes(view.kind));
+  }
+  expect(host.tanks !== null).toBe(host.kind === 'order');
+  if (host.chart && host.facts) {
+    // What the texts say about the cable is what the chart shows.
+    expect(host.chart.limit).toBe(host.facts.cable);
+    expect(host.facts.cable).toBe(40 * Math.round(host.facts.companies / 10));
+    if (!host.day) expect(Math.max(...host.chart.hours)).toBe(host.facts.cable + host.facts.call);
   }
 
   for (const [id, day] of Object.entries(s.days)) {
@@ -71,6 +80,10 @@ describe('a complete game', () => {
     expect(beats).toEqual(buildScript(ALL_PARTS).map((b) => b.id));
     const { review } = host.view!.kind === 'reality' ? seen.find((v) => v.kind === 'final')! : host.view!;
     expect(review!.days.map((d) => d.day)).toEqual(['winter1', 'winter2', 'summer']);
+    // The closing review is the sum of the days as the room saw them.
+    const days = seen.filter((v) => v.kind === 'result').map((v) => v.outcome!);
+    expect(review!.contractBill).toBeCloseTo(days.reduce((sum, d) => sum + d.contractBill, 0));
+    expect(review!.redispatchBill).toBeCloseTo(days.reduce((sum, d) => sum + d.redispatchBill, 0));
     for (const phone of phones) expect(phone.view!.tally!.score).toBeGreaterThanOrEqual(0);
     for (const phone of phones) expect(phone.view!.tally!.score).toBeLessThanOrEqual(100);
   });
@@ -113,6 +126,21 @@ describe('a complete game', () => {
 });
 
 describe('parts of the game', () => {
+  it('are in this order', () => {
+    expect(buildScript(ALL_PARTS).map((b) => `${b.id}/${b.stages.map((x) => x.id).join('-')}`)).toEqual([
+      'lobby/open', 'warmup/story-cook-letgo-dark', 'meet/show',
+      'who:winter/open-shown', 'auction:winter/open', 'question:cheapest/open-shown', 'award:winter/show',
+      'call:winter1/ring-shown', 'question:early/open-shown', 'gate:winter1/gate-surprise', 'debate:late/open-talk-again-shown',
+      'order:winter1/example-open', 'match:winter1/inside-both', 'question:spread/open-shown', 'hold:winter1/partners-run', 'result:winter1/show',
+      'call:winter2/tennet-ring', 'question:latest/open-shown', 'gate:winter2/surprise', 'order:winter2/open',
+      'question:noord/open-shown', 'match:winter2/both', 'hold:winter2/partners-run', 'result:winter2/show',
+      'story:summer/show', 'auction:summer/open', 'award:summer/show', 'call:summer/ring-shown', 'gate:summer/surprise',
+      'order:summer/open', 'match:summer/both', 'hold:summer/partners-run', 'result:summer/show',
+      'again:place/open-shown', 'again:contract/open-shown', 'again:opposite/open-shown',
+      'explain/ready-first-swap-second-last-shown', 'final/room-names', 'debrief/clocks-money-auction-choice-bill-left', 'reality/show',
+    ]);
+  });
+
   it.each([
     { winter2: false, summer: false, check: false },
     { winter2: true, summer: false, check: true },

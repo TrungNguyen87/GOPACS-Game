@@ -542,7 +542,6 @@ export function Result({ view, serverNow }: SceneProps) {
   const o = view.outcome!;
   const widest = Math.max(1, ...o.hours.map((h) => h.need));
   const redispatched = o.hours.filter((h) => h.why === 'redispatch').reduce((sum, h) => sum + h.relief, 0);
-  const called = o.hours.filter((h) => h.why !== 'redispatch').reduce((sum, h) => sum + h.relief, 0);
   return (
     <Work class={`result ${o.ok ? 'ok' : 'not'}`}>
       <Head h={<><Sign name={o.ok ? 'yes' : 'no'} /> {o.ok ? R.ok : R.notOk}</>} s={o.ok ? t.lessons[3]!.text : o.unsolved > 0 ? `${t.host.match.left(o.unsolved)} ${R.forced}` : R.forced} view={view} serverNow={serverNow} />
@@ -558,7 +557,7 @@ export function Result({ view, serverNow }: SceneProps) {
       <div class="result-foot">
         <div class="card fact"><span>{R.promised}</span><b class="num">{t.mwh(o.promised)}</b></div>
         <div class="card fact"><span>{R.metered}</span><b class="num">{t.mwh(o.metered)}</b></div>
-        <div class="card fact contract"><span>{R.calls}</span><b class="num">{t.f.eur(o.contractBill)}</b>{called > 0 && <small>{R.perMwh(o.contractBill / called)}</small>}</div>
+        <div class="card fact contract"><span>{R.calls}</span><b class="num">{t.f.eur(o.contractBill)}</b>{o.contractMwh > 0 && <small>{R.perMwh(o.contractBill / o.contractMwh)}</small>}</div>
         <div class="card fact redispatch"><span>{R.redispatch}</span><b class="num">{t.f.eur(o.redispatchBill)}</b>{redispatched > 0 && <small>{R.perMwh(o.redispatchBill / redispatched)}</small>}</div>
       </div>
     </Work>

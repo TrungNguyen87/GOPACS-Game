@@ -327,6 +327,8 @@ export interface DayOutcome {
   hours: HourOutcome[];
   unsolved: number;
   ok: boolean;
+  /** What the meter saw under contracts, in all hours of the day together. */
+  contractMwh: number;
   /** EUR paid by the operator: contracts per delivered quarter-hour, redispatch the difference that was agreed. */
   contractBill: number;
   redispatchBill: number;
@@ -340,14 +342,17 @@ export function outcomeOf(s: State, dayId: DayId): DayOutcome | null {
   if (!day?.meter || !day.match) return null;
   const { action } = SEASONS[DAYS[dayId].season];
   const hours: HourOutcome[] = DAYS[dayId].hours.map(({ hour, why }) => ({ hour, why, need: why === 'redispatch' ? day.needMw : day.callMw, relief: 0 }));
-  const out: DayOutcome = { promised: 0, metered: 0, hours, unsolved: day.match.unsolvedMw, ok: false, contractBill: 0, redispatchBill: day.match.spread };
+  const out: DayOutcome = { promised: 0, metered: 0, hours, unsolved: day.match.unsolvedMw, ok: false, contractMwh: 0, contractBill: 0, redispatchBill: day.match.spread };
   s.seats.forEach((_, seat) => {
     for (const t of ticketsOf(s, dayId, seat)) {
       const mwh = t.mw * shareOf(day, seat, t.i);
       out.promised += t.mw;
       out.metered += mwh;
       if (t.action === action) hours[t.i]!.relief += mwh;
-      if (t.why !== 'redispatch') out.contractBill += mwh * t.price;
+      if (t.why !== 'redispatch') {
+        out.contractMwh += mwh;
+        out.contractBill += mwh * t.price;
+      }
     }
   });
   out.ok = hours.every((h) => h.need === 0 || h.relief >= GOOD_ENOUGH * h.need);
@@ -367,11 +372,11 @@ export function billAtCost(s: State, dayId: DayId): number {
 }
 
 /**
- * What the called MW would have cost without contracts: bought as redispatch on the day
- * itself, from the same companies, with the profit they asked for that day. This is the
+ * What one MWh under contract would have cost without contracts: bought as redispatch on the
+ * day itself, from the same companies, with the profit they asked for that day. This is the
  * price of waiting, computed from the room's own numbers.
  */
-export function withoutContracts(s: State, dayId: DayId): { bill: number; unsolved: number } {
+export function waitingPrice(s: State, dayId: DayId): number {
   const day = s.days[dayId]!;
   const { season } = DAYS[dayId];
   const offers = (action: Action): Offer[] =>
@@ -379,8 +384,8 @@ export function withoutContracts(s: State, dayId: DayId): { bill: number; unsolv
       id: offerId(seat), areaId: placeFor(season, action), mw: customerOf(season, seat, action).mw, seq: seat,
       price: orderPrice(season, seat, action, day.orders[seat]?.margin ?? MARGIN.start),
     }));
-  const result = matchRedispatch(problemOf(dayId, day.callMw), offers('less'), offers('more'));
-  return { bill: result.spread, unsolved: result.unsolvedMw };
+  const { mw, spread } = matchRedispatch(problemOf(dayId, day.callMw), offers('less'), offers('more'));
+  return mw === 0 ? 0 : spread / mw;
 }
 
 // ---------------------------------------------------------------- the load chart
