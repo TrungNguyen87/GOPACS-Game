@@ -9,6 +9,7 @@
  * No Cloudflare account is needed for this.
  */
 import { spawn } from 'node:child_process';
+import { createSocket } from 'node:dgram';
 import { createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
 
@@ -18,20 +19,31 @@ const option = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
+/** The address from which this computer reaches others. It only asks for the route, and sends nothing. */
+const outgoing = () => new Promise((resolve) => {
+  const socket = createSocket('udp4');
+  socket.connect(9, '203.0.113.1', (error) => {
+    const ip = error ? undefined : socket.address().address;
+    socket.close(() => resolve(ip));
+  });
+});
+
 /** Addresses other devices can probably reach, best guess first. */
-function lanAddresses() {
-  const virtual = /^(docker|br-|veth|vEthernet|vmnet|vboxnet|utun|tun|tap|tailscale|zt|wg|virbr)/i;
-  const rank = (ip) => (ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : 3);
+async function lanAddresses() {
+  const virtual = /^(docker|br-|veth|vEthernet|vmnet|vmware|vboxnet|virtualbox|utun|tun|tap|tailscale|zt|zerotier|wg|virbr)/i;
+  const best = await outgoing();
+  // VirtualBox gives its own network 192.168.56.1, whatever Windows calls the adapter.
+  const rank = (ip) => (ip.startsWith('192.168.56.') ? 4 : ip.startsWith('192.168.') ? 0 : ip.startsWith('10.') ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : 3);
   return Object.entries(networkInterfaces())
     .filter(([name]) => !virtual.test(name))
     .flatMap(([, list]) => list ?? [])
     .filter((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.'))
     .map((a) => a.address)
-    .sort((a, b) => rank(a) - rank(b));
+    .sort((a, b) => rank(a) - rank(b) || Number(b === best) - Number(a === best));
 }
 
 const port = Number(option('port') ?? 8787);
-const found = lanAddresses();
+const found = await lanAddresses();
 const host = option('host') ?? found[0];
 const origin = host ? `http://${host}:${port}` : undefined;
 
