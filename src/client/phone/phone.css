@@ -15,6 +15,8 @@
 .phone main:has(> .verdict:only-child), .phone main:has(> .done-card:only-child), .phone main:has(> .look-up:only-child) { align-content: safe center; }
 .phone h1 { font-size: 1.75rem; }
 .phone h2 { font-size: 1.3rem; }
+/* These get the focus only to go on from there. */
+.phone :is(h1, .question-text):focus { outline: none; }
 .ph-title { display: grid; gap: 0.3rem; }
 .ph-title p, .phone .note { font-size: 0.98rem; line-height: 1.35; color: var(--ink-2); }
 .link { justify-self: center; min-height: 2.75rem; padding: 0 1rem; border: 0; background: none; color: var(--ink-2); font: 500 1rem/1.2 var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
@@ -50,6 +52,12 @@
 }
 @container (width < 21.8rem) {
   .move-grid:not(.big) .tile { display: none; }
+  .move-grid:not(.big) .customer-row { grid-template-columns: minmax(0, 1fr) auto; }
+}
+/* Text at 200%. */
+@container (width < 17rem) {
+  .move-grid:not(.big) .customer-row { grid-template-columns: minmax(0, 1fr); }
+  .move-grid:not(.big) .move-buttons button { width: 100%; }
 }
 .effect { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.75rem 0.9rem; border-radius: 0.8rem; font-size: 1.02rem; line-height: 1.3; animation: appear 0.25s both; }
 .effect .sign { margin-top: 0.15rem; font-size: 1.1rem; }

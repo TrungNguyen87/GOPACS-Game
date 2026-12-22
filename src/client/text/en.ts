@@ -127,7 +127,7 @@ export const en = {
   landing: {
     lead: 'The power grid has traffic jams. In this game a whole room solves them, the way GOPACS does.',
     start: 'Start a game on this screen',
-    startHint: 'For the central computer. Everybody else plays on a phone. 3 to 100 players, 25 to 45 minutes.',
+    startHint: 'For the central computer. Everybody else plays on a phone. 3 to 100 players, 35 to 50 minutes.',
     key: 'Organiser key',
     wrongKey: 'That key is not right.',
     failed: 'The server does not answer. Check the internet connection and try again.',
@@ -310,7 +310,7 @@ export const en = {
       forTennet: (hour: string) => `${hour} for TenneT`,
     },
     beam: { less: 'less', more: 'more', country: 'the country in balance', off: 'the country out of balance', rule: 'Use and generation in the whole country must be equal at every moment.' },
-    money: { operator: 'Grid operator', sellers: 'Sellers', buyers: 'Buyers', companies: 'Companies with a contract', nobody: 'Nobody else is needed' },
+    money: { operator: 'Grid operator', sellers: 'Sellers', buyers: 'Buyers', companies: 'Companies with a contract', nobody: 'Nobody else is needed', difference: 'pays the difference' },
     messages: { replaced: 'replaced', complete: 'This message is complete.' },
     hold: {
       partners: 'Find your partner. Deliver together.',
@@ -409,6 +409,7 @@ export const en = {
   // ------------------------------------------------------------ phone
   phone: {
     look: 'Look at the big screen',
+    hurry: '10 seconds left',
     lang: 'Nederlands',
     turn: 'Hold your phone upright',
     join: {

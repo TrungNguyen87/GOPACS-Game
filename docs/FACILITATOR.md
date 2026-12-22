@@ -6,23 +6,29 @@ You do not need to be an expert. The screen tells the story; you decide the pace
 
 ## Before the session
 
-- [ ] Play it once on your own: first page, **Try it on your own**. It takes ten minutes.
-- [ ] Test the Wi-Fi of the room **with two phones**, one of them on mobile data.
-- [ ] Connect the sound. It switches on when you start the game. The ringing phones and the slamming doors do half of the work.
-- [ ] Open the game on the day itself: it disappears 24 hours after you opened it.
+- [ ] Play it once on your own: first page, **Try it on your own**. Take twenty minutes for it.
+- [ ] Ask for the address of the game, and for the organiser key if the first page wants one. On the day
+  itself, open it on the computer with the projector and choose **Start a game on this screen**. After
+  24 hours the game is gone.
+- [ ] Test the Wi-Fi of the room **with two phones**. If the game is online, keep one of them on mobile data.
+- [ ] Connect the sound and press **S** twice in the lobby, off and on again: you should hear a chime. The
+  ringing phones and the slamming doors come from the big screen and do half of the work. No sound today?
+  Press S once, then it stays off.
 - [ ] Decide which parts you want. You can still skip a part during the game.
 
-| You have | Switch on | Playing time | With talking |
+| You have | Leave on | Playing time | With talking |
 |---|---|---|---|
-| 25 minutes | nothing | about 19 | 25 |
-| 35 minutes | questions, winter day 2 | about 25 | 35 |
-| 45 minutes or more | everything | about 29 | 45 |
+| 35 minutes | nothing: switch all three off | about 19 | 30 |
+| 40 minutes | questions, winter day 2 | about 25 | 35 |
+| 50 minutes or more | everything | about 29 | 45 |
 
-The bar at the bottom always shows how many minutes are left.
+The first column includes five minutes for scanning and joining. The bar at the bottom shows the
+playing time that is left, without the talking.
 
-**English and Dutch.** The big screen switches with the **NL EN** button in the bar at the bottom, also
-in the middle of a game. A phone starts in the language of the big screen, and everybody can choose the
-other language at the top. So a mixed group can simply play together.
+**English and Dutch.** The big screen switches with the **NL EN** button in the bar at the bottom, even in
+the middle of a game. A phone starts in the language of the big screen, and everybody can choose the
+other language at the top. So a mixed group can play together. When the phones only say “Look at the big
+screen”, press **L** for a moment, so that the other half can read it too.
 
 ## The keys
 
@@ -31,14 +37,17 @@ other language at the top. So a mixed group can simply play together.
 | Space, → or Page Down | Next step. A presenter's clicker works too |
 | P | Pause the clock |
 | + | 20 seconds more |
-| J | QR code and code, for people who come in late |
+| J | QR code and game code, for people who come in late |
 | N | Players: see who is offline, remove a name |
-| K | Skip the rest of this part |
+| K | Skip the rest of this part (not in the auction) |
 | S, F, L | Sound, full screen, language of the big screen |
 | A | In the last part: show our answer |
 
-Only answering, bidding, ringing and delivering have a clock. They stop as soon as everybody is
-ready. Everything else waits for you.
+There is no way back. Press once and wait for the new screen.
+
+Answering, bidding, ringing and delivering have a clock, which stops as soon as everybody is ready. The
+warm-up, convincing your neighbour (40 seconds) and explaining (45 seconds each) also end by themselves:
+press **P** when a conversation goes well. Everything else waits for you.
 
 ## Step by step
 
@@ -50,55 +59,67 @@ and let people practise the button. Do not discuss the answers; the same questio
 
 > Ask: *Did the country run out of electricity just now?* No. One cable was full.
 
-**The auction.** This is the new part of GOPACS, since October 2026. Take your time here.
+**The auction.** This is the new part of GOPACS, since October 2026. Take your time here. The 75 seconds
+start at once: press **P**, read the request aloud, and press **P** again.
 
 > Say: *You are not selling electricity. You are selling a promise, for years.*
 
 People often want to know how low they should go. Do not answer; the market will. After the auction
 the cheapest bid turns out not to fit. That is on purpose.
 
-**Winter, day 1.** Phones ring at 06:52. Only the winners of the auction can pick up. Then the same
-question comes twice, before and after the doors of the market close:
+**Winter, day 1.** Phones ring at 06:52, but only those of the cheapest winners: together they are
+enough. The other winners stay silent. Then the same question comes twice, before and after the doors of
+the market close:
 
 > *Must somebody elsewhere use more?*
 
 At 06:52: no. At 16:00: yes. When the room is divided the second time, let people convince each
 other. **This is the most important minute of the game.** Do not explain it before they have voted again.
 
+**Redispatch.** Read the example aloud: the bakery uses less, the greenhouse uses more, and the grid
+operator pays the difference. Then everybody offers one of their two customers. Point at the two tanks:
+both must reach the line. If one side is short, ask people to choose their other customer.
+
 **Delivering.** Partners look for each other before the button. Give them ten seconds and enjoy the noise.
 
 **Winter, day 2.** The pace goes up. TenneT calls as well, and the best price comes from an area that is
 also full. Ask who would have accepted it.
 
-**Summer.** Everything turns around: now *more* helps. Many people press the winter button first. The
+**Summer.** Everything turns around: now *more* helps. Many people press LESS first, as in winter. The
 screen shows how many. Nobody needs to feel bad about it.
 
-**The end.** People explain GOPACS to their neighbour with their phones face down. Then the room sees
-which part was said least often. Start the conversation there.
+**The end.** First let people make pairs, with the same language if possible, and one group of three if
+somebody is left over. Press *Next* when everybody has a partner: they explain GOPACS to each other, with
+their phones face down. Then the room sees which part was said least often. Start the conversation there.
 
 The last cards are for talking. Ask the question, wait, and press **A** only after a few people have
-spoken. *Contract or redispatch: what suits your own organisation?* has no answer from us.
+spoken. *Contract or redispatch: what suits your own organisation?* has no answer from us. Little time?
+Talk about the first card and this one, and press *Next* at the others.
 
 ## Questions people ask
 
 **Is GOPACS a market?** No. It is a platform of the Dutch grid operators. Contracts come from its
-auctions. Redispatch orders come in through a trading platform (ETPA or EPEX SPOT) or through TenneT.
+auctions, or straight from your grid operator. Redispatch orders come in through a trading platform (ETPA
+or EPEX SPOT) or through TenneT.
 
 **Is this the day-ahead auction?** No, although the words look alike. The day-ahead auction at 12:00
 sells electricity for tomorrow, in all of Europe. GOPACS Auctions awards contracts for flexibility,
-usually for years. Those contracts are *called* day-ahead, before 07:00, so before the electricity
-market closes. That is why the difference between the two matters so much in the game.
+usually for years. Those contracts are *called* (GOPACS says: activated) day-ahead, before 07:00, so before
+the electricity market closes. That is why the difference between the two matters so much in the game.
 
-**Why does nobody have to do the opposite after a call?** Because the market is still open. Who is
-called buys less before 12:00, and the market finds the balance.
+**Why does nobody have to do the opposite after a call?** Because the market is still open. A company
+that is called buys less before 12:00, and the market finds the balance.
 
 **Who pays?** The grid operator, and in the end everybody who pays for the grid.
 
 **What if there are not enough bids?** Then the operator can force companies to switch off. In the
 game the line does not hold.
 
-**Are these prices realistic?** The order of size is, for redispatch. Fees in contracts are secret, so
-those are invented. The [design notes](DESIGN.md) list every simplification.
+**Why not turn down the solar panels?** That is possible too: generating less counts as a buy order. This
+game only shows users.
+
+**Are these prices realistic?** Real redispatch was about twice as expensive in 2025. Contract fees are
+confidential, so ours are invented. The [design notes](DESIGN.md) list every simplification.
 
 **Can my organisation do this?** From about 100 kW. Redispatch always goes through a certified
 *congestion service provider* (CSP). See [gopacs.eu](https://www.gopacs.eu/en/).
@@ -112,6 +133,6 @@ those are invented. The [design notes](DESIGN.md) list every simplification.
 | Somebody leaves | Nothing. The computer takes over their customers |
 | Somebody comes in late | Press J. They take over two customers from the computer |
 | The big screen lost its connection | It reconnects by itself. Do not close the tab: only this browser can lead this game |
-| You closed the tab anyway | Open the same address again in the same browser, `/host/` with the code |
+| You closed the tab, or the page was reloaded | Open the same address again in the same browser: `/host/` with the code. Then press S and F: sound and full screen are off |
 | Very few bids or orders | Wait, press +, or say aloud what the big screen shouts: “We need buyers!” |
-| An unsuitable name | N, then the cross behind the name |
+| An unsuitable name | N, the cross behind the name, then “Remove …”. That phone cannot come back into this game |

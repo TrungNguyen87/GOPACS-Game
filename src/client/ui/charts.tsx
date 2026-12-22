@@ -126,7 +126,7 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
       <g key={b.id}>
         <rect x={x + 1.5} y={from} width={w - 3} height={tall} rx="4" class={refused ? 'bid refused' : 'bid'} />
         {taken && <rect x={x + 1.5} y={from} width={Math.max(1, part - 3)} height={tall} rx="4" class={`bid taken ${tone}`} />}
-        {icon >= 26 && kind && <Glyph kind={kind} x={x + (part - icon) / 2} y={from + tall - icon - 6} size={icon} color={taken ? '#fff' : '#4a525d'} tile={taken ? `var(--${tone})` : refused ? '#fff' : '#dfe4e8'} />}
+        {icon >= 26 && kind && <Glyph kind={kind} x={x + (part - icon) / 2} y={from + tall - icon - 6} size={icon} color={taken ? '#fff' : '#15181d'} tile={taken ? `var(--${tone})` : refused ? '#fff' : '#8794a0'} />}
       </g>
     );
   };
@@ -149,6 +149,7 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
     return x;
   });
   const blocks = inside.map((b, i) => block(b, xs[i]!));
+  const leftOf = (b: BoardBid) => xs[inside.indexOf(b)]!;
 
   // ---- prices
   const label = (b: BoardBid, x: number, anchor: Label['anchor'], size: number): Label => ({ text: t.f.eur(b.price), x, anchor, size, y: (b.price < 0 ? zero : y(b.price)) - 12 });
@@ -156,26 +157,26 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
   // In a full room the blocks are thinner than their price: then the last one in and the first one out each look away from the edge.
   const beside = (b: BoardBid | undefined, side: 'end' | 'start') => {
     if (!b) return [];
-    const x = xs[inside.indexOf(b)]!;
-    const w = b.mw * unit;
+    const x = leftOf(b);
+    // The price of the last one in belongs to the part that is used.
+    const w = (b.taken || b.mw) * unit;
     return [roomy(b, w, 26) ? label(b, x + w / 2, 'middle', roomy(b, w, 30) ? 30 : 26) : label(b, side === 'end' ? x + w - 8 : x + 8, side, 26)];
   };
   const refusedLabels = out.map((b, i) => label(b, (sumMw(out.slice(0, i)) + b.mw / 2) * unit, 'middle', 30));
   // A price above every block if they are wide enough, otherwise one for all neighbours with the same price.
-  const each = inside.every((b) => roomy(b, b.mw * unit, 22));
+  const each = inside.every((b) => roomy(b, b.mw * unit, 24));
   const steps: Label[] = [];
   for (let i = 0; i < inside.length; ) {
     const b = inside[i]!;
     let end = i + 1;
     while (!each && end < inside.length && inside[end]!.price === b.price && inside[end]!.taken > 0 === b.taken > 0) end++;
     const w = sumMw(inside.slice(i, end)) * unit;
-    const size = [30, 26, 22].find((s) => roomy(b, w, s));
+    const size = [30, 26, 24].find((s) => roomy(b, w, s));
     const named = [lastIn, firstOut].some((n) => n && inside.indexOf(n) >= i && inside.indexOf(n) < end);
     if (size && !named) steps.push(label(b, xs[i]! + w / 2, 'middle', size));
     i = end;
   }
   const labels = withoutClashes([...refusedLabels, ...beside(lastIn, 'end'), ...beside(firstOut, 'start'), ...steps]);
-  const edge = lastIn ? start + sumMw(inside.slice(0, inside.indexOf(lastIn) + 1)) * unit : 0;
   const needX = start + need * unit;
   const flag = needX > width * 0.7;
   return (
@@ -187,8 +188,8 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
       <text x={needX + (flag ? -12 : 12)} y="28" font-size="30" class="strong" text-anchor={flag ? 'end' : 'start'}>{needText}</text>
       {/* On top of the dashed line. */}
       {labels.map((l) => <text key={`${l.text} ${l.x}`} x={l.x} y={l.y} font-size={l.size} text-anchor={l.anchor} class="strong halo">{l.text}</text>)}
-      {lastIn && <text x={edge - 6} y={height - 10} font-size="26" class="strong" text-anchor="end">{t.host.board.lastIn}</text>}
-      {firstOut && <text x={edge + 10} y={height - 10} font-size="26" text-anchor="start">{firstOut.price === lastIn!.price ? t.host.board.sameLater : t.host.board.firstOut}</text>}
+      {lastIn && <text x={Math.max(leftOf(lastIn) + lastIn.taken * unit - 6, widthOf(t.host.board.lastIn, 26))} y={height - 10} font-size="26" class="strong" text-anchor="end">{t.host.board.lastIn}</text>}
+      {firstOut && <text x={leftOf(firstOut) + 10} y={height - 10} font-size="26" text-anchor="start">{firstOut.price === lastIn!.price ? t.host.board.sameLater : t.host.board.firstOut}</text>}
     </svg>
   );
 }

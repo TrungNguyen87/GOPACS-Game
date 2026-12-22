@@ -12,7 +12,8 @@
 .chart .removed { fill-opacity: 0.2; stroke-width: 3; }
 .chart .removed.by-contract { fill: var(--contract); stroke: var(--contract); }
 .chart .removed.by-redispatch { fill: var(--redispatch); stroke: var(--redispatch); }
-.chart .bid { fill: #dfe4e8; }
+/* Dark enough for a weak projector in a bright hall. */
+.chart .bid { fill: #8794a0; }
 .chart .bid.taken.redispatch { fill: var(--redispatch); }
 .chart .bid.taken.contract { fill: var(--contract); }
 .chart .bid.refused { fill: none; stroke: #6b7580; stroke-width: 3; stroke-dasharray: 9 7; }

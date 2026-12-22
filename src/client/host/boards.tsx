@@ -602,9 +602,20 @@ export function Debrief({ view, serverNow, answer, onAnswer }: SceneProps & { an
     body = <div class="two">{vote(M.vote.early, t.q.early.options(NO_FACTS)[1]!, r.early)}{vote(M.vote.late, t.q.late.options(NO_FACTS)[0]!, r.late)}</div>;
   } else if (card === 'money') {
     const last = r.days.findLast((d) => d.outcome.redispatchBill !== 0);
-    body = <div class="money-both"><Contracts sum={t.f.eur(r.contractBill)} /><div class="money three">
-      <Party name={t.host.money.buyers} /><Flow tone="redispatch" /><Party name={t.host.money.operator} class="operator" sum={last ? t.f.eur(r.redispatchBill) : undefined} /><Flow tone="redispatch" /><Party name={t.host.money.sellers} />
-    </div></div>;
+    body = (
+      <div class="money-both">
+        <b>{M.early}</b>
+        <Contracts sum={t.f.eur(r.contractBill)} />
+        <b class="redispatch">{M.lateBill}</b>
+        <div class="money three">
+          <Party name={t.host.money.buyers} />
+          <Flow tone="redispatch" />
+          <Party name={t.host.money.operator} class="operator" sum={last ? t.f.eur(r.redispatchBill) : undefined} note={t.host.money.difference} />
+          <Flow tone="redispatch" />
+          <Party name={t.host.money.sellers} />
+        </div>
+      </div>
+    );
   } else if (card === 'auction') {
     body = <div class="colleague"><svg viewBox="-170 90 340 470" aria-hidden="true"><Figure body="#20304a" skin="#c98d63" hair="#5b5f66" talks={!answer} /></svg><p>{M.quote}</p></div>;
   } else if (card === 'choice') {

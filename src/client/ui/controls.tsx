@@ -10,18 +10,28 @@ export function Choice<T extends string | number>({ name, legend, options, value
   legend: string;
   options: readonly { value: T; label: ComponentChildren; class?: string }[];
   value: T | null;
-  onPick: (value: T) => void;
+  /** `passing`: an arrow key walked onto it, maybe on the way to another one. */
+  onPick: (value: T, passing: boolean) => void;
   tone?: Tone;
   list?: boolean;
   disabled?: boolean;
 }) {
+  const arrow = useRef(false);
   return (
-    <fieldset class={`choice ${list ? 'list' : 'row'} ${tone}`} disabled={disabled}>
+    <fieldset class={`choice ${list ? 'list' : 'row'} ${tone}`} disabled={disabled} onKeyUp={() => (arrow.current = false)}>
       <legend class="hide">{legend}</legend>
       {options.map((o) => (
         <label key={o.value} class={o.class}>
           {/* Tapping what is already chosen is an answer too, but gives no change event. */}
-          <input type="radio" name={name} checked={o.value === value} onChange={() => onPick(o.value)} onClick={() => o.value === value && onPick(o.value)} />
+          <input
+            type="radio" name={name} checked={o.value === value}
+            onKeyDown={(e) => {
+              arrow.current = e.key.startsWith('Arrow');
+              if (e.key === 'Enter') onPick(o.value, false);
+            }}
+            onChange={() => onPick(o.value, arrow.current)}
+            onClick={() => o.value === value && onPick(o.value, arrow.current)}
+          />
           <span class="box">{o.label}</span>
         </label>
       ))}
@@ -130,9 +140,10 @@ export function Hold({ onHold, done, tone, lock = false, disabled = false, child
       change(false);
     };
   }, []);
+  // From tapping back to holding: there is no finger on the button now.
   useEffect(() => {
-    if (disabled) change(false);
-  }, [disabled]);
+    if (disabled || !lock) change(false);
+  }, [disabled, lock]);
   const press = () => change(lock ? !isDown.current : true);
   const release = () => lock || change(false);
   const isKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';

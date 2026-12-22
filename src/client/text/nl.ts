@@ -113,7 +113,7 @@ export const nl: Texts = {
   landing: {
     lead: 'Op het stroomnet staan files. In dit spel lost een hele zaal ze op, zoals dat met GOPACS gaat.',
     start: 'Start een spel op dit scherm',
-    startHint: 'Voor de centrale computer. De anderen spelen op hun telefoon. 3 tot 100 spelers, 25 tot 45 minuten.',
+    startHint: 'Voor de centrale computer. De anderen spelen op hun telefoon. 3 tot 100 spelers, 35 tot 50 minuten.',
     key: 'Sleutel van de organisator',
     wrongKey: 'Die sleutel klopt niet.',
     failed: 'De server antwoordt niet. Controleer de internetverbinding en probeer het opnieuw.',
@@ -296,7 +296,7 @@ export const nl: Texts = {
       forTennet: (hour) => `${hour} voor TenneT`,
     },
     beam: { less: 'minder', more: 'meer', country: 'het land in balans', off: 'het land uit balans', rule: 'In het hele land moeten verbruik en opwek elk moment gelijk zijn.' },
-    money: { operator: 'Netbeheerder', sellers: 'Verkopers', buyers: 'Kopers', companies: 'Bedrijven met een contract', nobody: 'Verder is niemand nodig' },
+    money: { operator: 'Netbeheerder', sellers: 'Verkopers', buyers: 'Kopers', companies: 'Bedrijven met een contract', nobody: 'Verder is niemand nodig', difference: 'legt het verschil bij' },
     messages: { replaced: 'vervangen', complete: 'Dit bericht is volledig.' },
     hold: {
       partners: 'Zoek je partner. Jullie leveren samen.',
@@ -395,6 +395,7 @@ export const nl: Texts = {
   // ------------------------------------------------------------ phone
   phone: {
     look: 'Kijk naar het grote scherm',
+    hurry: 'Nog 10 seconden',
     lang: 'English',
     turn: 'Houd je telefoon rechtop',
     join: {

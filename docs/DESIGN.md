@@ -7,7 +7,7 @@ in December 2026.
 ## What players should know afterwards
 
 1. **Place.** The cable is full in one place. The country has enough electricity.
-2. **Contract.** In the auction you sell a promise, not power. You are called before 07:00, the day before.
+2. **Contract.** In the auction you sell a promise, not electricity. The call comes before 07:00, the day before.
 3. **Redispatch.** On the day itself every MW here needs its opposite elsewhere. The grid operator pays the difference.
 4. **Meter.** The meter has the last word, every quarter-hour.
 
@@ -43,8 +43,8 @@ less. Must somebody elsewhere use 5 MW more?”* At 06:52 the day before the ans
 | Summer | 7 | Same cable, too much solar power, new auction | The mirror image: now MORE helps |
 | End | 7 and the debrief | Same three questions, explain it to your neighbour, results, talk | Saying it aloud makes it stick |
 
-Winter day 2, summer and the questions can be switched off in the lobby. The shortest version
-takes about 20 minutes.
+Winter day 2, summer and the questions can be switched off in the lobby. The shortest version is
+about 19 minutes of playing, the longest 29.
 
 Every player looks after **two customers**: one in Kadijk, where the cable is full, and one in
 Hemweg, across town. Both can use less or more. That gives four buttons, and they stay in the
@@ -61,7 +61,7 @@ same place on the phone all game long. Which of them helps depends on the situat
 | TenneT can call the same contract, two days before. A later message of the own operator already contains everything: accept both, follow the latest | [GOPACS: cross-operator activations from 1 November 2026](https://www.gopacs.eu/en/news/cross-operator-activations-possible-from-1-november/) |
 | Redispatch runs from 15:00 on the day before until 45 minutes before delivery, always as two orders: one inside the area and an equal opposite outside it. The operator pays the difference, the spread | [GOPACS: from bid to settlement](https://www.gopacs.eu/en/news/from-redispatch-bid-to-settlement-what-happens-behind-the-scenes/), [GOPACS: redispatch](https://www.gopacs.eu/en/products/redispatch/) |
 | Buy prices can be below zero. Then the buyer gets money too and the operator pays both. On average that has been so since 2024 | [Public GOPACS figures](https://api.gopacs-services.eu/public-reporting/performance-metrics/csv) |
-| The opposite order may not come from an area that is full itself | [GOPACS: redispatch](https://www.gopacs.eu/en/products/redispatch/) |
+| The opposite order must not come from an area that is itself full | [GOPACS: redispatch](https://www.gopacs.eu/en/products/redispatch/) |
 | Delivery is measured per quarter-hour and it is all or nothing | [CSC product conditions](https://edsn-cms.files.svdcdn.com/production/Congestiemanagement/CSC-Productvoorwaarden-Netbeheer-Nederland.pdf?dm=1788178557), [verification of delivery](https://docs.gopacs.eu/docs/post-trading/verification-of-delivery/retrieving-verification-result) |
 | The legal basis of all of this | [Systeemcode elektriciteit 2026](https://wetten.overheid.nl/BWBR0052336) |
 | The setting: four substations in Amsterdam, a limit of 40 MW in Kadijk, the evening peak, and the sea eagles that stop the wind turbines | The FLEXCON 2024 workshop on which this game is based |
@@ -70,7 +70,7 @@ same place on the phone all game long. Which of them helps depends on the situat
 
 | Workshop slides (2024) | Now | Why it matters in the game |
 |---|---|---|
-| Two products: redispatch and the capacity limitation contract (CLC) | The CSC replaces most of this: it can ask for less **and** for more | A customer has both buttons |
+| Two products: redispatch and the capacity limitation contract (CLC) | Redispatch is still there. Over time the CSC replaces the CLC: it can ask for less **and** for more | A customer has both buttons |
 | Contracts exist; how you get one is not shown | Public auction since 13 October 2026 | First half of the game |
 | Contract called at 08:00 | 07:00 at the latest | The clock says 06:52 |
 | One grid operator | TenneT may call contracts of the regional operators since 1 November 2026 | Winter, day 2 |
@@ -84,9 +84,13 @@ operator pays the difference.
 
 ## Rules we made up
 
-Reality is not public here, or too slow for a workshop. The debrief says so aloud on its last card.
+Here the real rules are not public, or too slow for a workshop. The debrief says so aloud on its last card.
 
-- **All prices, costs and companies.** Fees in real contracts are confidential.
+- **All prices, costs and companies.** Fees in real contracts are confidential. Redispatch is cheaper here than
+  in reality: about €200 for every MWh that is solved, against €392 in 2025 and about €900 in 2026.
+- **A call asks for so many MW less or more.** A real CSC sets a limit on the connection: at most, or at
+  least, so many MW. Only redispatch asks for a change compared with the plan.
+- **Only users take part.** In reality generators can too: a wind farm that makes less counts as a buy order.
 - **How a bid wins.** Real operators look for the best fit and do not publish how they weigh. In the
   game a bid must fit and then the lowest price wins.
 - **One price per MWh for a contract.** Real contracts mix a fixed fee per MW per month, a fee per call and a
@@ -108,7 +112,7 @@ Reality is not public here, or too slow for a workshop. The debrief says so alou
 ## Choices
 
 **Scores.** A price earns up to 100 points: the closer to the best price that would still have
-won, the more. Asking your costs is safe but earns little; asking too much earns nothing. Whoever
+won, if everybody else had done the same, the more. Asking your costs is safe but earns little; asking too much earns nothing. Whoever
 could not have won anything gets no points and loses none. Insight and reliability together count
 about as much as prices. There are no points for speed, there is no ranking during the game, and the room's
 result comes before the three names at the end.
@@ -119,8 +123,9 @@ every ten more. Below ten players the computer adds companies, clearly labelled.
 **Nobody has to bid.** An untouched phone does nothing. A price somebody has set counts when the
 clock stops, even without the last tap. The computer plays only for a phone that has lost its connection.
 
-**The facilitator decides the pace.** Only answering, bidding, ringing and delivering have a clock,
-and that clock can be paused or made longer. Everything else waits for *Next*.
+**The facilitator decides the pace.** Answering, bidding, ringing, delivering, the warm-up and the talks
+in pairs have a clock, and that clock can be paused or made longer. Everything else waits for *Next*. A
+step does not listen to *Next* in its first 0.8 seconds, because there is no way back after a double press.
 
 **First answers are kept.** A wrong tap immediately shows what it would do, privately, and may be
 corrected. Only the first tap counts for the room's figures, so a discussion starts from what
@@ -128,7 +133,8 @@ people really thought.
 
 **Dutch and English, side by side.** Every sentence exists in both languages. The automatic checks
 (`npm run typecheck` and `tests/core/texts.test.ts`) fail when a sentence, a number or a list item is
-missing in one of them. The big screen can switch at any moment, and every phone has its own language. So people can compare notes, the terms are these pairs everywhere:
+missing in one of them. The big screen can switch at any moment, and every phone has its own language.
+To let people compare notes, the terms are these pairs everywhere:
 
 | English | Nederlands |
 |---|---|
@@ -136,7 +142,7 @@ missing in one of them. The big screen can switch at any moment, and every phone
 | flex request | flexvraag |
 | auction, bid | veiling, bod |
 | capacity steering contract (CSC) | capaciteitssturingscontract (CSC) |
-| call | afroep |
+| call (GOPACS: activation) | afroep |
 | redispatch, sell order, buy order | redispatch, verkooporder, kooporder |
 | the difference (spread) | het verschil (spread) |
 | quarter-hour | kwartier |

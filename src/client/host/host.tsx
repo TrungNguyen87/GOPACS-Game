@@ -29,8 +29,9 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
   const t = TEXTS[isLang(view.lang) ? view.lang : 'en'];
   const [open, setOpen] = useState<Window>(null);
   const [answer, setAnswer] = useState('');
-  // Null until somebody has decided about the sound.
-  const [sound, setSound] = useState<boolean | null>(null);
+  // Null until somebody has decided about the sound: Start then switches it on, and the button already says so.
+  const [decided, setSound] = useState<boolean | null>(null);
+  const sound = decided ?? (online && view.kind === 'lobby');
   const player = useRef<Sound | null>(null);
   player.current ??= new Sound();
   useAwake();
@@ -38,14 +39,13 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
 
   const joinUrl = `${joinOrigin}/${view.code}`;
   const joinAt = joinOrigin.replace(/^https?:\/\//, '');
-  const toggleSound = () => {
-    if (sound) player.current!.switchOff();
-    else {
+  const switchSound = (on: boolean) => {
+    if (on) {
       player.current!.switchOn();
       // So that it can be tried out before anybody is there.
       player.current!.chime();
-    }
-    setSound(!sound);
+    } else player.current!.switchOff();
+    setSound(on);
   };
   const fullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -58,7 +58,7 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
     // is no way back, so a press right after a change is taken as meant for the step before.
     if (Date.now() - began.current.time < SETTLE_MS) return;
     // Browsers allow sound from the first click, and a game with ringing phones needs it.
-    if (online && view.kind === 'lobby' && sound === null) toggleSound();
+    if (online && view.kind === 'lobby' && decided === null) switchSound(true);
     send({ t: 'next', at: view.at });
   };
   /** After a click the space bar belongs to "Next" again, and not to the button that was clicked. */
@@ -81,7 +81,7 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
       if (!open && !e.repeat && !(view.kind === 'lobby' && view.people.length === 0)) next();
     } else if (key === 'p') send({ t: view.pausedLeft !== null ? 'resume' : 'pause' });
     else if (key === '+' || key === '=') send({ t: 'longer' });
-    else if (key === 's') toggleSound();
+    else if (key === 's') switchSound(!sound);
     else if (key === 'f') fullscreen();
     else if (key === 'l') send({ t: 'setup', lang: otherLang(view.lang) });
     else if (key === 'n') setOpen(open === 'people' ? null : 'people');
@@ -109,7 +109,7 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
           <main key={`${view.beat}`}>{sceneFor(view, scene, { send, joinAt, joinUrl, online, answer: answer === view.at, onAnswer: showAnswer })}</main>
           <ControlBar
             view={view} joinAt={joinAt} onNext={next} send={send} serverNow={serverNow}
-            sound={sound === true} onSound={toggleSound}
+            sound={sound} onSound={() => switchSound(!sound)}
             onPeople={() => setOpen('people')} onJoin={() => setOpen('join')} onSkip={() => setOpen('skip')} onFull={fullscreen}
           />
           {open === 'people' && <PeopleWindow view={view} send={send} onClose={() => setOpen(null)} />}

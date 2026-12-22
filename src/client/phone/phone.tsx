@@ -18,13 +18,62 @@ const NO_FOOTER: readonly PlayerView['kind'][] = ['lobby', 'warmup', 'meet', 'wh
 const BEFORE_MEETING: readonly PlayerView['kind'][] = ['lobby', 'warmup', 'meet'];
 
 function TimeBar({ view, serverNow }: { view: PlayerView; serverNow: () => number }) {
+  const { hurry } = useT().phone;
   const left = useSecondsLeft(view.endsAt, serverNow);
   const most = useRef({ at: '', seconds: 1 });
   // The delivery has its own clock, and a ringing phone must not look like a quiz.
   if (left === null || view.kind === 'hold' || view.kind === 'call') return null;
   if (most.current.at !== view.at) most.current = { at: view.at, seconds: 1 };
   most.current.seconds = Math.max(most.current.seconds, left);
-  return <div class="time-bar" role="timer"><i style={{ width: `${(left / most.current.seconds) * 100}%` }} /><b class="num">{left}</b></div>;
+  return (
+    <div class="time-bar" role="timer">
+      <i style={{ width: `${(left / most.current.seconds) * 100}%` }} /><b class="num">{left}</b>
+      <span class="hide" aria-live="polite">{left <= 10 && most.current.seconds > 15 ? hurry : ''}</span>
+    </div>
+  );
+}
+
+/** Panels that are one message are read out completely; of the others only the first line. */
+const MESSAGES = '.incoming, .look-up, .verdict, .done-card, .talk-panel';
+
+/**
+ * Says every new screen aloud, for who cannot see that something changed. Whoever plays with
+ * a keyboard goes on from there, because the button that was pressed is gone.
+ */
+function Spoken() {
+  const box = useRef<HTMLParagraphElement>(null);
+  const [said, say] = useState('');
+  useEffect(() => {
+    const phone = box.current!.parentElement!;
+    let last = '';
+    let keyed = false;
+    const read = () => {
+      const first = phone.querySelector<HTMLElement>('main :is(h1, .question-text, .hold > span)');
+      if (!first) return;
+      const hold = first.closest<HTMLElement>('.hold');
+      const message = first.closest(MESSAGES);
+      const text = message ? [...message.querySelectorAll('h1, h2, p')].map((x) => x.textContent).join('. ') : (hold ? first.firstChild : first)?.textContent ?? '';
+      if (text === last) return;
+      last = text;
+      say(text);
+      if (!keyed || document.activeElement !== document.body) return;
+      if (!hold) first.tabIndex = -1;
+      (hold ?? first).focus({ preventScroll: true });
+    };
+    const key = (e: KeyboardEvent) => (keyed = e.target instanceof Node && phone.contains(e.target));
+    const pointer = () => (keyed = false);
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(phone, { childList: true, characterData: true, subtree: true });
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('pointerdown', pointer, true);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('pointerdown', pointer, true);
+    };
+  }, []);
+  return <p ref={box} class="hide" aria-live="assertive">{said}</p>;
 }
 
 /** One phone in the game, wherever its messages go. */
@@ -72,6 +121,7 @@ export function PhoneScreen({ session, lang, onLang }: { session: Session<Player
         <main ref={main} key={view.kind === 'warmup' || view.kind === 'lobby' ? view.kind : view.at}>
           {late ? <MeetPanel view={view} late onSeen={seen} /> : <Panel view={view} send={send} serverNow={serverNow} />}
         </main>
+        <Spoken />
         {!late && !NO_FOOTER.includes(view.kind) && !view.hold && <Customers view={view} />}
         {status === 'lost' && <p class="ph-lost" role="alert">{t.lost}</p>}
       </div>

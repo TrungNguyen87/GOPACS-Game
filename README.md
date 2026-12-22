@@ -9,10 +9,10 @@ the day before, and with redispatch on the day itself.
 
 ![The central screen while the players hold their buttons](docs/images/hold.jpg)
 
-- **3 to 100 players, 25 to 45 minutes**, depending on the parts you choose
+- **3 to 100 players, 35 to 50 minutes**, depending on the parts you choose
 - **English and Dutch.** The big screen can switch at any moment, and every phone chooses its own language
 - **No app, no accounts.** Players only type a first name, and everything is deleted after 24 hours
-- **Up to date until December 2026**, including GOPACS Auctions (October 2026) and calls by TenneT (November 2026)
+- **Up to date as of December 2026**, including GOPACS Auctions (October 2026) and calls by TenneT (November 2026)
 
 This is a learning game. It is not made or endorsed by GOPACS or a grid operator. Companies
 and prices are invented; [what is real and what is not](docs/DESIGN.md) is written down with sources.
@@ -132,7 +132,7 @@ op de eigen telefoon na het scannen van een QR-code. Samen houden de spelers een
 Amsterdam onder de limiet, zoals GOPACS dat in het echt doet: met contracten die de dag ervoor worden
 afgeroepen, en met redispatch op de dag zelf.
 
-- **3 tot 100 spelers, 25 tot 45 minuten**, afhankelijk van de delen die je kiest
+- **3 tot 100 spelers, 35 tot 50 minuten**, afhankelijk van de delen die je kiest
 - **Nederlands en Engels.** Het grote scherm kan op elk moment wisselen, en elke telefoon kiest zijn eigen taal
 - **Geen app, geen accounts.** Spelers typen alleen een voornaam, en alles is na 24 uur weg
 - **Bijgewerkt tot december 2026**, met GOPACS Auctions (oktober 2026) en afroepen door TenneT (november 2026)

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useRef } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Customer } from '../../core/customers';
 import type { Ticket } from '../../core/engine';
 import type { ClientMsg } from '../../core/protocol';
@@ -7,7 +7,9 @@ import { helpingMove, MOVES, placeFor, type Action, type Place } from '../../cor
 import type { PlayerView } from '../../core/view';
 import { LOOK, PLACES } from '../areas';
 import { CompanyTile, Sign } from '../art/icons';
+import { recall, remember } from '../storage';
 import { useT, type Texts } from '../text/lang';
+import { Hold } from '../ui/controls';
 
 export type Send = (msg: ClientMsg) => void;
 export interface PanelProps {
@@ -188,6 +190,17 @@ export function useDraft(send: Send): { draft: (msg: ClientMsg) => void; now: (m
       send(msg);
     },
   };
+}
+
+/** The button that delivers, and the way out for whoever cannot keep a finger on it. Chosen once, it lasts. */
+export function HoldButton(props: Omit<Parameters<typeof Hold>[0], 'lock'>) {
+  const { tap, tapOn } = useT().phone.hold;
+  const [tapping, setTapping] = useState(() => recall('tap') === '1');
+  const swap = () => {
+    remember('tap', tapping ? '0' : '1');
+    setTapping(!tapping);
+  };
+  return <><Hold {...props} lock={tapping} /><button type="button" class="link" onClick={swap}>{tapping ? tapOn : tap}</button></>;
 }
 
 export function useHolding(send: Send): (down: boolean) => void {

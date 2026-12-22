@@ -8,9 +8,9 @@ import { City } from '../art/city';
 import { CompanyTile, Sign } from '../art/icons';
 import { recall, remember } from '../storage';
 import { useT } from '../text/lang';
-import { Choice, Hold } from '../ui/controls';
+import { Choice } from '../ui/controls';
 import { AuctionPanel, OrderPanel } from './bid';
-import { Effect, LookUp, MoveGrid, Points, TicketCard, Title, useHolding, type PanelProps, type Send } from './parts';
+import { Effect, HoldButton, LookUp, MoveGrid, Points, TicketCard, Title, useHolding, type PanelProps, type Send } from './parts';
 
 // ---------------------------------------------------------------- a phone that rings
 
@@ -91,8 +91,11 @@ function LobbyPanel({ view, send }: PanelProps) {
         <Title sub={L.checkHint}>{L.check(i + 1, checks.length)}</Title>
         <Answers
           key={check.q} view={view} ask={check}
-          // Long enough to see what you chose.
-          onPick={(pick) => { send({ t: 'answer', at: view.at, q: check.q, pick }); setTimeout(() => setI(i + 1), 500); }}
+          onPick={(pick, passing) => {
+            send({ t: 'answer', at: view.at, q: check.q, pick });
+            // Long enough to see what you chose.
+            if (!passing) setTimeout(() => setI(i + 1), 500);
+          }}
         />
       </>
     );
@@ -100,7 +103,7 @@ function LobbyPanel({ view, send }: PanelProps) {
   return (
     <>
       <Title sub={L.practise}>{L.in}</Title>
-      <div class="practise"><Hold onHold={holding} done={[]} tone="">{(down) => (down ? L.down : L.hold)}</Hold></div>
+      <div class="practise"><HoldButton onHold={holding} done={[]} tone="">{(down) => (down ? L.down : L.hold)}</HoldButton></div>
     </>
   );
 }
@@ -113,7 +116,7 @@ function WarmupPanel({ view, send }: PanelProps) {
   const text = view.stage === 'story' ? W.story : view.stage === 'letgo' ? W.letgo : null;
   return (
     <div class={`warmup ${view.stage}`}>
-      <Hold onHold={holding} done={[]} tone="" disabled={view.stage === 'story'}>{(down) => text ?? (down ? W.down : W.hold)}</Hold>
+      <HoldButton onHold={holding} done={[]} tone="" disabled={view.stage === 'story'}>{(down) => text ?? (down ? W.down : W.hold)}</HoldButton>
     </div>
   );
 }
@@ -166,7 +169,7 @@ function WhoPanel({ view, send }: PanelProps) {
 
 const LETTERS = 'ABCD';
 
-function Answers({ view, ask, onPick }: { view: PlayerView; ask: PhoneAsk; onPick: (pick: number) => void }) {
+function Answers({ view, ask, onPick }: { view: PlayerView; ask: PhoneAsk; onPick: (pick: number, passing: boolean) => void }) {
   const t = useT();
   // The view follows a moment later; the finger should see its choice at once.
   const [mine, setMine] = useState<number | null>(null);
@@ -176,7 +179,7 @@ function Answers({ view, ask, onPick }: { view: PlayerView; ask: PhoneAsk; onPic
     <>
       <p class="question-text">{t.q[ask.q].ask(view.facts ?? NOTHING)}</p>
       <Choice
-        name={ask.q} legend={t.q[ask.q].ask(view.facts ?? NOTHING)} list value={chosen} onPick={(pick) => { setMine(pick); onPick(pick); }}
+        name={ask.q} legend={t.q[ask.q].ask(view.facts ?? NOTHING)} list value={chosen} onPick={(pick, passing) => { setMine(pick); onPick(pick, passing); }}
         options={ask.options.map((o, i) => ({ value: o, label: <><b>{LETTERS[i]}</b>{names[o]}</> }))}
       />
     </>
@@ -302,7 +305,6 @@ function HoldPanel({ view, send, serverNow }: PanelProps) {
   const holding = useHolding(send);
   const [now, setNow] = useState(serverNow);
   const [since, setSince] = useState<number | null>(null);
-  const [lock, setLock] = useState(false);
   const { hours } = view.hold!;
   const mine = hours.filter((h) => h.mine);
   // What the meter will see, estimated here; the server decides.
@@ -343,8 +345,7 @@ function HoldPanel({ view, send, serverNow }: PanelProps) {
       <ol class="hour-line">
         {hours.map((h) => <li key={h.hour} class={`${h.mine ? 'mine' : ''}${now >= h.startsAt && now < h.startsAt + HOUR_MS ? ' now' : ''}`}>{t.f.clock(h.hour)}{h.mine && <small>{H.you}</small>}</li>)}
       </ol>
-      <Hold tone={tone} done={done} lock={lock} onHold={(down) => { setSince(down ? serverNow() : null); holding(down); }}>{text}</Hold>
-      <button type="button" class="link" aria-pressed={lock} onClick={() => setLock(!lock)}>{lock ? H.tapOn : H.tap}</button>
+      <HoldButton tone={tone} done={done} onHold={(down) => { setSince(down ? serverNow() : null); holding(down); }}>{text}</HoldButton>
     </div>
   );
 }
@@ -460,11 +461,15 @@ function CardPanel({ view }: PanelProps) {
   return <LookUp><p>{t.host.debrief[view.stage as DebriefCard].h}</p></LookUp>;
 }
 
+/** The story, also in the language of this phone: the big screen speaks only one at a time. */
+function Told({ h, s }: { h: string; s: string }) {
+  return <LookUp><p><strong>{h}</strong></p><p>{s}</p></LookUp>;
+}
+
 function GatePanel({ view }: PanelProps) {
   const t = useT();
-  const G = t.host.gate[view.day!];
-  // The phone tells the story too: the big screen speaks only one language.
-  return <LookUp>{view.stage === 'gate' ? <p>{t.phone.gate}</p> : <p><strong>{G.h}</strong> {G.s(view.facts!.need)}</p>}</LookUp>;
+  const surprise = t.host.gate[view.day!];
+  return view.stage === 'gate' ? <LookUp><p>{t.phone.gate}</p></LookUp> : <Told h={surprise.h} s={surprise.s(view.facts!.need)} />;
 }
 
 function ExamplePanel() {
@@ -473,8 +478,7 @@ function ExamplePanel() {
 }
 
 function StoryPanel() {
-  const { h, s } = useT().host.story;
-  return <LookUp><p><strong>{h}.</strong> {s}</p></LookUp>;
+  return <Told {...useT().host.story} />;
 }
 
 export function Panel(props: PanelProps) {
