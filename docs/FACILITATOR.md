@@ -130,7 +130,7 @@ confidential, so ours are invented. The [design notes](DESIGN.md) list every sim
 | What you see | What to do |
 |---|---|
 | A phone finds nothing after scanning | It is on another network. Try mobile data if the game is online |
-| A phone says “No connection yet”, or keeps saying “Connection lost” | Load the page again. Name, customers and points are still there. If an iPhone still cannot get in, try another browser, such as Chrome, or let people share a phone |
+| A phone says “No connection yet”, or keeps saying “Connection lost” | Load the page again. Name, customers and points are still there. If an iPhone still cannot get in, try another browser, such as Firefox, or let people share a phone |
 | Somebody closed the page | Scan again with the same phone. Name, customers and points are still there |
 | Somebody leaves | Nothing. The computer takes over their customers |
 | Somebody comes in late | Press J. They take over two customers from the computer |

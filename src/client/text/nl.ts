@@ -198,7 +198,7 @@ export const nl: Texts = {
     meet: {
       h: 'Je werkt voor twee klanten, één aan elke kant van de stad',
       s: 'Zij kunnen schuiven met stroom: nu even minder, of juist meer. Jij verkoopt dat voor ze.',
-      job: 'Dit beroep bestaat echt: congestion service provider (CSP).',
+      job: 'Dit beroep bestaat echt: congestie service provider (CSP).',
       units: 'MW is hoeveel stroom je op één moment verbruikt. 1\u00a0MW een uur lang is 1\u00a0MWh.',
     },
     who: {

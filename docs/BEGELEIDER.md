@@ -125,7 +125,7 @@ laat alleen verbruikers zien.
 contracten zijn geheim, dus die zijn verzonnen. In de [ontwerpnotities](DESIGN.md) (Engels) staat elke
 vereenvoudiging.
 
-**Kan mijn organisatie dit ook?** Vanaf ongeveer 100 kW. Redispatch gaat altijd via een erkende *congestion
+**Kan mijn organisatie dit ook?** Vanaf ongeveer 100 kW. Redispatch gaat altijd via een erkende *congestie
 service provider* (CSP). Zie [gopacs.eu](https://www.gopacs.eu/).
 
 ## Als er iets misgaat
@@ -133,7 +133,7 @@ service provider* (CSP). Zie [gopacs.eu](https://www.gopacs.eu/).
 | Wat je ziet | Wat je doet |
 |---|---|
 | Een telefoon vindt niets na het scannen | Die zit op een ander netwerk. Staat het spel online, probeer dan mobiele data |
-| Een telefoon zegt ‘Nog geen verbinding’, of blijft ‘Verbinding kwijt’ zeggen | Laad de pagina opnieuw. Naam, klanten en punten zijn er nog. Lukt het op een iPhone dan nog niet, probeer een andere browser, zoals Chrome, of laat mensen samen spelen |
+| Een telefoon zegt ‘Nog geen verbinding’, of blijft ‘Verbinding kwijt’ zeggen | Laad de pagina opnieuw. Naam, klanten en punten zijn er nog. Lukt het op een iPhone dan nog niet, probeer een andere browser, zoals Firefox, of laat mensen samen spelen |
 | Iemand heeft de pagina gesloten | Opnieuw scannen met dezelfde telefoon. Naam, klanten en punten zijn er nog |
 | Iemand gaat weg | Niets. De computer neemt de klanten over |
 | Iemand komt later binnen | Druk op J. De nieuwe speler neemt twee klanten over van de computer |

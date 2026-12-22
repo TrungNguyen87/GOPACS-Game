@@ -24,7 +24,7 @@ const [bots, chance] = [await load('bots.ts'), await load('random.ts')];
 const url = `${address.replace(/^http/, 'ws').replace(/\/$/, '')}/ws/${code.toUpperCase()}`;
 const NAMES = ['Aisha', 'Bram', 'Chloe', 'Daan', 'Emre', 'Fenna', 'Guus', 'Hanna', 'Ilias', 'Jet', 'Koen', 'Lotte', 'Mees', 'Noor', 'Omar', 'Puck', 'Quinn', 'Roos', 'Sem', 'Tess', 'Umut', 'Vera', 'Wout', 'Xena', 'Yara', 'Zoë'];
 const run = Math.floor(Math.random() * 1e6);
-const stats = { open: 0, closed: 0, messages: 0, bytes: 0, largest: 0, late: [] };
+const stats = { messages: 0, bytes: 0, largest: 0, late: [] };
 
 function player(i) {
   const random = new chance.Random(run + i);
@@ -34,10 +34,7 @@ function player(i) {
   let at = '';
   const say = (msg) => socket.readyState === WebSocket.OPEN && socket.send(JSON.stringify(msg));
   const heart = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), 15_000);
-  socket.on('open', () => {
-    stats.open++;
-    say({ t: 'join', token: `crowd-${run}-${i}`, name: NAMES[i % NAMES.length] });
-  });
+  socket.on('open', () => say({ t: 'join', token: `crowd-${run}-${i}`, name: NAMES[i % NAMES.length] }));
   socket.on('message', (data) => {
     const raw = data.toString();
     if (raw === 'pong') return;
@@ -60,7 +57,6 @@ function player(i) {
     }
   });
   socket.on('close', () => {
-    stats.closed++;
     clearInterval(heart);
     timers.forEach(clearTimeout);
   });
@@ -79,7 +75,8 @@ const report = setInterval(() => {
   const late = stats.late.sort((a, b) => a - b);
   const part = (p) => late[Math.floor((late.length - 1) * p)] ?? 0;
   const places = [...new Set(players.map((p) => p.at()))];
-  console.log(`${new Date().toISOString().slice(11, 19)}  connected ${stats.open - stats.closed}/${count}  at ${places.slice(0, 3).join(', ')}  messages ${stats.messages}  ${(stats.bytes / 1e6).toFixed(1)} MB  largest ${stats.largest} B  delay median ${part(0.5)} ms, 99% ${part(0.99)} ms`);
+  const connected = players.filter((p) => p.socket.readyState === WebSocket.OPEN).length;
+  console.log(`${new Date().toISOString().slice(11, 19)}  connected ${connected}/${count}  at ${places.slice(0, 3).join(', ')}  messages ${stats.messages}  ${(stats.bytes / 1e6).toFixed(1)} MB  largest ${stats.largest} B  delay median ${part(0.5)} ms, 99% ${part(0.99)} ms`);
   stats.late = [];
 }, 5000);
 process.on('SIGINT', () => {
