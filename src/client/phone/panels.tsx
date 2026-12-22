@@ -292,8 +292,8 @@ function PartnerPanel({ view }: PanelProps) {
           <span>{H.partner}</span>
           <h2>{partner.name ?? H.computer}</h2>
           <p>{H.does(partner.mw, partner.action)}</p>
-          {tickets.some((x) => x.why === 'redispatch' && x.mw > partner.mw) && <p>{H.rest}</p>}
-          {partner.name && <b>{H.wave}</b>}
+          {partner.also.length > 0 ? <p>{H.also(partner.also)}</p> : tickets.some((x) => x.why === 'redispatch' && x.mw > partner.mw) && <p>{H.rest}</p>}
+          {(partner.name ?? partner.also[0]) && <b>{H.wave}</b>}
         </div>
       )}
       {!partner && <p class="note">{H.alone}</p>}

@@ -147,10 +147,10 @@ function OtherLang({ lang, onLang }: { lang: Lang; onLang: (lang: Lang) => void 
   return <button type="button" class="link lang" lang={other} onClick={() => onLang(other)}>{TEXTS[lang].phone.lang}</button>;
 }
 
-function JoinForm({ lang, onLang, onJoin }: { lang: Lang; onLang: (lang: Lang) => void; onJoin: (name: string) => void }) {
+function JoinForm({ lang, onLang, onJoin, lost }: { lang: Lang; onLang: (lang: Lang) => void; onJoin: (name: string) => void; lost: boolean }) {
   const t = useT();
   const J = t.phone.join;
-  const [name, setName] = useState(() => recall('name') ?? '');
+  const [name, setName] = useState('');
   return (
     <form class="join-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onJoin(name.trim()); }}>
       <OtherLang lang={lang} onLang={onLang} />
@@ -158,6 +158,7 @@ function JoinForm({ lang, onLang, onJoin }: { lang: Lang; onLang: (lang: Lang) =
       <p>{t.subtitle}</p>
       <label>{J.name}<input value={name} maxLength={MAX_NAME_LENGTH} autocomplete="given-name" autocapitalize="words" enterkeyhint="go" required onInput={(e) => setName(e.currentTarget.value)} /></label>
       <button type="submit" class="btn" disabled={!name.trim()}>{J.go}</button>
+      {lost && <p role="alert">{t.lost}</p>}
       <small>{J.privacy}</small>
     </form>
   );
@@ -205,11 +206,10 @@ export function PhoneApp({ code }: { code: string }) {
   else if (view) screen = <PhoneScreen session={session} lang={lang} onLang={pickLang} />;
   else if (refused === 'name') {
     const join = (name: string) => {
-      remember('name', name);
       named.current = name;
       session.send({ t: 'join', token, name });
     };
-    screen = <JoinForm lang={lang} onLang={pickLang} onJoin={join} />;
+    screen = <JoinForm lang={lang} onLang={pickLang} onJoin={join} lost={status === 'lost'} />;
   } else screen = <Connecting lost={status === 'lost'} phone><OtherLang lang={lang} onLang={pickLang} /></Connecting>;
   return <TextContext.Provider value={t}><div class="full-page">{screen}</div></TextContext.Provider>;
 }

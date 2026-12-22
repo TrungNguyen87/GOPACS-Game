@@ -154,4 +154,5 @@ To let people compare notes, the terms are these pairs everywhere:
 
 **Privacy.** The game asks for a first name only. A room and everything in it is deleted 24
 hours after it was opened. There are no accounts, cookies or trackers. A phone remembers the
-name, the language, whether you tap or hold, and its place in the game, all in its own browser.
+language, whether you tap or hold, and its place in the game, all in its own browser. It does not
+remember the name.

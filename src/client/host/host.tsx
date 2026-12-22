@@ -70,8 +70,10 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
   keys.current = (e) => {
     const on = e.target instanceof Element ? e.target : null;
-    if (e.ctrlKey || e.metaKey || e.altKey || on?.closest('.phone')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const forward = e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown' || e.key === 'ArrowRight';
+    // In the trial for one the phone is on the same page. There these keys press its buttons and move its price.
+    if (forward && on?.closest('.phone')) return;
     // A focused button or switch already reacts to these two itself.
     if ((e.key === ' ' || e.key === 'Enter') && on?.closest('button, input')) return;
     const key = forward ? 'next' : e.key.toLowerCase();

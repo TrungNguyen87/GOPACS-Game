@@ -77,7 +77,8 @@
 .meet header p { padding: 0; font-size: 0.95rem; line-height: 1.25; color: var(--ink-2); }
 .meet section > p { padding: 0 0.8rem; font-size: 1rem; line-height: 1.25; }
 .meet section > p b { display: inline-block; min-width: 3.9rem; font: 800 1rem/1 var(--display); }
-.meet q { padding: 0.1rem 0.8rem 0; font-size: 0.95rem; color: var(--ink-2); }
+.meet q { quotes: '\201C' '\201D'; padding: 0.1rem 0.8rem 0; font-size: 0.95rem; color: var(--ink-2); }
+.meet q:lang(nl) { quotes: '\2018' '\2019'; }
 
 /* bidding */
 /* On a short screen the last step stays in reach of the thumb. It goes so far into the padding of main that its white edge ends with the screen. */
@@ -196,6 +197,15 @@
 .stuck { display: grid; gap: 0.75rem; }
 .join-form .stuck h1 { font-size: 2.2rem; }
 a.btn { text-decoration: none; }
+
+/* What Safari leaves of a small iPhone: the price must be in sight above the button, or nobody knows that it can be changed. */
+@container (height < 37rem) {
+  .phone main:has(> .move-grid) { gap: 0.55rem; padding-top: 0.6rem; }
+  .move-grid { gap: 0.4rem; }
+  .move-grid:not(.big) .customer-row { padding-block: 0.4rem; }
+  .move-grid:not(.big) .move-buttons button { height: 3rem; }
+  .effect { padding-block: 0.4rem; }
+}
 
 /* A phone on its side, or with large text: "Accept" must be in sight while it rings. */
 @container (height < 28rem) {

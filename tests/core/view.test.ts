@@ -127,3 +127,39 @@ describe('the playing time', () => {
     expect(minutes({ winter2: false, summer: false, check: false })).toBe(19);
   });
 });
+
+describe('the players who stood out', () => {
+  it('have earned it: nobody is praised for nothing', () => {
+    const world = new World();
+    const host = world.host();
+    for (const name of ['Anna', 'Bram']) world.join(name);
+    const { review } = playThrough(world, host).find((v) => v.at === 'final/names')!;
+    expect(review!.best).toEqual({ market: null, know: null, deliver: null });
+    for (const list of Object.values(shown['final/names']!.review!.best)) expect(list!.value).toBeGreaterThan(50);
+  });
+});
+
+describe('partners before delivering', () => {
+  it('know of each other: whoever is told to wave is on the phone of the other as well', () => {
+    let waves = 0;
+    for (const size of [3, 10, 32]) {
+      const world = new World();
+      const host = world.host();
+      const random = new Random(size);
+      const phones = Array.from({ length: size }, (_, i) => world.join(`P${i}`));
+      for (const phone of phones) autoplay(phone, random, CAREFUL);
+      playThrough(world, host, (view) => {
+        if (view.kind !== 'hold' || view.stage !== 'partners') return;
+        const names = new Map(phones.map((p) => [p.view!.name, p.view!.partner ? [p.view!.partner.name, ...p.view!.partner.also] : []]));
+        for (const [name, partners] of names) {
+          for (const partner of partners) {
+            if (partner === null) continue;
+            waves++;
+            expect(names.get(partner)).toContain(name);
+          }
+        }
+      });
+    }
+    expect(waves).toBeGreaterThan(50);
+  });
+});

@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { HOLD, HOUR_MS } from '../../core/engine';
-import { MOVES, placeFor, type Action, type Place } from '../../core/scenario';
+import { DAYS, MOVES, placeFor, type Action, type Place } from '../../core/scenario';
 import type { Facts, HoldHour, HostView } from '../../core/view';
 import { KADIJK, LOOK, PLACES } from '../areas';
 import { City } from '../art/city';
@@ -133,11 +133,11 @@ export function Award({ view, serverNow }: SceneProps) {
 export function Called({ view, serverNow }: SceneProps) {
   const t = useT();
   const { call } = view.facts!;
-  const { byContract, from } = view.chart!;
+  const { hour } = DAYS[view.day!].hours.find((x) => x.why === 'contract')!;
   const action: Action = view.season === 'winter' ? 'less' : 'more';
   return (
     <Work class="split">
-      <Head h={t.host.call.h} s={t.host.call.s(view.call!.companies, call, action, from + byContract.findIndex(Boolean))} view={view} serverNow={serverNow} />
+      <Head h={t.host.call.h} s={t.host.call.s(view.call!.companies, call, action, hour)} view={view} serverNow={serverNow} />
       <LoadChart chart={view.chart!} width={1040} height={600} />
       <div class="side">
         <Contracts />
@@ -444,7 +444,7 @@ export function Match({ view, serverNow }: SceneProps) {
       <div class="two">
         {side(inside)}
         {half
-          ? <div class="board outcome not"><Beam less={taken} more={0} width={860} /><p>{solved ? M.insideS : M.insideNot}</p></div>
+          ? <div class="board outcome not"><Beam less={taken} more={0} width={860} /><p>{solved ? M.insideS : taken > 0 ? M.insideNot : M.bothNot}</p></div>
           : side(inside === 'less' ? 'more' : 'less')}
       </div>
       {!half && (

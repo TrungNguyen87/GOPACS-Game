@@ -103,6 +103,12 @@ class Theatre {
   }
 }
 
+/** After a click on the phone the keys belong to the big screen again, except for sliding a price. */
+const release = (e: MouseEvent) => {
+  const at = document.activeElement;
+  if (e.detail > 0 && at instanceof HTMLElement && at.getAttribute('type') !== 'range') setTimeout(() => at.blur());
+};
+
 /** The big screen and one phone side by side, without a server. */
 export function Demo() {
   const theatre = useMemo(() => new Theatre(startLang()), []);
@@ -126,7 +132,7 @@ export function Demo() {
     <TextContext.Provider value={t}>
       <div class={`demo show-${tab}`}>
         <div class="demo-big">{host.view && <HostScreen session={host} joinOrigin={t.demo.address} online={false} />}</div>
-        <div class="demo-phone"><div>{phone.view && <PhoneScreen session={phone} lang={lang} onLang={pickLang} />}</div></div>
+        <div class="demo-phone" onClick={release}><div>{phone.view && <PhoneScreen session={phone} lang={lang} onLang={pickLang} />}</div></div>
         <nav class="demo-tabs">
           {(['big', 'phone'] as const).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => setTab(x)}>{x === 'big' ? t.demo.big : t.demo.phone}</button>)}
         </nav>

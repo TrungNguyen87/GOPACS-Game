@@ -1,5 +1,5 @@
 import type { ClientMsg, ServerMsg } from '../core/protocol';
-import { lasting } from './storage';
+import { forget, lasting, recall, remember } from './storage';
 
 /**
  * What a screen needs from its connection. Two implementations exist: a WebSocket to
@@ -33,6 +33,10 @@ const MAX_KEPT = 30;
 /** The server uses this close code when coming back is pointless (removed, room gone). */
 export const CLOSE_FOR_GOOD = 4000;
 const NUDGE_EVERY_MS = 1_500;
+/** The server answered so many times while the socket was still waiting: then it will wait for ever. */
+const NUDGES = 3;
+/** Longer than this, and the network was away for a moment. */
+const STALE_MS = 2_000;
 
 /** Safari, and every other browser on an iPhone or iPad. */
 export const isApple = (): boolean => navigator.vendor?.startsWith('Apple') ?? false;
@@ -45,7 +49,7 @@ export const isApple = (): boolean => navigator.vendor?.startsWith('Apple') ?? f
  *
  * Safari 26 needs more help (https://bugs.webkit.org/show_bug.cgi?id=308073). To an address
  * with numbers, so in a game on a laptop, it can keep a new socket waiting for ever: at the
- * first try, and above all after the phone was locked. See `nudge` and `startAfresh`.
+ * first try, and above all after the phone was locked. See `nudge`.
  */
 export function openSocket(url: string, handlers: LinkHandlers): Link {
   const server = new URL('/api/info', url.replace(/^ws/, 'http')).href;
@@ -55,20 +59,21 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
   let attempt = 0;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let opening: ReturnType<typeof setTimeout> | undefined;
-  let nudging: ReturnType<typeof setInterval> | undefined;
   let patience = OPEN_WITHIN_MS;
+  let began = 0;
   let wasOpen = false;
   let ping: ReturnType<typeof setInterval> | undefined;
   let pongDue: ReturnType<typeof setTimeout> | undefined;
-  /** Sent, but without any proof that it arrived. */
-  const unsure: string[] = [];
+  /** Sent, but without any proof that it arrived. Some may come from before this page was loaded again. */
+  const tapsKey = `taps:${url}`;
+  const unsure = JSON.parse(recall(tapsKey) ?? '[]') as string[];
+  forget(tapsKey);
   /** How many of those went before the ping that is under way: its answer is their proof. */
   let proving = 0;
 
   const stopTimers = () => {
     clearTimeout(retry);
     clearTimeout(opening);
-    clearInterval(nudging);
     clearInterval(ping);
     clearTimeout(pongDue);
     pongDue = undefined;
@@ -110,21 +115,30 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
    * have seen this work: a second socket that is closed at once
    * (https://github.com/MonkyOrg/Monky/pull/886), and a plain request
    * (https://github.com/Genymobile/genymotion-device-web-player/pull/188).
+   *
+   * If even that does not help while the network is fine, only a new page can open a socket.
+   * The player returns to the same seat, so this must not happen to a page that would forget
+   * who it is; and only to one that worked before, or it could go on for ever.
    */
-  const nudge = () => {
+  const nudge = async (ws: WebSocket) => {
     new WebSocket(url).close();
-    nudging = setInterval(() => void fetch(server, { cache: 'no-store' }).catch(() => undefined), NUDGE_EVERY_MS);
-  };
-
-  /**
-   * The last resort. When plain requests are answered and sockets still hang, only a new page
-   * can open one. The player returns to the same seat, so this must not happen to a page that
-   * would forget who it is; and only to one that worked before, or it could go on for ever.
-   */
-  const startAfresh = async () => {
-    if (!wasOpen || !isApple() || !lasting()) return;
-    const answers = await fetch(server, { cache: 'no-store', signal: AbortSignal.timeout(PONG_WITHIN_MS) }).then((r) => r.ok, () => false);
-    if (answers && !closed && socket?.readyState !== WebSocket.OPEN) location.reload();
+    const waits = () => !closed && socket === ws && ws.readyState === WebSocket.CONNECTING;
+    let answers = 0;
+    let away = false;
+    for (;;) {
+      await new Promise((done) => setTimeout(done, NUDGE_EVERY_MS));
+      if (!waits()) return;
+      const asked = Date.now();
+      const answered = await fetch(server, { cache: 'no-store', signal: AbortSignal.timeout(PONG_WITHIN_MS) }).then((r) => r.ok, () => false);
+      if (!waits()) return;
+      away ||= !answered || Date.now() - asked > STALE_MS;
+      if (!answered) continue;
+      // This socket has missed its chance; a new one opens at once.
+      if (away) return anew();
+      if (++answers < NUDGES || !wasOpen || !lasting() || document.visibilityState !== 'visible') continue;
+      remember(tapsKey, JSON.stringify(unsure));
+      return location.reload();
+    }
   };
 
   function connect(): void {
@@ -132,15 +146,14 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
     if (closed) return;
     const ws = new WebSocket(url);
     socket = ws;
-    if (stubborn) nudge();
+    began = Date.now();
+    if (stubborn) void nudge(ws);
     opening = setTimeout(() => {
       patience = Math.min(OPEN_AT_LAST_MS, patience + OPEN_WITHIN_MS);
       giveUp();
-      void startAfresh();
     }, patience);
     ws.onopen = () => {
       clearTimeout(opening);
-      clearInterval(nudging);
       patience = OPEN_WITHIN_MS;
       wasOpen = true;
       const hello = handlers.hello();
@@ -180,9 +193,19 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
       connect();
     }
   };
-  document.addEventListener('visibilitychange', wake);
-  window.addEventListener('online', wake);
-  window.addEventListener('pageshow', wake);
+  /** Not waiting any longer for an attempt from when the network was away. */
+  const anew = () => {
+    giveUp();
+    wake();
+  };
+  /** Somebody looks at the phone again, or the network is back. */
+  const back = () => {
+    if (document.visibilityState === 'visible' && socket?.readyState === WebSocket.CONNECTING && Date.now() - began > STALE_MS) anew();
+    else wake();
+  };
+  document.addEventListener('visibilitychange', back);
+  window.addEventListener('online', back);
+  window.addEventListener('pageshow', back);
 
   handlers.onStatus('connecting');
   connect();
@@ -205,9 +228,9 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
     close() {
       closed = true;
       stopTimers();
-      document.removeEventListener('visibilitychange', wake);
-      window.removeEventListener('online', wake);
-      window.removeEventListener('pageshow', wake);
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('online', back);
+      window.removeEventListener('pageshow', back);
       socket?.close();
     },
   };

@@ -195,7 +195,8 @@ export interface PlayerView extends Moment {
   ringing: 'tennet' | 'operator' | null;
   tickets: Ticket[];
   order: (OrderResult & { mw: number; filled: number }) | null;
-  partner: { name: string | null; action: Action; mw: number } | null;
+  /** The biggest partner, who may be a computer, and the other people. */
+  partner: { name: string | null; action: Action; mw: number; also: string[] } | null;
   hold: { startsAt: number; hours: { hour: number; mine: boolean; startsAt: number }[] } | null;
   earnings: Earning[] | null;
   tally: Tally | null;
@@ -429,6 +430,10 @@ function holdHours(s: State, live: Live, dayId: DayId): HoldHour[] {
   return hours;
 }
 
+/** Is there anything yet that the room can look back on? */
+export const hasReview = (s: State): boolean =>
+  (Object.keys(DAYS) as DayId[]).some((day) => outcomeOf(s, day)) || (s.parts.check && CHECKS.some((q) => checkShift(s, q).after !== null));
+
 function reviewOf(s: State, live: Live): Review {
   const days = (Object.keys(DAYS) as DayId[]).flatMap((day) => {
     const outcome = outcomeOf(s, day);
@@ -456,6 +461,8 @@ function bestOf(s: State, live: Live): Review['best'] {
     const rated = present.flatMap(({ name, t }) => (pick(t).of > 0 ? [{ name, value: Math.round((100 * pick(t).got) / pick(t).of) }] : []));
     if (rated.length === 0) return null;
     const value = Math.max(...rated.map((r) => r.value));
+    // In a small rehearsal it can be that nobody did it: nothing to be proud of.
+    if (value === 0) return null;
     return { value, names: rated.filter((r) => r.value === value).map((r) => r.name) };
   };
   return { market: best((t) => t.market), know: best((t) => t.know), deliver: best((t) => t.deliver) };
@@ -561,12 +568,13 @@ function bidFor(s: State, live: Live, beat: Beat, stage: string, player: Player)
   return null;
 }
 
-/** The biggest link of this seat: the person (or computer company) who does the opposite. */
+/** Who does the opposite of this seat. Everybody is named, so that nobody waves at a phone that does not know. */
 function partnerOf(s: State, dayId: DayId, seat: number): PlayerView['partner'] {
   const mine = s.days[dayId]!.links.filter((l) => seatOf(l.sellId) === seat || seatOf(l.buyId) === seat);
-  const biggest = mine.sort((a, b) => b.mw - a.mw)[0];
+  const [biggest, ...rest] = mine.sort((a, b) => b.mw - a.mw);
   if (!biggest) return null;
   const selling = seatOf(biggest.sellId) === seat;
-  return { name: nameAt(s, selling ? biggest.buyId : biggest.sellId), action: selling ? 'more' : 'less', mw: biggest.mw };
+  const other = (l: typeof biggest) => nameAt(s, selling ? l.buyId : l.sellId);
+  return { name: other(biggest), action: selling ? 'more' : 'less', mw: biggest.mw, also: rest.map(other).filter((x) => x !== null) };
 }
 

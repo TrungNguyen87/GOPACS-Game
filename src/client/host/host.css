@@ -65,7 +65,7 @@
 /* headline and clock */
 .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: start; }
 .timer { position: relative; display: grid; place-items: center; width: 132px; height: 132px; border-radius: 50%; background: #fff; color: var(--ink); }
-.timer svg { position: absolute; inset: 0; rotate: -90deg; }
+.timer > svg { position: absolute; inset: 0; rotate: -90deg; }
 .timer circle { fill: none; stroke-width: 11; stroke: var(--rule); }
 .timer .run { stroke: var(--ink); transition: stroke-dasharray 0.25s linear; }
 .timer b { font-size: 58px; line-height: 1; }
@@ -88,7 +88,8 @@
 .join-card h2 { font-size: 50px; }
 .join-card .qr { width: 540px; }
 .join-card p { justify-self: stretch; font-size: 32px; line-height: 1.5; }
-.type-code, .address span { white-space: nowrap; }
+.type-code { white-space: nowrap; }
+.address span { display: inline-block; max-width: 100%; }
 .join-card .code { font-size: 92px; line-height: 1; vertical-align: -0.14em; }
 .lobby-side { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); min-height: 0; color: #fff; }
 .lobby-side.compact { grid-template-rows: auto auto minmax(0, 1fr); }

@@ -272,6 +272,45 @@ describe('the facilitator', () => {
     expect(host.view!.review!.days.map((d) => d.day)).toEqual(['winter1']);
   });
 
+  it('does not look back when no day was finished', () => {
+    const world = new World();
+    const host = world.host();
+    world.join('Anna');
+    host.send({ t: 'setup', parts: { check: false, winter2: false, summer: false } });
+    goTo(world, host, 'call:winter1/shown');
+    host.send({ t: 'skip', at: 'call:winter1/shown' });
+    world.pass(300);
+    expect(host.view!.at).toBe('explain/ready');
+    goTo(world, host, 'explain/shown');
+    host.send({ t: 'next', at: 'explain/shown' });
+    world.pass(300);
+    expect(host.view!.at).toBe('final/names');
+  });
+
+  it.each([
+    ['nobody answers at the end', null, 'final/names'],
+    ['somebody answers for the first time', 'Bram', 'final/names'],
+    ['somebody answers again', 'Anna', 'final/room'],
+  ])('looks back after skipping all days only when there is something to see: %s', (_, who, at) => {
+    const world = new World();
+    const host = world.host();
+    const phones = { Anna: world.join('Anna'), Bram: world.join('Bram') };
+    phones.Anna.send({ t: 'answer', at: 'lobby/open', pick: 1, q: 'place' });
+    goTo(world, host, 'call:winter1/shown');
+    for (const chapter of ['winter2', 'summer', 'end']) {
+      host.send({ t: 'skip', at: host.view!.at });
+      world.pass(300);
+      expect(host.view!.chapter).toBe(chapter);
+    }
+    if (who) phones[who as 'Anna' | 'Bram'].send({ t: 'answer', at: 'again:place/open', pick: 1 });
+    goTo(world, host, 'again:place/shown');
+    for (let i = 0; i < 2; i++) {
+      host.send({ t: 'skip', at: host.view!.at });
+      world.pass(300);
+    }
+    expect(host.view!.at).toBe(at);
+  });
+
   it('can skip in the last part one kind of step at a time, when time runs out', () => {
     const world = new World();
     const host = world.host();

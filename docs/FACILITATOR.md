@@ -89,9 +89,12 @@ also full. Ask who would have accepted it.
 **Summer.** Everything turns around: now *more* helps. Many people press LESS first, as in winter. The
 screen shows how many. Nobody needs to feel bad about it.
 
-**The end.** First let people make pairs, with the same language if possible, and one group of three if
-somebody is left over. Press *Next* when everybody has a partner: they explain GOPACS to each other, with
-their phones face down. Then the room sees which part was said least often. Start the conversation there.
+**The end.** If “Questions before and after” is on, the three questions from the start come back first, each
+with a clock. After every question you see how the room answered then and now.
+
+Then the screen asks for pairs: with the same language if possible, and one group of three if somebody is
+left over. Press *Next* when everybody has a partner: they explain GOPACS to each other, with their phones
+face down. Then the room sees which part was said least often. Start the conversation there.
 
 The last cards are for talking. Ask the question, wait, and press **A** only after a few people have
 spoken. *Contract or redispatch: what suits your own organisation?* has no answer from us. Little time?

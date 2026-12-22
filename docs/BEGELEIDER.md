@@ -91,9 +91,12 @@ ook vol zit. Vraag wie die zou hebben genomen.
 **Zomer.** Alles draait om: nu helpt *meer*. Veel mensen drukken eerst op MINDER, net als in de winter. Het
 scherm laat zien hoeveel. Niemand hoeft zich daarvoor te schamen.
 
-**Het einde.** Laat mensen eerst tweetallen maken, liefst met dezelfde taal, en één groepje van drie als er
-iemand overblijft. Druk op *Verder* als iedereen een partner heeft: ze leggen elkaar GOPACS uit, met de
-telefoon omgekeerd op tafel. Daarna ziet de zaal wat het minst vaak is gezegd. Begin het gesprek daar.
+**Het einde.** Staat ‘Vragen vooraf en achteraf’ aan, dan komen eerst de drie vragen van het begin terug, elk
+met een klok. Na elke vraag zie je hoe de zaal toen en nu antwoordde.
+
+Daarna vraagt het scherm om tweetallen: liefst met dezelfde taal, en één groepje van drie als er iemand
+overblijft. Druk op *Verder* als iedereen een partner heeft: ze leggen elkaar GOPACS uit, met de telefoon
+omgekeerd op tafel. Dan ziet de zaal wat het minst vaak is gezegd. Begin het gesprek daar.
 
 De laatste kaarten zijn om over te praten. Stel de vraag, wacht, en druk pas op **A** als een paar mensen
 iets hebben gezegd. *Contract of redispatch: wat past bij jouw organisatie?* heeft geen antwoord van ons.

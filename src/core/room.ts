@@ -10,7 +10,7 @@ import { DAYS, helpingMove, MIN_COMPANIES, MOVES, SEASONS } from './scenario';
 import { ALL_PARTS, buildScript, type Beat, type Parts } from './script';
 import { answerKey, tapKey } from './score';
 import { MARGIN, type Player, type State } from './state';
-import { firstOrder, hostView, playerView, type HostView, type Live, type PlayerView } from './view';
+import { firstOrder, hasReview, hostView, playerView, type HostView, type Live, type PlayerView } from './view';
 
 export interface NewRoom {
   code: string;
@@ -219,6 +219,8 @@ export class Room {
 
   private enter(beat: number, stage: number, now: number): void {
     const { s } = this;
+    // "What this room did" would be empty when everything was skipped.
+    if (this.script[beat]!.kind === 'final' && stage === 0 && !hasReview(s)) stage = 1;
     s.beat = beat;
     s.stage = stage;
     s.startedAt = now;

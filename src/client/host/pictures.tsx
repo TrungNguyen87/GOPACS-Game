@@ -307,7 +307,7 @@ export function Final({ view, serverNow }: SceneProps) {
     ];
     return (
       <Picture scene="dusk">
-        <Head h={F.names} view={view} serverNow={serverNow} />
+        <Head h={F.names} s={cards.some((c) => c.list) ? undefined : F.nobody} view={view} serverNow={serverNow} />
         <div class="winners">
           {cards.map(({ title, list, class: c }, i) => list && (
             <div key={c} class={`card winner ${c}`} style={{ animationDelay: `${i * 0.7}s` }}>
@@ -327,14 +327,16 @@ export function Final({ view, serverNow }: SceneProps) {
     <Picture scene="dusk">
       <Head h={F.room} view={view} serverNow={serverNow} />
       <div class="results">
-        <div class="card">
-          <h2>{F.days}</h2>
-          <ul class="day-list">
-            {days.map(({ day, outcome }) => (
-              <li key={day} class={outcome.ok ? 'ok' : 'not'}><Sign name={outcome.ok ? 'yes' : 'no'} /><span>{t.day[day]}</span></li>
-            ))}
-          </ul>
-        </div>
+        {days.length > 0 && (
+          <div class="card">
+            <h2>{F.days}</h2>
+            <ul class="day-list">
+              {days.map(({ day, outcome }) => (
+                <li key={day} class={outcome.ok ? 'ok' : 'not'}><Sign name={outcome.ok ? 'yes' : 'no'} /><span>{t.day[day]}</span></li>
+              ))}
+            </ul>
+          </div>
+        )}
         {shifts.length > 0 && (
           <div class="card wide">
             <h2>{F.learned}</h2>
