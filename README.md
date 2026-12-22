@@ -76,9 +76,11 @@ npx wrangler secret put HOST_KEY
 
 Good to know:
 
-- **Free or paid plan?** The game needs no paid features. For a large group the Workers Paid plan
-  (5 dollars a month) is still the safe choice: the free plan limits the computing time per message, and
-  every change is sent to all phones. Rehearse with the number of players you expect (see below).
+- **Free or paid plan?** The free plan should do, even for 100 players. Cloudflare allows a server like this
+  [30 seconds of computing time per message](https://developers.cloudflare.com/durable-objects/platform/limits/);
+  in simulated games with 100 players no message needed more than 25 milliseconds. Such a game stores about
+  3,200 changes, and [100,000 a day are free](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+  Nobody has tried it on a real account yet, so rehearse with the number of players you expect (see below).
 - **Never deploy during a game.** Phones reconnect by themselves, but it disturbs the players.
 - **Where is the data?** A game runs and is stored inside the EU, and is deleted 24 hours after it was opened.
 - **Company networks** sometimes block new `workers.dev` addresses. For regular use, connect a domain
@@ -186,8 +188,11 @@ spel start, moet die invullen.
 npx wrangler secret put HOST_KEY
 ```
 
-- **Gratis of betaald?** Het spel heeft geen betaalde functies nodig. Voor een grote groep is het betaalde
-  abonnement van Cloudflare (5 dollar per maand) wel de veilige keuze, want gratis is de rekentijd per bericht beperkt.
+- **Gratis of betaald?** Het gratis abonnement hoort genoeg te zijn, ook voor 100 spelers. Cloudflare geeft zo'n server
+  [30 seconden rekentijd per bericht](https://developers.cloudflare.com/durable-objects/platform/limits/); in
+  gesimuleerde spellen met 100 spelers had geen bericht meer dan 25 milliseconden nodig. Zo'n spel slaat ongeveer
+  3.200 wijzigingen op, en [100.000 per dag zijn gratis](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+  Op een echt account is dit nog niet geprobeerd, dus oefen eerst met zoveel spelers als je verwacht.
 - **Zet nooit een nieuwe versie online tijdens een spel.** Telefoons maken vanzelf weer verbinding, maar het stoort de spelers.
 - **Waar staan de gegevens?** Binnen de EU, en alles wordt 24 uur na het openen van het spel verwijderd.
 - **Oefen met automatische spelers.** Neem de code van het grote scherm; dit laat 30 spelers meedoen:
