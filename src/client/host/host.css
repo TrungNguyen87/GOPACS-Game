@@ -170,7 +170,7 @@
 .story-note { position: absolute; left: 72px; bottom: 64px; max-width: 900px; font: 700 42px/1.2 var(--display); }
 
 .talkers { position: absolute; left: 50%; bottom: -4px; width: 1240px; translate: -50% 0; }
-.talks { animation: nod 1.4s ease-in-out infinite alternate; }
+svg .talks { animation: nod 1.4s ease-in-out infinite alternate; }
 .talks .mouth { transform-box: fill-box; transform-origin: center; animation: talk 0.42s ease-in-out infinite alternate; }
 .bubble { animation: pop 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; transform-box: fill-box; transform-origin: center; }
 @keyframes nod { from { translate: 0 0; } to { translate: 0 9px; } }
@@ -435,6 +435,10 @@
 .big-btn { min-height: 84px; padding: 0 44px; border: 0; border-radius: 18px; background: var(--ink); color: #fff; font: 700 36px/1 var(--display); }
 .big-btn.quiet { background: var(--soft); color: var(--ink); }
 .show-answer { justify-self: start; }
+.colleague { display: grid; grid-template-columns: 340px 1fr; gap: 56px; align-items: center; height: 470px; }
+.colleague svg { height: 470px; }
+.colleague p { position: relative; justify-self: start; max-width: 1000px; padding: 54px 68px; border-radius: 44px; background: var(--soft); font: 800 84px/1.1 var(--display); text-wrap: balance; }
+.colleague p::before { content: ''; position: absolute; left: -50px; top: 50%; border: solid transparent; border-width: 26px 54px 26px 0; border-right-color: var(--soft); translate: 0 -50%; }
 .money-both { display: grid; gap: 64px; }
 .money-both .money.contract { grid-template-columns: 480px 220px 480px; justify-content: center; }
 .money-both .money.three { grid-template-columns: 420px 150px 440px 150px 420px; justify-content: center; }

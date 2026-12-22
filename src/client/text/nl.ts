@@ -280,6 +280,7 @@ export const nl: Texts = {
     match: {
       inside: { winter1: 'Stap 1: de goedkoopste verkopers in Kadijk', winter2: '', summer: '' },
       insideS: 'Kabel goed. Land niet.',
+      elsewhere: 'Ergens anders',
       both: {
         winter1: 'Stap 2: evenveel MW meer, ergens anders',
         winter2: 'Goedkoopste verkopers, beste kopers, en aan beide kanten evenveel MW',
@@ -343,13 +344,14 @@ export const nl: Texts = {
     debrief: {
       clocks: { h: 'Waarom kreeg één vraag twee antwoorden?', a: 'Om 06:52 uur was de day-aheadmarkt nog open: wie werd afgeroepen, kocht gewoon minder in. Om 16:00 uur lagen de plannen vast, dus moest de balans MW voor MW worden hersteld.' },
       money: { h: 'Wie betaalde wie?', a: 'Contract: de netbeheerder betaalt het bedrijf dat hij afroept. Redispatch: hij betaalt de verkopers, de kopers betalen, en de netbeheerder legt het verschil bij.' },
-      auction: { h: '‘GOPACS veilt nu de stroom van morgen.’ Wat zeg je tegen deze collega?', a: 'Nee: GOPACS veilt contracten, meestal voor jaren. De afroep komt later, vóór 07:00 uur op de dag ervoor. De day-aheadveiling van stroom om 12:00 uur is iets anders.' },
+      auction: { h: 'Wat zeg je tegen deze collega?', a: 'Nee: GOPACS veilt contracten, meestal voor jaren. De afroep komt later, vóór 07:00 uur op de dag ervoor. De day-aheadveiling van stroom om 12:00 uur is iets anders.' },
       choice: { h: 'Contract of redispatch: wat past bij jouw organisatie?', a: '' },
       bill: { h: 'Wie betaalt dit uiteindelijk?', a: 'De netbeheerder betaalt, en de kosten van het net komen terecht in wat iedereen voor het net betaalt.' },
       left: { h: 'Wat dit spel weglaat', a: '' },
     },
     debriefMore: {
       show: 'Toon ons antwoord',
+      quote: 'GOPACS veilt nu de stroom van morgen!',
       vote: { early: '06:52', late: '16:00, eerste stemming' },
       said: (part) => `${part} zei dit`,
       early: 'Afroepen',

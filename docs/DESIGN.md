@@ -126,9 +126,9 @@ and that clock can be paused or made longer. Everything else waits for *Next*.
 corrected. Only the first tap counts for the room's figures, so a discussion starts from what
 people really thought.
 
-**Dutch and English, side by side.** Every sentence exists in both languages, and the game does not start
-to build when one is missing. The big screen can switch at any moment, and every phone has its own
-language. So people can compare notes, the terms are these pairs everywhere:
+**Dutch and English, side by side.** Every sentence exists in both languages. The automatic checks
+(`npm run typecheck` and `tests/core/texts.test.ts`) fail when a sentence, a number or a list item is
+missing in one of them. The big screen can switch at any moment, and every phone has its own language. So people can compare notes, the terms are these pairs everywhere:
 
 | English | Nederlands |
 |---|---|

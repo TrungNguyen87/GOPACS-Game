@@ -110,7 +110,8 @@ tests         core/ and server/
   sends small messages back. Secrets such as the right answer are not in a view before they are shown.
 - **Every room is one Durable Object** with WebSockets that hibernate, so an idle game costs nothing.
   The state is saved after every change and survives a restart.
-- **Change a text** in `src/client/text`. TypeScript complains when a language misses something.
+- **Change a text** in `src/client/text`, always in both languages. The checks complain when a sentence,
+  a number or a list item is missing in one of them.
 - **Change the rules**: prices, hours and limits in `src/core/scenario.ts`, customers in
   `src/core/customers.ts`, the order of the steps in `src/core/script.ts`.
 
@@ -151,12 +152,39 @@ npm run dev
 
 Open http://localhost:8787, kies rechtsboven **Nederlands** en dan **Probeer het in je eentje**.
 
-**Met een groep.** Lees eerst de [handleiding voor de begeleider](docs/BEGELEIDER.md). Zijn alle telefoons
-op dezelfde wifi, dan is je eigen laptop genoeg. Open daarop het adres dat dit commando laat zien:
+**Met een groep, op je eigen laptop.** Lees eerst de [handleiding voor de begeleider](docs/BEGELEIDER.md).
+Zijn alle telefoons op dezelfde wifi, dan is je laptop genoeg. Open daarop het adres dat dit commando laat zien:
 
 ```bash
 npm run play
 ```
 
-Op gastwifi en bedrijfsnetwerken kunnen apparaten elkaar vaak niet zien. Zet het spel dan online met
-Cloudflare; hierboven staat hoe ([Option 2](#option-2-online-with-cloudflare), in het Engels).
+**Met een groep, online.** Op gastwifi en bedrijfsnetwerken kunnen apparaten elkaar vaak niet zien. Zet het
+spel dan online met een [Cloudflare-account](https://dash.cloudflare.com/sign-up). Log één keer in:
+
+```bash
+npx wrangler login
+```
+
+Zet het spel daarna online. Het commando laat het adres zien.
+
+```bash
+npm run deploy
+```
+
+Iedereen die het adres kent, kan een spel openen. Wil je dat niet, stel dan een sleutel in; alleen wie een
+spel start, moet die invullen.
+
+```bash
+npx wrangler secret put HOST_KEY
+```
+
+- **Gratis of betaald?** Het spel heeft geen betaalde functies nodig. Voor een grote groep is het betaalde
+  abonnement van Cloudflare (5 dollar per maand) wel de veilige keuze, want gratis is de rekentijd per bericht beperkt.
+- **Zet nooit een nieuwe versie online tijdens een spel.** Telefoons maken vanzelf weer verbinding, maar het stoort de spelers.
+- **Waar staan de gegevens?** Binnen de EU, en alles wordt 24 uur na het openen van het spel verwijderd.
+- **Oefen met automatische spelers.** Neem de code van het grote scherm; dit laat 30 spelers meedoen:
+
+```bash
+npm run crowd -- http://localhost:8787 KVTM 30
+```

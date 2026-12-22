@@ -6,6 +6,7 @@ import type { Facts, HoldHour, HostView } from '../../core/view';
 import { KADIJK, LOOK, PLACES } from '../areas';
 import { City } from '../art/city';
 import { CompanyTile, Sign } from '../art/icons';
+import { Figure } from '../art/people';
 import { useT } from '../text/lang';
 import { Beam, LoadChart, MeritChart, priceRange, sumMw } from '../ui/charts';
 import { Head, type SceneProps } from './stage';
@@ -418,7 +419,7 @@ export function Match({ view, serverNow }: SceneProps) {
     const place = placeFor(view.season!, a);
     return (
       <div key={a} class="board">
-        <District place={place} name={place === 'kadijk' ? t.area.kadijk : t.host.order.tank.hemweg} scene={sceneOf(view)} />
+        <District place={place} name={place === 'kadijk' ? t.area.kadijk : t.host.match.elsewhere} scene={sceneOf(view)} />
         <h2>{a === 'less' ? M.sells : M.buys}</h2>
         <MeritChart bids={a === 'less' ? sells : buys} need={need} needText={t.host.board.needed(need)} tone="redispatch" range={range} mw={mw} width={860} height={430} />
       </div>
@@ -583,6 +584,8 @@ export function Debrief({ view, serverNow, answer, onAnswer }: SceneProps & { an
     body = <div class="money-both"><Contracts sum={t.f.eur(r.contractBill)} /><div class="money three">
       <Party name={t.host.money.buyers} /><Flow tone="redispatch" /><Party name={t.host.money.operator} class="operator" sum={last ? t.f.eur(r.redispatchBill) : undefined} /><Flow tone="redispatch" /><Party name={t.host.money.sellers} />
     </div></div>;
+  } else if (card === 'auction') {
+    body = <div class="colleague"><svg viewBox="-170 90 340 470" aria-hidden="true"><Figure body="#20304a" skin="#c98d63" hair="#5b5f66" talks={!answer} /></svg><p>{M.quote}</p></div>;
   } else if (card === 'choice') {
     const list = (title: string, items: readonly string[], tone: string) => <div class={`card choice-card ${tone}`}><h2>{title}</h2><ul>{items.map((x) => <li key={x}>{x}</li>)}</ul></div>;
     body = <div class="two">{list(t.phone.ticket.contract, M.choice.contract, 'contract')}{list(t.phone.ticket.redispatch, M.choice.redispatch, 'redispatch')}</div>;

@@ -295,6 +295,7 @@ export const en = {
     match: {
       inside: { winter1: 'Step 1: the cheapest sellers in Kadijk', winter2: '', summer: '' } satisfies Record<DayId, string>,
       insideS: 'Cable fine. Country not.',
+      elsewhere: 'Elsewhere',
       both: {
         winter1: 'Step 2: the same MW more, somewhere else',
         winter2: 'Cheapest sellers, best buyers, and equal MW on both sides',
@@ -358,13 +359,14 @@ export const en = {
     debrief: {
       clocks: { h: 'Why did one question get two answers?', a: 'At 06:52 the day-ahead market was still open: whoever was called simply bought less. At 16:00 the plans were fixed, so the balance had to be repaired MW for MW.' },
       money: { h: 'Who paid whom?', a: 'Contract: the grid operator pays the company it calls. Redispatch: it pays the sellers, the buyers pay, and the operator covers the difference.' },
-      auction: { h: '“GOPACS now auctions tomorrow’s electricity.” What would you say to this colleague?', a: 'No: it auctions contracts, usually for years. The call comes later, before 07:00 on the day before. The day-ahead auction for electricity at 12:00 is something else.' },
+      auction: { h: 'What would you say to this colleague?', a: 'No: it auctions contracts, usually for years. The call comes later, before 07:00 on the day before. The day-ahead auction for electricity at 12:00 is something else.' },
       choice: { h: 'Contract or redispatch: what suits your own organisation?', a: '' },
       bill: { h: 'Who pays for all this in the end?', a: 'The grid operator pays, and the costs of the grid end up in what everybody pays for the grid.' },
       left: { h: 'What this game left out', a: '' },
     } satisfies Record<DebriefCard, { h: string; a: string }>,
     debriefMore: {
       show: 'Show our answer',
+      quote: 'GOPACS now auctions tomorrow’s electricity!',
       vote: { early: '06:52', late: '16:00, first vote' },
       said: (part: string) => `${part} said so`,
       early: 'Contract calls',
