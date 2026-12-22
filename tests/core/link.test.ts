@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLOSE_FOR_GOOD, openSocket, type Link, type LinkStatus } from '../../src/client/link';
+import { remember } from '../../src/client/storage';
 
 /** A socket whose other side we play ourselves. */
 class FakeSocket {
@@ -164,5 +165,109 @@ describe('the connection of a phone', () => {
     link.send(answer('one'));
     vi.advanceTimersByTime(60_000);
     expect(FakeSocket.all).toHaveLength(1);
+  });
+});
+
+describe('the connection of an iPhone', () => {
+  const LAPTOP = 'ws://192.168.1.20:8787/ws/KVTM';
+  const requests: string[] = [];
+  const reload = vi.fn();
+  let answers = true;
+  let answersAfter = 0;
+  let vendor = 'Apple Computer, Inc.';
+  let kept: string | null = 'something';
+  const open = (url: string) => {
+    link.close();
+    FakeSocket.all = [];
+    link = openSocket(url, { hello: () => ({ t: 'join', token: 'a' }), onMessage: () => undefined, onStatus: (s) => seen.push(s) });
+  };
+  /** The connection drops, and from now on every new socket hangs. */
+  const hang = async () => {
+    FakeSocket.all.find((x) => x.readyState === FakeSocket.OPEN)!.drops();
+    await vi.advanceTimersByTimeAsync(400 + 8_000);
+  };
+
+  beforeEach(() => {
+    requests.length = 0;
+    reload.mockClear();
+    answers = true;
+    answersAfter = 0;
+    vendor = 'Apple Computer, Inc.';
+    kept = 'something';
+    vi.stubGlobal('navigator', { get vendor() { return vendor; } });
+    vi.stubGlobal('location', { reload });
+    vi.stubGlobal('localStorage', { getItem: () => kept, setItem: () => undefined });
+    vi.stubGlobal('fetch', async (url: string) => {
+      requests.push(url);
+      if (answersAfter) await new Promise((resolve) => setTimeout(resolve, answersAfter));
+      if (!answers) throw new TypeError('Load failed');
+      return { ok: true };
+    });
+    remember('token', 'a');
+  });
+
+  it('gives a socket that waits a push, until it opens', async () => {
+    open(LAPTOP);
+    const [first, second] = FakeSocket.all;
+    expect(FakeSocket.all).toHaveLength(2);
+    expect([first!.readyState, second!.readyState]).toEqual([FakeSocket.CONNECTING, FakeSocket.CLOSED]);
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(requests).toEqual(['http://192.168.1.20:8787/api/info', 'http://192.168.1.20:8787/api/info']);
+    first!.opens();
+    expect(first!.sent[0]).toContain('"t":"join"');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(requests).toHaveLength(2);
+    expect(FakeSocket.all).toHaveLength(2);
+  });
+
+  it('needs no push to an address with a name, and neither do other browsers', async () => {
+    open('wss://game.example/ws/KVTM');
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(FakeSocket.all).toHaveLength(1);
+    vendor = 'Google Inc.';
+    open(LAPTOP);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(FakeSocket.all).toHaveLength(1);
+    expect(requests).toEqual([]);
+  });
+
+  it('loads the page again when only that can help', async () => {
+    open('wss://game.example/ws/KVTM');
+    newest().opens();
+    await hang();
+    expect(requests).toEqual(['https://game.example/api/info']);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the server does not answer either', () => { answers = false; }],
+    ['it is another browser', () => { vendor = 'Google Inc.'; }],
+    ['the page would forget who is playing', () => { kept = null; }],
+  ])('stays on the page when %s', async (_, change) => {
+    open(LAPTOP);
+    FakeSocket.all[0]!.opens();
+    change();
+    await hang();
+    expect(reload).not.toHaveBeenCalled();
+    expect(seen.at(-1)).toBe('lost');
+  });
+
+  it('stays on the page when a socket opens after all', async () => {
+    open('wss://game.example/ws/KVTM');
+    newest().opens();
+    answersAfter = 2_000;
+    await hang();
+    await vi.advanceTimersByTimeAsync(700);
+    newest().opens();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(requests).toHaveLength(1);
+    expect(reload).not.toHaveBeenCalled();
+    expect(seen.at(-1)).toBe('open');
+  });
+
+  it('stays on a page that never had a connection, or it would go on for ever', async () => {
+    open(LAPTOP);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reload).not.toHaveBeenCalled();
   });
 });

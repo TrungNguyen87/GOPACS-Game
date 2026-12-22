@@ -233,10 +233,11 @@ function useJudge(): (r: NonNullable<PlayerView['contract']>, buying: boolean) =
     if (price === null) return points === null ? J.stayedRight : J.stayed(eur(limit));
     if (free && price === limit) return J.free;
     if (chosen && price === limit) return buying ? J.exactBuy : J.exact;
-    if (chosen) return (buying ? J.couldBuy : J.could)(eur(limit));
+    // Below zero a buyer gets money too.
+    if (chosen) return buying && limit < 0 ? J.couldGet(eur(-limit)) : (buying ? J.couldBuy : J.could)(eur(limit));
     if (tied) return J.tied;
     if (points === null) return J.unlucky;
-    return (buying ? J.greedyBuy : J.greedy)(eur(price), eur(limit));
+    return buying && price < 0 ? J.greedyGet(eur(-price), eur(limit)) : (buying ? J.greedyBuy : J.greedy)(eur(price), eur(limit));
   };
 }
 

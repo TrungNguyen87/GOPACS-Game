@@ -8,6 +8,7 @@
  *
  * Stop with Ctrl+C.
  */
+import { fileURLToPath } from 'node:url';
 import { runnerImport } from 'vite';
 import WebSocket from 'ws';
 
@@ -17,8 +18,8 @@ if (!address || !code) {
   process.exit(1);
 }
 // The same bots as in the demo and in the tests, so there is one idea of how people play.
-const { module: bots } = await runnerImport(new URL('../src/core/bots.ts', import.meta.url).pathname);
-const { module: chance } = await runnerImport(new URL('../src/core/random.ts', import.meta.url).pathname);
+const load = async (file) => (await runnerImport(fileURLToPath(new URL(`../src/core/${file}`, import.meta.url)))).module;
+const [bots, chance] = [await load('bots.ts'), await load('random.ts')];
 
 const url = `${address.replace(/^http/, 'ws').replace(/\/$/, '')}/ws/${code.toUpperCase()}`;
 const NAMES = ['Aisha', 'Bram', 'Chloe', 'Daan', 'Emre', 'Fenna', 'Guus', 'Hanna', 'Ilias', 'Jet', 'Koen', 'Lotte', 'Mees', 'Noor', 'Omar', 'Puck', 'Quinn', 'Roos', 'Sem', 'Tess', 'Umut', 'Vera', 'Wout', 'Xena', 'Yara', 'Zoë'];

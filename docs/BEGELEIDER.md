@@ -25,10 +25,11 @@ Je hoeft geen expert te zijn. Het scherm vertelt het verhaal; jij bepaalt het te
 In de eerste kolom zit vijf minuten voor scannen en binnenkomen. De balk onderaan toont de speeltijd die
 nog over is, zonder het napraten.
 
-**Nederlands en Engels.** De taal van het grote scherm wissel je met de knop **NL EN** in de balk onderaan,
-ook midden in het spel. Een telefoon begint in de taal van het grote scherm, en iedereen kan bovenaan de
-andere taal kiezen. Een gemengde groep kan dus samen spelen. Staat op de telefoons alleen ‘Kijk naar het
-grote scherm’? Druk dan even op **L**, zodat de andere helft het ook kan lezen.
+**Nederlands en Engels.** Vóór de start kies je de taal van het grote scherm bij ‘Dit spel’. Daarna wissel
+je met de knop **NL EN** in de balk onderaan, ook midden in het spel. Een telefoon begint in de taal van
+het grote scherm, en iedereen kan bovenaan de andere taal kiezen. Een gemengde groep kan dus samen spelen.
+Staat op de telefoons alleen ‘Kijk naar het grote scherm’? Druk dan even op **L**, zodat de andere helft
+het ook kan lezen.
 
 ## De toetsen
 
@@ -132,11 +133,11 @@ service provider* (CSP). Zie [gopacs.eu](https://www.gopacs.eu/).
 | Wat je ziet | Wat je doet |
 |---|---|
 | Een telefoon vindt niets na het scannen | Die zit op een ander netwerk. Staat het spel online, probeer dan mobiele data |
-| Een telefoon zegt ‘Nog geen verbinding’ | Laad de pagina opnieuw. Staat het spel niet online, maar op je eigen wifi? Dan gaat het bij iPhones en iPads met iOS 26.0 tot en met 26.2 vaak mis: werk ze bij, of laat mensen samen spelen |
+| Een telefoon zegt ‘Nog geen verbinding’, of blijft ‘Verbinding kwijt’ zeggen | Laad de pagina opnieuw. Naam, klanten en punten zijn er nog. Lukt het op een iPhone dan nog niet, probeer een andere browser, zoals Chrome, of laat mensen samen spelen |
 | Iemand heeft de pagina gesloten | Opnieuw scannen met dezelfde telefoon. Naam, klanten en punten zijn er nog |
 | Iemand gaat weg | Niets. De computer neemt de klanten over |
 | Iemand komt later binnen | Druk op J. De nieuwe speler neemt twee klanten over van de computer |
 | Het grote scherm is de verbinding kwijt | Het maakt vanzelf weer verbinding. Sluit het tabblad niet: alleen deze browser kan dit spel leiden |
-| Het tabblad is gesloten of de pagina opnieuw geladen | Open hetzelfde adres opnieuw in dezelfde browser: `/host/` met de code erachter. Druk dan op S en F: geluid en volledig scherm staan uit |
+| Het tabblad is gesloten of de pagina opnieuw geladen | Open hetzelfde adres opnieuw in dezelfde browser: `/host/` met de code erachter. Druk dan op F voor volledig scherm, en op S als er een kruisje bij de luidspreker staat |
 | Heel weinig biedingen of orders | Wacht, druk op +, of zeg hardop wat het grote scherm roept: ‘We hebben kopers nodig!’ |
 | Een ongepaste naam | N, het kruisje achter de naam, dan ‘Verwijder …’. Die telefoon kan niet meer terug in dit spel |

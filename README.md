@@ -21,7 +21,7 @@ and prices are invented; [what is real and what is not](docs/DESIGN.md) is writt
 
 ## Try it
 
-You need [Node.js](https://nodejs.org) 22.19 or newer.
+Install [Node.js](https://nodejs.org) 22.19 or newer, and type in this folder:
 
 ```bash
 npm install
@@ -36,7 +36,7 @@ side, and the computer plays the other people.
 
 ## Play it with a group
 
-Read the [guide for the facilitator](docs/FACILITATOR.md) first ([ook in het Nederlands](docs/BEGELEIDER.md)). It is two pages.
+Read the [guide for the facilitator](docs/FACILITATOR.md) first ([ook in het Nederlands](docs/BEGELEIDER.md)).
 
 ### Option 1: on your own laptop
 
@@ -51,8 +51,11 @@ start a game. The QR code shows phones the way, to an address such as `http://19
 must be on the same Wi-Fi. If the firewall asks whether the program may use the network, allow it.
 
 Guest and company Wi-Fi often stops devices from seeing each other. Then phones cannot connect,
-and you need option 2. The same goes for iPhones and iPads that still have iOS 26.0 to 26.2: Safari
-often [cannot reach a game on the local network](https://github.com/jetkvm/kvm/issues/1098) there. Later versions can.
+and you need option 2.
+
+Try it with an iPhone first. With iOS 26, Safari can [lose the connection for good](https://bugs.webkit.org/show_bug.cgi?id=308073),
+above all after the screen was locked. The game has two remedies that worked for others, but nobody has
+tried them on a real iPhone yet. Option 2 avoids this: it only happens with an address made of numbers.
 
 ### Option 2: online, with Cloudflare
 
@@ -90,7 +93,8 @@ Good to know:
 
 ### Rehearse with automatic players
 
-This fills a game with players who play by themselves. Take the code from the big screen.
+This fills a game with players who play by themselves. Type it in a second window, with the code from the
+big screen. Is the game online? Then use its address instead of `http://localhost:8787`.
 
 ```bash
 npm run crowd -- http://localhost:8787 KVTM 30
@@ -165,7 +169,7 @@ npm run dev
 Open http://localhost:8787, kies rechtsboven **Nederlands** en dan **Probeer het in je eentje**.
 
 **Met een groep, op je eigen laptop.** Lees eerst de [handleiding voor de begeleider](docs/BEGELEIDER.md).
-Zijn alle telefoons op dezelfde wifi, dan is je laptop genoeg. Vraagt de firewall of het programma het netwerk
+Zitten alle telefoons op dezelfde wifi, dan is je laptop genoeg. Vraagt de firewall of het programma het netwerk
 mag gebruiken, sta dat dan toe.
 
 ```bash
@@ -173,9 +177,12 @@ npm run play
 ```
 
 Na een paar tellen meldt het venster dat het spel klaarstaat. Open dan http://localhost:8787 op je laptop en start
-een spel. De QR-code wijst telefoons de weg. Op iPhones en iPads met iOS 26.0 tot en met 26.2
-[lukt dat vaak niet](https://github.com/jetkvm/kvm/issues/1098): Safari vindt een spel op een lokaal netwerk dan
-niet. Nieuwere versies kunnen het wel.
+een spel. De QR-code wijst telefoons de weg.
+
+Probeer het eerst met een iPhone. Met iOS 26 kan Safari [de verbinding voorgoed kwijtraken](https://bugs.webkit.org/show_bug.cgi?id=308073),
+vooral nadat het scherm op slot ging. Het spel heeft daar twee middelen tegen die bij anderen hielpen, maar op
+een echte iPhone heeft nog niemand ze geprobeerd. Online speelt dit niet: het gebeurt alleen bij een adres dat
+uit cijfers bestaat.
 
 **Met een groep, online.** Op gastwifi en bedrijfsnetwerken kunnen apparaten elkaar vaak niet zien. Zet het
 spel dan online met een [Cloudflare-account](https://dash.cloudflare.com/sign-up). Log één keer in:
@@ -204,7 +211,10 @@ npx wrangler secret put HOST_KEY
   Op een echt account is dit nog niet geprobeerd, dus oefen eerst met zoveel spelers als je verwacht.
 - **Zet nooit een nieuwe versie online tijdens een spel.** Telefoons maken vanzelf weer verbinding, maar het stoort de spelers.
 - **Waar staan de gegevens?** Binnen de EU, en alles wordt 24 uur na het openen van het spel verwijderd.
-- **Oefen met automatische spelers.** Neem de code van het grote scherm; dit laat 30 spelers meedoen:
+- **Bedrijfsnetwerken** blokkeren nieuwe adressen op `workers.dev` soms. Speel je vaker, koppel dan een eigen
+  domein in het dashboard van Cloudflare.
+- **Oefen met automatische spelers.** Dit laat 30 spelers meedoen. Typ het in een tweede venster, met de code van
+  het grote scherm. Staat het spel online, neem dan dat adres in plaats van `http://localhost:8787`:
 
 ```bash
 npm run crowd -- http://localhost:8787 KVTM 30

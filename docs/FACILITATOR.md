@@ -25,10 +25,11 @@ You do not need to be an expert. The screen tells the story; you decide the pace
 The first column includes five minutes for scanning and joining. The bar at the bottom shows the
 playing time that is left, without the talking.
 
-**English and Dutch.** The big screen switches with the **NL EN** button in the bar at the bottom, even in
-the middle of a game. A phone starts in the language of the big screen, and everybody can choose the
-other language at the top. So a mixed group can play together. When the phones only say “Look at the big
-screen”, press **L** for a moment, so that the other half can read it too.
+**English and Dutch.** Before the start you choose the language of the big screen under “This game”.
+After that it switches with the **NL EN** button in the bar at the bottom, even in the middle of a game.
+A phone starts in the language of the big screen, and everybody can choose the other language at the top.
+So a mixed group can play together. When the phones only say “Look at the big screen”, press **L** for a
+moment, so that the other half can read it too.
 
 ## The keys
 
@@ -55,7 +56,7 @@ themselves: press **P** when a conversation goes well. Everything else waits for
 and let people practise the button. Do not discuss the answers; the same questions come back at the end.
 
 **Warm-up.** Read the first line aloud, press *Next*, and let the room save the cable. Then say:
-“And now everybody lets go.” Wait a moment in the dark before you go on.
+“And now: everybody let go.” Wait a moment in the dark before you go on.
 
 > Ask: *Did the country run out of electricity just now?* No. One cable was full.
 
@@ -68,7 +69,7 @@ People often want to know how low they should go. Do not answer; the market will
 the cheapest bid turns out not to fit. That is on purpose.
 
 **Winter, day 1.** Phones ring at 06:52, but only those of the cheapest winners: together they are
-enough. The other winners stay silent. Then the same question comes twice, before and after the doors of
+enough. The phones of the other winners stay silent. Then the same question comes twice, before and after the doors of
 the market close:
 
 > *Must somebody elsewhere use more?*
@@ -129,11 +130,11 @@ confidential, so ours are invented. The [design notes](DESIGN.md) list every sim
 | What you see | What to do |
 |---|---|
 | A phone finds nothing after scanning | It is on another network. Try mobile data if the game is online |
-| A phone says “No connection yet” | Load the page again. Is the game not online, but on your own Wi-Fi? Then iPhones and iPads with iOS 26.0 to 26.2 often fail: update them, or let people share a phone |
+| A phone says “No connection yet”, or keeps saying “Connection lost” | Load the page again. Name, customers and points are still there. If an iPhone still cannot get in, try another browser, such as Chrome, or let people share a phone |
 | Somebody closed the page | Scan again with the same phone. Name, customers and points are still there |
 | Somebody leaves | Nothing. The computer takes over their customers |
 | Somebody comes in late | Press J. They take over two customers from the computer |
 | The big screen lost its connection | It reconnects by itself. Do not close the tab: only this browser can lead this game |
-| You closed the tab, or the page was reloaded | Open the same address again in the same browser: `/host/` with the code. Then press S and F: sound and full screen are off |
+| You closed the tab, or the page was reloaded | Open the same address again in the same browser: `/host/` with the code. Then press F for full screen, and S if the loudspeaker on the button has a cross next to it |
 | Very few bids or orders | Wait, press +, or say aloud what the big screen shouts: “We need buyers!” |
 | An unsuitable name | N, the cross behind the name, then “Remove …”. That phone cannot come back into this game |

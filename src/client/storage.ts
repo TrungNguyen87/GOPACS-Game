@@ -21,6 +21,15 @@ export function recall(key: string): string | null {
   }
 }
 
+/** Will the page still know all this after a reload? */
+export function lasting(): boolean {
+  try {
+    return [...here.keys()].every((key) => localStorage.getItem(`gopacs:${key}`) !== null);
+  } catch {
+    return false;
+  }
+}
+
 export function forget(key: string): void {
   here.delete(key);
   try {
