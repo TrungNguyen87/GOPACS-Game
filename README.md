@@ -54,10 +54,10 @@ Guest and company Wi-Fi often stops devices from seeing each other. Then phones 
 and you need option 2.
 
 Try it with an iPhone first. With iOS 26, Safari can [lose the connection for good](https://bugs.webkit.org/show_bug.cgi?id=308073),
-above all after the screen was locked. The game gets around this in ways that worked for others; at worst
-the page loads itself again, and the player goes on. On simulated iPhones everything went well, but this
-problem did not show there either, and nobody has tried a real iPhone yet. Option 2 avoids it: it only
-happens with an address made of numbers.
+above all after the screen was locked. The game uses remedies that worked for others; at worst the page
+loads itself again, and the player goes on. On simulated iPhones everything went well, but this problem did
+not show there either, and nobody has tried a real iPhone yet. Option 2 avoids it: it only happens with an
+address made of numbers.
 
 ### Option 2: online, with Cloudflare
 
@@ -182,10 +182,10 @@ Na een paar tellen meldt het venster dat het spel klaarstaat. Open dan http://lo
 een spel. De QR-code wijst telefoons de weg.
 
 Probeer het eerst met een iPhone. Met iOS 26 kan Safari [de verbinding voorgoed kwijtraken](https://bugs.webkit.org/show_bug.cgi?id=308073),
-vooral nadat het scherm op slot ging. Het spel lost dat op met middelen die bij anderen hielpen; in het uiterste
-geval laadt de pagina zichzelf opnieuw, en speelt de speler gewoon verder. Op nagebootste iPhones ging alles goed,
-maar dit probleem deed zich daar ook niet voor, en een echte iPhone heeft nog niemand geprobeerd. Online speelt
-dit niet: het gebeurt alleen bij een adres dat uit cijfers bestaat.
+vooral nadat het scherm op slot ging. Het spel gebruikt middelen die bij anderen hielpen; in het uiterste geval
+laadt de pagina zichzelf opnieuw, en speelt de speler gewoon verder. Op nagebootste iPhones ging alles goed, maar
+dit probleem deed zich daar ook niet voor, en een echte iPhone heeft nog niemand geprobeerd. Online speelt dit
+niet: het gebeurt alleen bij een adres dat uit cijfers bestaat.
 
 **Met een groep, online.** Op gastwifi en bedrijfsnetwerken kunnen apparaten elkaar vaak niet zien. Zet het
 spel dan online met een [Cloudflare-account](https://dash.cloudflare.com/sign-up). Log één keer in:
