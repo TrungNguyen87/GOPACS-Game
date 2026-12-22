@@ -35,27 +35,35 @@ function TimeBar({ view, serverNow }: { view: PlayerView; serverNow: () => numbe
 
 /** Panels that are one message are read out completely; of the others only the first line. */
 const MESSAGES = '.incoming, .look-up, .verdict, .done-card, .talk-panel';
+const wordsOf = (el: Element): string => [...el.childNodes].map((n) => (n instanceof Element ? ` ${n.textContent} ` : n.textContent)).join('').replace(/\s+/g, ' ').trim();
+/** Running text, so that a voice pauses in the right places. */
+const asText = (parts: readonly string[]): string => parts.reduce((all, x) => `${all}${/[.!?…]$/.test(all) || /^\p{Ll}/u.test(x) ? ' ' : '. '}${x}`);
 
 /**
- * Says every new screen aloud, for who cannot see that something changed. Whoever plays with
- * a keyboard goes on from there, because the button that was pressed is gone.
+ * Says aloud what is new on this screen, for who cannot see that something changed. Whoever
+ * plays with a keyboard goes on from there, because the button that was pressed is gone.
  */
 function Spoken() {
   const box = useRef<HTMLParagraphElement>(null);
   const [said, say] = useState('');
   useEffect(() => {
     const phone = box.current!.parentElement!;
-    let last = '';
+    let last: readonly string[] = [];
+    let at: Element | null = null;
     let keyed = false;
     const read = () => {
       const first = phone.querySelector<HTMLElement>('main :is(h1, .question-text, .hold > span)');
       if (!first) return;
       const hold = first.closest<HTMLElement>('.hold');
       const message = first.closest(MESSAGES);
-      const text = message ? [...message.querySelectorAll('h1, h2, p')].map((x) => x.textContent).join('. ') : (hold ? first.firstChild : first)?.textContent ?? '';
-      if (text === last) return;
-      last = text;
-      say(text);
+      const parts = message ? [...message.querySelectorAll('h1, h2, p')].map(wordsOf) : [hold ? first.firstChild?.textContent ?? '' : wordsOf(first)];
+      // What a button does, or which one was right.
+      parts.push(...[...phone.querySelectorAll('main .effect')].map(wordsOf));
+      const fresh = parts.filter((x) => x && !last.includes(x));
+      if (first === at && fresh.length === 0) return;
+      last = parts;
+      at = first;
+      if (fresh.length > 0) say(asText(fresh));
       if (!keyed || document.activeElement !== document.body) return;
       if (!hold) first.tabIndex = -1;
       (hold ?? first).focus({ preventScroll: true });

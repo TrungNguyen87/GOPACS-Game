@@ -155,7 +155,7 @@ export function Effect({ view, move }: { view: PlayerView; move: number }) {
     good = order && action !== helps;
     text = !order ? E.nothing : good ? E.balances : E.wrongSide[helps];
   }
-  return <p key={move} class={`effect ${good ? 'good' : 'bad'}`} role="status"><Sign name={good ? 'yes' : 'no'} />{text}{!good && <> {t.phone.moves.again}</>}</p>;
+  return <p key={move} class={`effect ${good ? 'good' : 'bad'}`}><Sign name={good ? 'yes' : 'no'} />{text}{!good && <> {t.phone.moves.again}</>}</p>;
 }
 
 export const actionOf = (move: number): Action => MOVES[move]!.action;

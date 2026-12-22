@@ -27,7 +27,8 @@ export function Choice<T extends string | number>({ name, legend, options, value
             type="radio" name={name} checked={o.value === value}
             onKeyDown={(e) => {
               arrow.current = e.key.startsWith('Arrow');
-              if (e.key === 'Enter') onPick(o.value, false);
+              // Browsers give no click for a space on what is already chosen.
+              if (e.key === 'Enter' || (e.key === ' ' && o.value === value)) onPick(o.value, false);
             }}
             onChange={() => onPick(o.value, arrow.current)}
             onClick={() => o.value === value && onPick(o.value, arrow.current)}
