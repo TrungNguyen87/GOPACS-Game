@@ -377,7 +377,8 @@ export function City({ scene, hot = [], dark = [], eagles = false, only, sky = 0
       </defs>
       <rect y={-sky} width={PICTURE.width} height={QUAY + 6 + sky} fill={`url(#${id}-sky)`} />
       {scene === 'night' && <Stars sky={sky} />}
-      {scene !== 'night' && <circle class="sun" cx={scene === 'dusk' ? 1236 : 1420} cy={scene === 'dusk' ? 330 : 96 - sky * 0.34} r={scene === 'dusk' ? 62 : 44} />}
+      {/* sun and moon stay clear of the headline, below the clock */}
+      {scene !== 'night' && <circle class="sun" cx={scene === 'dusk' ? 1236 : 1560} cy={scene === 'dusk' ? 330 : 96 - sky * 0.25} r={scene === 'dusk' ? 62 : 44} />}
       <Clouds />
       {/* far shore */}
       <path class="far" d="M0 420V352h60v-22h34v22h70v-40h22v40h120l24 -26l24 26h96v-34h40v34h90v-58h16v58h110l20 -20l20 20h100v-30h64v30h80v-48h28v48h130v-24h52v24h96l22 -28l22 28h110v-44h20v44h84v-26h60v26h92v-36h30v36h90V420z" />
@@ -401,7 +402,7 @@ export function City({ scene, hot = [], dark = [], eagles = false, only, sky = 0
       </g>
       {/* evening or storm light over everything drawn so far */}
       <rect y={-sky} width={PICTURE.width} height={PICTURE.height + sky} class="tint" />
-      {scene === 'night' && <path class="moon" transform={`translate(1420 ${96 - sky * 0.34})`} d="M14 -44A46 46 0 1 0 44 18A38 38 0 0 1 14 -44z" />}
+      {scene === 'night' && <path class="moon" transform={`translate(1560 ${96 - sky * 0.25})`} d="M14 -44A46 46 0 1 0 44 18A38 38 0 0 1 14 -44z" />}
       <rect y={QUAY - 2} width={PICTURE.width} height="16" class="quay" />
       <rect y={QUAY + 14} width={PICTURE.width} height={PICTURE.height - QUAY} fill={`url(#${id}-water)`} />
       <use href={`#${id}-land`} class="mirror" transform={`matrix(1 0 0 -.42 0 ${QUAY * 1.42 + 14})`} />
