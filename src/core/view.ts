@@ -1,7 +1,7 @@
 import { pairOfSeat, type CustomerKind, type Pair } from './customers';
 import {
   billAtCost, cableOf, canOrder, chartOf, contractBids, contractCost, customerOf, hourStart, isComputer, orderCost,
-  outcomeOf, pressCounts, quartersOf, requestOf, seatOf, shareOf, tanks, ticketsOf, withoutContracts,
+  outcomeOf, pressCounts, quartersOf, requestOf, seatOf, shareOf, shareSoFar, tanks, ticketsOf, withoutContracts,
   type Chart, type DayOutcome, type Ticket,
 } from './engine';
 import { meritOrder, misfit, type Misfit } from './market';
@@ -98,6 +98,8 @@ export interface HoldHour {
   /** MW of the pressed buttons, inside and outside the full area. */
   relief: number;
   counter: number;
+  /** The same two in MWh, as the meter will read them if nobody presses or lets go any more. */
+  read: { relief: number; counter: number };
   /** MW that will be there if everybody holds. */
   promised: number;
 }
@@ -412,7 +414,7 @@ function holdHours(s: State, live: Live, dayId: DayId): HoldHour[] {
   const limit = cableOf(s.seasons[plan.season]!);
   const hours = plan.hours.map(({ hour, why }, i): HoldHour => ({
     hour, why, area, limit, startsAt: day.startsAt === null ? 0 : hourStart(day.startsAt, i),
-    need: why === 'redispatch' ? day.needMw : day.callMw, relief: 0, counter: 0, promised: 0,
+    need: why === 'redispatch' ? day.needMw : day.callMw, relief: 0, counter: 0, read: { relief: 0, counter: 0 }, promised: 0,
   }));
   s.seats.forEach((id, seat) => {
     const automatic = id === null || !live.online.has(id);
@@ -422,8 +424,10 @@ function holdHours(s: State, live: Live, dayId: DayId): HoldHour[] {
     for (const t of tickets) {
       const h = hours[t.i]!;
       if (t.action === action) h.promised += t.mw;
-      const pressed = automatic || (since !== undefined && day.startsAt !== null && pressCounts(day.startsAt, t.i, since, mine));
-      if (pressed) h[t.action === action ? 'relief' : 'counter'] += t.mw;
+      const side = t.action === action ? 'relief' : 'counter';
+      const pressed = since !== undefined && day.startsAt !== null && pressCounts(day.startsAt, t.i, since, mine);
+      if (automatic || pressed) h[side] += t.mw;
+      h.read[side] += t.mw * (automatic ? 1 : day.startsAt === null ? 0 : shareSoFar(day, seat, t.i, pressed ? since : null));
     }
   });
   return hours;

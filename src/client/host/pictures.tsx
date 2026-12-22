@@ -55,6 +55,7 @@ export function Lobby({ view, send, joinAt, joinUrl }: SceneProps & { send: (msg
     </label>
   );
   const size = crowd(view.people.length);
+  const compact = size !== 'few';
   return (
     <Picture scene="dusk">
       <div class="lobby">
@@ -63,13 +64,13 @@ export function Lobby({ view, send, joinAt, joinUrl }: SceneProps & { send: (msg
           <Qr url={joinUrl} label={`QR: ${joinUrl}`} />
           <p>{L.or} <b>{joinAt}</b><br />{L.code} <strong class="code">{view.code}</strong></p>
         </div>
-        <div class={`lobby-side ${size}`}>
+        <div class={`lobby-side${compact ? ' compact' : ''}`}>
           <h1 class="title">{t.title}</h1>
-          {size !== 'many' && <p class="subtitle">{t.subtitle}</p>}
+          {!compact && <p class="subtitle">{t.subtitle}</p>}
           {view.people.length === 0 ? <p class="waiting">{L.waiting}</p> : <p class="hint">{L.practise}</p>}
           <Names people={view.people} />
         </div>
-        <div class={`card settings${size === 'many' ? ' small' : ''}`}>
+        <div class={`card settings${compact ? ' small' : ''}`}>
           <header><h2>{L.settings}</h2><span>{L.minutes(view.minutes)}</span></header>
           {part('winter2', L.winter2, L.winter2Hint)}
           {part('summer', L.summer, L.summerHint)}

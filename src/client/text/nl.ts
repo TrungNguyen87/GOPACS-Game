@@ -240,7 +240,7 @@ export const nl: Texts = {
     award: {
       h: 'Eerst: past het? Dan: wat kost het?',
       s: (n) => `${companies(n)} ${n === 1 ? 'heeft' : 'hebben'} nu een contract: een capaciteitssturingscontract (CSC).`,
-      same: (part) => `${part} drukte eerst op de knop die in de winter hielp. De kabel is dezelfde, de file niet.`,
+      same: (part) => `${part} drukte eerst op de winterknop. De kabel is dezelfde, de file niet.`,
     },
     call: {
       tennet: { time: '23:41', when: 'twee dagen ervoor', h: 'TenneT belt', s: 'De landelijke netbeheerder heeft je contract nodig om 18:00 uur.' },
@@ -248,7 +248,7 @@ export const nl: Texts = {
       again: { time: '06:52', when: 'de dag ervoor', h: 'En nu je eigen netbeheerder', s: 'Een tweede bericht voor dezelfde dag.' },
       picked: (n, of) => `${n} van ${of} opgenomen`,
       h: 'Beloofd is beloofd',
-      s: (n, mw, action, hour) => `${companies(n)} ${n === 1 ? 'verbruikt' : 'verbruiken'} morgen om ${clock(hour)} uur ${num(mw)}\u00a0MW ${action === 'less' ? 'minder' : 'meer'}. Zonder bieden: het contract was genoeg.`,
+      s: (n, mw, action, hour) => `${companies(n)} ${n === 1 ? 'verbruikt' : 'verbruiken'} morgen om ${clock(hour)} uur ${num(mw)}\u00a0MW ${action === 'less' ? 'minder' : 'meer'}. Zonder bieden, dankzij het contract.`,
     },
     gate: {
       gate: { time: '12:00', when: 'de dag ervoor', h: 'De day-\u2060aheadmarkt sluit', s: 'Wie morgen koopt en wie verkoopt, staat vast. Alle plannen liggen klaar.', sign: 'Day-aheadmarkt', closed: 'Gesloten' },
@@ -289,7 +289,7 @@ export const nl: Texts = {
       left: (mw) => `${num(mw)}\u00a0MW is niet opgelost: te weinig orders.`,
       sells: 'Verkooporders, laagste prijs eerst',
       buys: 'Kooporders, hoogste prijs eerst',
-      same: (part) => `${part} drukte eerst op de knop die in de winter hielp.`,
+      same: (part) => `${part} drukte eerst op de winterknop`,
       outsider: 'Betere prijs, verkeerde plek',
     },
     beam: { less: 'minder', more: 'meer', country: 'het land in balans', off: 'het land uit balans' },
@@ -388,6 +388,7 @@ export const nl: Texts = {
   phone: {
     look: 'Kijk naar het grote scherm',
     lang: 'English',
+    turn: 'Houd je telefoon rechtop',
     join: {
       name: 'Je voornaam',
       go: 'Doe mee',

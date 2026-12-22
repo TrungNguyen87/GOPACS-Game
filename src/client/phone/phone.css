@@ -194,3 +194,7 @@ a.btn { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   .incoming-icon, .hold-panel.go .hold, .warmup.cook .hold:not(.down) { animation: none; }
 }
+
+/* On its side a phone shows too little: the buttons end up below the edge. */
+.ph-turn { display: none; padding: 0.35rem 0.8rem; border-radius: 0.5rem; background: #ffd782; color: var(--ink); font: 700 1rem/1.1 var(--display); }
+@media (orientation: landscape) and (max-height: 30rem) { .ph-turn { display: block; } }

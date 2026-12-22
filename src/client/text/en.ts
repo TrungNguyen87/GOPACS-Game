@@ -255,7 +255,7 @@ export const en = {
     award: {
       h: 'First: does it fit? Then: what does it cost?',
       s: (n: number) => `${companies(n)} ${n === 1 ? 'has' : 'have'} a contract now: a capacity steering contract (CSC).`,
-      same: (part: string) => `${part} first pressed the button that helped in winter. The cable is the same, the traffic is not.`,
+      same: (part: string) => `${part} pressed the winter button first. The cable is the same, the traffic is not.`,
     },
     call: {
       tennet: { time: '23:41', when: 'two days before', h: 'TenneT is calling', s: 'The national grid operator needs your contract at 18:00.' },
@@ -304,7 +304,7 @@ export const en = {
       left: (mw: number) => `${num(mw)}\u00a0MW is not solved: not enough orders.`,
       sells: 'Sell orders, lowest price first',
       buys: 'Buy orders, highest price first',
-      same: (part: string) => `${part} first pressed the button that helped in winter.`,
+      same: (part: string) => `${part} pressed the winter button first`,
       outsider: 'Better price, wrong place',
     },
     beam: { less: 'less', more: 'more', country: 'the country in balance', off: 'the country out of balance' },
@@ -403,6 +403,7 @@ export const en = {
   phone: {
     look: 'Look at the big screen',
     lang: 'Nederlands',
+    turn: 'Hold your phone upright',
     join: {
       name: 'Your first name',
       go: 'Join',

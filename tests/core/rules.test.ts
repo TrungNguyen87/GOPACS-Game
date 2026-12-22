@@ -348,6 +348,27 @@ describe('holding the line', () => {
     expect(read()).toBe('1001');
   });
 
+  it('shows the big screen what the meter will say, before and after people let go', () => {
+    const { world, host, anna, until, evening } = atRun();
+    // Only this one company, so that the numbers are easy to follow.
+    const mw = anna.view!.tickets![0]!.mw;
+    const evenings = () => host.view!.hold![1]!;
+    const others = evenings().read.relief;
+    until(evening + 200);
+    anna.send({ t: 'hold', down: true });
+    world.pass(300);
+    expect(evenings().read.relief).toBeCloseTo(others + mw);
+    until(evening + 2300);
+    anna.send({ t: 'hold', down: false });
+    world.pass(300);
+    // Two whole quarter-hours, and the third not long enough.
+    expect(evenings().relief).toBeCloseTo(others);
+    expect(evenings().read.relief).toBeCloseTo(others + mw / 2);
+    const { read } = evenings();
+    goTo(world, host, 'result:winter1/show');
+    expect(host.view!.outcome!.hours[1]!.relief).toBeCloseTo(read.relief);
+  });
+
   it('does not reward pressing from the very beginning without looking', () => {
     const { world, host, anna } = single();
     goTo(world, host, 'auction:winter/open');

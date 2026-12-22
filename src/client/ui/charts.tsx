@@ -1,4 +1,3 @@
-import type { JSX } from 'preact';
 import type { Chart } from '../../core/engine';
 import { SEASONS, type Action } from '../../core/scenario';
 import type { BoardBid } from '../../core/view';
@@ -71,6 +70,17 @@ const DECOY_MINUTES = (SEASONS.winter.decoy?.maxHours ?? 0) * 60;
 
 export const sumMw = (bids: readonly { mw: number }[]): number => bids.reduce((sum, b) => sum + b.mw, 0);
 
+interface Label { text: string; x: number; y: number; size: number; anchor: 'start' | 'middle' | 'end' }
+/** Letters of the display font are about half as wide as they are high. */
+const widthOf = (text: string, size: number): number => text.length * size * 0.5;
+
+/** The first ones matter most; whatever would stand on top of an earlier one is left out. */
+function withoutClashes(labels: readonly Label[]): Label[] {
+  const from = (l: Label) => l.x - widthOf(l.text, l.size) * { start: 0, middle: 0.5, end: 1 }[l.anchor];
+  const clash = (a: Label, b: Label) => Math.abs(a.y - b.y) < 28 && from(a) < from(b) + widthOf(b.text, b.size) + 8 && from(b) < from(a) + widthOf(a.text, a.size) + 8;
+  return labels.reduce<Label[]>((kept, l) => (kept.some((k) => clash(k, l)) ? kept : [...kept, l]), []);
+}
+
 /**
  * All bids of one side in order of price: every bid is a block, as wide as its MW and as
  * high as its price, best bid first. Bids that do not fit stand apart on the left and do
@@ -101,28 +111,16 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
   const lastIn = inside.findLast((b) => b.taken > 0);
   const firstOut = lastIn && inside.find((b) => b.taken === 0);
 
-  // Drawn last, on top of the dashed line.
-  const labels: JSX.Element[] = [];
-  const block = (b: BoardBid, x: number, named: 'refused' | 'in' | 'out' | null) => {
+  const block = (b: BoardBid, x: number) => {
     const w = b.mw * unit;
     const tall = Math.max(6, Math.abs(y(b.price) - zero));
     const from = Math.min(zero, y(b.price));
-    const label = t.f.eur(b.price);
-    const size = Math.min(30, (w - 6) / (label.length * 0.5));
     const refused = b.misfit !== null || b.blocked !== null;
     const taken = b.taken > 0;
     // The last one in is often used only partly: then its picture stands in the part that is used.
     const part = taken ? Math.max(1, (w * b.taken) / b.mw) : w;
     const icon = Math.min(56, part - 12, tall - 12);
     const kind = b.kind ?? OTHERS[b.id];
-    const above = (b.price < 0 ? zero : y(b.price)) - 12;
-    const show = size >= 22 || named !== null;
-    if (show) {
-      // In a full room the blocks are thinner than their price: then the last one in and the first one out each look away from the edge.
-      const side = size >= 22 || named === 'refused' ? null : named;
-      const [tx, anchor] = side === 'in' ? [x + w - 8, 'end'] as const : side === 'out' ? [x + 8, 'start'] as const : [x + w / 2, 'middle'] as const;
-      labels.push(<text key={b.id} x={tx} y={above} font-size={named ? Math.max(26, size) : size} text-anchor={anchor} class="strong halo">{label}</text>);
-    }
     return (
       <g key={b.id}>
         <rect x={x + 1.5} y={from} width={w - 3} height={tall} rx="4" class={refused ? 'bid refused' : 'bid'} />
@@ -138,17 +136,44 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
     at += b.mw;
     return (
       <g key={b.id}>
-        {block(b, x, 'refused')}
+        {block(b, x)}
         <text x={x} y={Math.min(zero, y(b.price)) - 46} font-size="26" class="strong">{b.misfit ? t.host.board.tooShort(DECOY_MINUTES) : t.host.board.full}</text>
       </g>
     );
   });
   at = 0;
-  const blocks = inside.map((b) => {
+  const xs = inside.map((b) => {
     const x = start + at * unit;
     at += b.mw;
-    return block(b, x, b === lastIn ? 'in' : b === firstOut ? 'out' : null);
+    return x;
   });
+  const blocks = inside.map((b, i) => block(b, xs[i]!));
+
+  // ---- prices
+  const label = (b: BoardBid, x: number, anchor: Label['anchor'], size: number): Label => ({ text: t.f.eur(b.price), x, anchor, size, y: (b.price < 0 ? zero : y(b.price)) - 12 });
+  const roomy = (b: BoardBid, w: number, size: number) => widthOf(t.f.eur(b.price), size) <= w - 6;
+  // In a full room the blocks are thinner than their price: then the last one in and the first one out each look away from the edge.
+  const beside = (b: BoardBid | undefined, side: 'end' | 'start') => {
+    if (!b) return [];
+    const x = xs[inside.indexOf(b)]!;
+    const w = b.mw * unit;
+    return [roomy(b, w, 26) ? label(b, x + w / 2, 'middle', roomy(b, w, 30) ? 30 : 26) : label(b, side === 'end' ? x + w - 8 : x + 8, side, 26)];
+  };
+  const refusedLabels = out.map((b, i) => label(b, (sumMw(out.slice(0, i)) + b.mw / 2) * unit, 'middle', 30));
+  // A price above every block if they are wide enough, otherwise one for all neighbours with the same price.
+  const each = inside.every((b) => roomy(b, b.mw * unit, 22));
+  const steps: Label[] = [];
+  for (let i = 0; i < inside.length; ) {
+    const b = inside[i]!;
+    let end = i + 1;
+    while (!each && end < inside.length && inside[end]!.price === b.price && inside[end]!.taken > 0 === b.taken > 0) end++;
+    const w = sumMw(inside.slice(i, end)) * unit;
+    const size = [30, 26, 22].find((s) => roomy(b, w, s));
+    const named = [lastIn, firstOut].some((n) => n && inside.indexOf(n) >= i && inside.indexOf(n) < end);
+    if (size && !named) steps.push(label(b, xs[i]! + w / 2, 'middle', size));
+    i = end;
+  }
+  const labels = withoutClashes([...refusedLabels, ...beside(lastIn, 'end'), ...beside(firstOut, 'start'), ...steps]);
   const edge = lastIn ? start + sumMw(inside.slice(0, inside.indexOf(lastIn) + 1)) * unit : 0;
   const needX = start + need * unit;
   const flag = needX > width * 0.7;
@@ -159,7 +184,8 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
       <line class="axis" x1="0" x2={width} y1={zero} y2={zero} />
       <line class="need" x1={needX} x2={needX} y1="34" y2={height - bottom + 8} />
       <text x={needX + (flag ? -12 : 12)} y="28" font-size="30" class="strong" text-anchor={flag ? 'end' : 'start'}>{needText}</text>
-      {labels}
+      {/* On top of the dashed line. */}
+      {labels.map((l) => <text key={`${l.text} ${l.x}`} x={l.x} y={l.y} font-size={l.size} text-anchor={l.anchor} class="strong halo">{l.text}</text>)}
       {lastIn && <text x={edge - 6} y={height - 10} font-size="26" class="strong" text-anchor="end">{t.host.board.lastIn}</text>}
       {firstOut && <text x={edge + 10} y={height - 10} font-size="26" text-anchor="start">{t.host.board.firstOut}</text>}
     </svg>

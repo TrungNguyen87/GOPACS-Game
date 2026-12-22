@@ -64,6 +64,7 @@ export function PhoneScreen({ session, lang, onLang }: { session: Session<Player
       <div class={`phone is-${view.kind}`} lang={lang} data-at={view.at}>
         <header class="ph-head">
           <b>{view.name}</b>
+          <span class="ph-turn">{t.phone.turn}</span>
           <button type="button" lang={lang === 'en' ? 'nl' : 'en'} onClick={() => onLang(lang === 'en' ? 'nl' : 'en')}>{t.phone.lang}</button>
         </header>
         <TimeBar view={view} serverNow={serverNow} />

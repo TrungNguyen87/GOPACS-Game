@@ -87,13 +87,13 @@
 .join-card p { font-size: 32px; line-height: 1.5; }
 .join-card .code { font-size: 92px; line-height: 1; vertical-align: -0.14em; }
 .lobby-side { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); min-height: 0; color: #fff; }
-.lobby-side.many { grid-template-rows: auto auto minmax(0, 1fr); }
-.lobby-side.many .title { font-size: 84px; }
+.lobby-side.compact { grid-template-rows: auto auto minmax(0, 1fr); }
+.lobby-side.compact .title { font-size: 84px; }
 .host .title { font-size: 150px; line-height: 0.95; }
 .subtitle { margin: 12px 0 36px; font-size: 44px; }
 .waiting { font-size: 40px; }
 .hint { margin-bottom: 24px; font-size: 32px; }
-.many .hint { margin: 14px 0 20px; }
+.compact .hint { margin: 14px 0 20px; }
 .names { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 14px; overflow: hidden; margin: 0; padding: 0; list-style: none; font: 700 40px/1 var(--display); }
 .names li { padding: 12px 22px; border-radius: 14px; background: rgb(12 18 48 / 0.62); color: #fff; }
 .names li.lit { background: #ffd782; color: var(--ink); box-shadow: 0 0 34px 6px rgb(255 215 130 / 0.75); }

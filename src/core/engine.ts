@@ -282,6 +282,17 @@ export function addHeld(s: State, dayId: DayId, seat: number, from: number, to: 
   }
 }
 
+/** The part of an hour that will count if nothing changes any more. `since` is when the finger that is still down went down. */
+export function shareSoFar(day: DayState, seat: number, i: number, since: number | null): number {
+  let counts = 0;
+  for (let q = 0; q < HOLD.quarters; q++) {
+    const end = hourStart(day.startsAt!, i) + (q + 1) * HOLD.quarter;
+    const still = since === null ? 0 : Math.min(HOLD.quarter, Math.max(0, end - since));
+    if ((day.held[seat]?.[i * HOLD.quarters + q] ?? 0) + still >= HOLD.enough) counts++;
+  }
+  return counts / HOLD.quarters;
+}
+
 /** The meter is read. `automatic` seats (computers, lost phones) always deliver. */
 export function readMeters(s: State, dayId: DayId, automatic: (seat: number) => boolean): void {
   const day = s.days[dayId]!;

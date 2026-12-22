@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { HOLD, HOUR_MS } from '../../core/engine';
 import { MOVES, placeFor, type Action, type Place } from '../../core/scenario';
 import type { Facts, HoldHour, HostView } from '../../core/view';
@@ -491,17 +491,14 @@ export function HoldBoard({ view, serverNow }: SceneProps) {
   const H = t.host.hold;
   const now = useNow(serverNow);
   const hours = view.hold!;
-  const kept = useRef<Record<string, { relief: number; counter: number }>>({});
   const first = hours[0]!.startsAt;
   const last = hours.at(-1)!.startsAt + HOUR_MS;
   const before = now < first;
 
   const panel = (h: HoldHour) => {
-    const key = `${view.at}:${h.hour}`;
     const running = now >= h.startsAt && now < h.startsAt + HOUR_MS;
-    // When the hour is over people let go; the board keeps what was there at the end.
-    if (running || now < h.startsAt) kept.current[key] = { relief: h.relief, counter: h.counter };
-    const { relief, counter } = kept.current[key] ?? { relief: h.relief, counter: h.counter };
+    // When the hour is over people let go, but what the meter saw stays.
+    const { relief, counter } = now < h.startsAt + HOUR_MS ? h : h.read;
     const left = Math.max(0, h.need - relief);
     const quarter = Math.min(HOLD.quarters, Math.max(0, Math.floor((now - h.startsAt) / HOLD.quarter)));
     const state = running ? 'now' : now < h.startsAt ? 'later' : 'past';
