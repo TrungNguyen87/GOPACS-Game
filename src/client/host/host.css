@@ -80,7 +80,7 @@
 .picture .head { color: #fff; }
 .picture.sun .head { color: var(--ink); }
 .picture .head h1 { font-size: 84px; }
-.picture .head .sub { font-size: 40px; }
+.picture .head .sub { font-size: 40px; text-wrap: balance; }
 
 /* The names get what is left, never more: the settings stay on the screen in a full room. */
 .lobby { display: grid; grid-template-columns: 640px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 40px 64px; height: 100%; }
