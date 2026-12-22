@@ -87,7 +87,8 @@
 .join-card { grid-row: 1 / 3; align-self: center; display: grid; gap: 20px; justify-items: center; text-align: center; padding: 40px; }
 .join-card h2 { font-size: 50px; }
 .join-card .qr { width: 540px; }
-.join-card p { font-size: 32px; line-height: 1.5; }
+.join-card p { justify-self: stretch; font-size: 32px; line-height: 1.5; }
+.type-code, .address span { white-space: nowrap; }
 .join-card .code { font-size: 92px; line-height: 1; vertical-align: -0.14em; }
 .lobby-side { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); min-height: 0; color: #fff; }
 .lobby-side.compact { grid-template-rows: auto auto minmax(0, 1fr); }

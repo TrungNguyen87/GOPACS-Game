@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { ClientMsg, Lang } from '../../core/protocol';
 import type { HostView } from '../../core/view';
@@ -157,13 +157,24 @@ export function Overlay({ title, onClose, children }: { title: string; onClose: 
   );
 }
 
+/** For a camera that does not work. The address breaks after a dot only: a hyphen at the end of a line leaves people guessing. */
+export function TypeToJoin({ at, code }: { at: string; code: string }) {
+  const L = useT().host.lobby;
+  return (
+    <p>
+      {L.or} <b class="address">{at.match(/[^.]+\.?/g)!.map((part, i) => <Fragment key={i}><wbr /><span>{part}</span></Fragment>)}</b><br />
+      <span class="type-code">{L.code} <strong class="code">{code}</strong></span>
+    </p>
+  );
+}
+
 export function JoinWindow({ url, joinAt, code, onClose }: { url: string; joinAt: string; code: string; onClose: () => void }) {
   const t = useT();
   return (
     <Overlay title={t.host.lobby.h} onClose={onClose}>
       <div class="join-window">
         <Qr url={url} label={url} />
-        <p>{t.host.lobby.or} <b>{joinAt}</b><br />{t.host.lobby.code} <strong class="code">{code}</strong></p>
+        <TypeToJoin at={joinAt} code={code} />
       </div>
     </Overlay>
   );

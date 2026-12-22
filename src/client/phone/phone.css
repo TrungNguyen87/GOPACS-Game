@@ -5,6 +5,8 @@
 .phone {
   container-type: size; position: relative; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
   width: 100%; height: 100%; max-width: 34rem; margin-inline: auto; background: var(--ground); overflow: hidden;
+  /* On a tablet, or a phone on its side, there is room beside the page. */
+  box-shadow: 0 0 0 100vmax #cfd8de;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .ph-head { grid-row: 1; display: flex; justify-content: space-between; align-items: center; height: 2.9rem; padding: 0 0.4rem 0 1rem; background: var(--ink); color: #fff; }

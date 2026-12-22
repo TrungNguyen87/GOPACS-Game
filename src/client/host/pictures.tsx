@@ -12,6 +12,7 @@ import { Figure } from '../art/people';
 import { useT } from '../text/lang';
 import { LangSwitch, Qr } from '../ui/bits';
 import { LoadChart } from '../ui/charts';
+import { TypeToJoin } from './frame';
 import { Head, type SceneProps } from './stage';
 
 /** Scenes that play in the city. The sky is where the words go. */
@@ -63,7 +64,7 @@ export function Lobby({ view, send, joinAt, joinUrl }: SceneProps & { send: (msg
         <div class="card join-card">
           <h2>{L.h}</h2>
           <Qr url={joinUrl} label={`QR: ${joinUrl}`} />
-          <p>{L.or} <b>{joinAt}</b><br />{L.code} <strong class="code">{view.code}</strong></p>
+          <TypeToJoin at={joinAt} code={view.code} />
         </div>
         <div class={`lobby-side${compact ? ' compact' : ''}`}>
           <h1 class="title">{t.title}</h1>

@@ -147,10 +147,15 @@ describe('the connection of a phone', () => {
     // It opens after all, but nobody listens to it any more.
     hanging.onopen?.();
     expect(hanging.sent).toEqual([]);
+    // The next one may take twice as long: the network can also be just slow.
+    vi.advanceTimersByTime(14_500);
+    expect(FakeSocket.all).toHaveLength(3);
+    vi.advanceTimersByTime(2_500);
+    expect(FakeSocket.all).toHaveLength(4);
     newest().opens();
     expect(newest().sent[0]).toContain('"t":"join"');
     vi.advanceTimersByTime(14_000);
-    expect(FakeSocket.all).toHaveLength(3);
+    expect(FakeSocket.all).toHaveLength(4);
     expect(seen.at(-1)).toBe('open');
   });
 

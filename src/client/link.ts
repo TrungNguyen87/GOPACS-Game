@@ -20,6 +20,8 @@ export interface LinkHandlers {
 
 /** On bad Wi-Fi an attempt can hang for minutes, and some versions of Safari never finish one. */
 const OPEN_WITHIN_MS = 8_000;
+/** But a network can also be just slow, so each next attempt gets more time, up to this. */
+const OPEN_AT_LAST_MS = 24_000;
 const PING_EVERY_MS = 15_000;
 const PONG_WITHIN_MS = 6_000;
 const MAX_WAIT_MS = 5_000;
@@ -42,6 +44,7 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
   let attempt = 0;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let opening: ReturnType<typeof setTimeout> | undefined;
+  let patience = OPEN_WITHIN_MS;
   let ping: ReturnType<typeof setInterval> | undefined;
   let pongDue: ReturnType<typeof setTimeout> | undefined;
   /** Sent, but without any proof that it arrived. */
@@ -93,9 +96,13 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
     if (closed) return;
     const ws = new WebSocket(url);
     socket = ws;
-    opening = setTimeout(giveUp, OPEN_WITHIN_MS);
+    opening = setTimeout(() => {
+      patience = Math.min(OPEN_AT_LAST_MS, patience + OPEN_WITHIN_MS);
+      giveUp();
+    }, patience);
     ws.onopen = () => {
       clearTimeout(opening);
+      patience = OPEN_WITHIN_MS;
       const hello = handlers.hello();
       if (hello) ws.send(JSON.stringify(hello));
       for (const data of unsure) ws.send(data);
