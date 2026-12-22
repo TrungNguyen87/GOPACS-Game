@@ -37,8 +37,9 @@ const origin = host ? `http://${host}:${port}` : undefined;
 const line = '─'.repeat(64);
 console.log(`\n${line}`);
 if (origin) {
-  console.log(`  Open this address on the central computer:\n\n      ${origin}\n`);
-  console.log('  Phones must be on the same Wi-Fi. They join with the QR code.');
+  // Only on localhost may a page keep the screen of the laptop awake.
+  console.log(`  Open this on this computer, and start a game:\n\n      http://localhost:${port}\n`);
+  console.log(`  Phones on the same Wi-Fi join with the QR code, at ${origin}`);
   if (found.length > 1 && !option('host')) console.log(`  Other addresses of this computer: ${found.slice(1).join(', ')}\n  (choose one with: npm run play -- --host <address>)`);
   console.log('  Phones cannot connect? Guest and company Wi-Fi often block this;\n  then put the game online instead (README, "Option 2: online, with Cloudflare").');
 } else {

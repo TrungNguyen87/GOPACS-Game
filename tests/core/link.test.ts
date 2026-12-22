@@ -13,7 +13,6 @@ class FakeSocket {
   onopen: (() => void) | null = null;
   onmessage: ((e: { data: string }) => void) | null = null;
   onclose: ((e: { code: number }) => void) | null = null;
-  onerror: (() => void) | null = null;
 
   constructor(readonly url: string) {
     FakeSocket.all.push(this);
@@ -132,6 +131,26 @@ describe('the connection of a phone', () => {
     old.onclose?.({ code: 1006 });
     vi.advanceTimersByTime(3_000);
     expect(FakeSocket.all).toHaveLength(2);
+    expect(seen.at(-1)).toBe('open');
+  });
+
+  it('does not wait for an attempt that hangs', () => {
+    newest().drops();
+    vi.advanceTimersByTime(400);
+    const hanging = newest();
+    // A slow network gets its time, but not for ever.
+    vi.advanceTimersByTime(7_500);
+    expect(FakeSocket.all).toHaveLength(2);
+    vi.advanceTimersByTime(2_000);
+    expect(FakeSocket.all).toHaveLength(3);
+    expect(hanging.readyState).toBe(FakeSocket.CLOSED);
+    // It opens after all, but nobody listens to it any more.
+    hanging.onopen?.();
+    expect(hanging.sent).toEqual([]);
+    newest().opens();
+    expect(newest().sent[0]).toContain('"t":"join"');
+    vi.advanceTimersByTime(14_000);
+    expect(FakeSocket.all).toHaveLength(3);
     expect(seen.at(-1)).toBe('open');
   });
 

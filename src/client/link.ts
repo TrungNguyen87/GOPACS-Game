@@ -18,6 +18,8 @@ export interface LinkHandlers {
   onStatus(status: LinkStatus): void;
 }
 
+/** On bad Wi-Fi an attempt can hang for minutes, and some versions of Safari never finish one. */
+const OPEN_WITHIN_MS = 8_000;
 const PING_EVERY_MS = 15_000;
 const PONG_WITHIN_MS = 6_000;
 const MAX_WAIT_MS = 5_000;
@@ -39,6 +41,7 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
   let closed = false;
   let attempt = 0;
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let opening: ReturnType<typeof setTimeout> | undefined;
   let ping: ReturnType<typeof setInterval> | undefined;
   let pongDue: ReturnType<typeof setTimeout> | undefined;
   /** Sent, but without any proof that it arrived. */
@@ -48,6 +51,7 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
 
   const stopTimers = () => {
     clearTimeout(retry);
+    clearTimeout(opening);
     clearInterval(ping);
     clearTimeout(pongDue);
     pongDue = undefined;
@@ -64,15 +68,17 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
     retry = setTimeout(connect, wait);
   };
 
+  const giveUp = () => {
+    const dead = socket;
+    if (dead) dead.onopen = dead.onclose = dead.onmessage = null;
+    dead?.close();
+    lost();
+  };
+
   // A phone can hold a dead socket for minutes without noticing.
   const waitForPong = () => {
     clearTimeout(pongDue);
-    pongDue = setTimeout(() => {
-      const dead = socket;
-      if (dead) dead.onclose = dead.onmessage = dead.onerror = null;
-      dead?.close();
-      lost();
-    }, PONG_WITHIN_MS);
+    pongDue = setTimeout(giveUp, PONG_WITHIN_MS);
   };
 
   const checkAlive = () => {
@@ -87,7 +93,9 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
     if (closed) return;
     const ws = new WebSocket(url);
     socket = ws;
+    opening = setTimeout(giveUp, OPEN_WITHIN_MS);
     ws.onopen = () => {
+      clearTimeout(opening);
       const hello = handlers.hello();
       if (hello) ws.send(JSON.stringify(hello));
       for (const data of unsure) ws.send(data);

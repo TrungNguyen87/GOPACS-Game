@@ -172,6 +172,13 @@ export const en = {
     cancel: 'Cancel',
   },
   lost: 'Connection lost. Trying again…',
+  stuck: {
+    h: 'No connection yet',
+    s: 'This page keeps trying.',
+    online: 'Does it take long? Try another network, such as mobile data.',
+    local: 'Does it take long? Load this page again, or play together with a neighbour.',
+    apple: 'An update may help: Safari 26.0 to 26.2 often cannot do this on a local network.',
+  },
   noRoom: 'This game does not exist any more.',
   wrongHost: 'Open this page in the browser that started the game.',
   home: 'To the first page',

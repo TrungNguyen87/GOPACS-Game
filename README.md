@@ -46,12 +46,13 @@ Good for a trial, and for places with their own Wi-Fi. Nothing leaves the room.
 npm run play
 ```
 
-The command prints an address such as `http://192.168.1.20:8787`. Open that address on the laptop
-and start a game; the QR code then points to the right place. Phones must be on the same Wi-Fi.
+Open http://localhost:8787 on the laptop and start a game. The QR code shows phones the way, to an
+address such as `http://192.168.1.20:8787`. Phones must be on the same Wi-Fi.
 If the firewall asks whether the program may use the network, allow it.
 
 Guest and company Wi-Fi often stops devices from seeing each other. Then phones cannot connect,
-and you need option 2.
+and you need option 2. The same goes for iPhones and iPads that still have iOS 26.0 to 26.2: Safari
+often [cannot reach a game on the local network](https://github.com/jetkvm/kvm/issues/1098) there. Later versions can.
 
 ### Option 2: online, with Cloudflare
 
@@ -163,12 +164,16 @@ npm run dev
 Open http://localhost:8787, kies rechtsboven **Nederlands** en dan **Probeer het in je eentje**.
 
 **Met een groep, op je eigen laptop.** Lees eerst de [handleiding voor de begeleider](docs/BEGELEIDER.md).
-Zijn alle telefoons op dezelfde wifi, dan is je laptop genoeg. Open daarop het adres dat dit commando laat zien.
-Vraagt de firewall of het programma het netwerk mag gebruiken, sta dat dan toe.
+Zijn alle telefoons op dezelfde wifi, dan is je laptop genoeg. Vraagt de firewall of het programma het netwerk
+mag gebruiken, sta dat dan toe.
 
 ```bash
 npm run play
 ```
+
+Open daarna http://localhost:8787 op je laptop en start een spel. De QR-code wijst telefoons de weg. Op iPhones
+en iPads met iOS 26.0 tot en met 26.2 [lukt dat vaak niet](https://github.com/jetkvm/kvm/issues/1098): Safari vindt
+een spel op een lokaal netwerk dan niet. Nieuwere versies kunnen het wel.
 
 **Met een groep, online.** Op gastwifi en bedrijfsnetwerken kunnen apparaten elkaar vaak niet zien. Zet het
 spel dan online met een [Cloudflare-account](https://dash.cloudflare.com/sign-up). Log één keer in:

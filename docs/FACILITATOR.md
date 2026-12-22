@@ -129,6 +129,7 @@ confidential, so ours are invented. The [design notes](DESIGN.md) list every sim
 | What you see | What to do |
 |---|---|
 | A phone finds nothing after scanning | It is on another network. Try mobile data if the game is online |
+| A phone says “No connection yet” | Load the page again. Is the game not online, but on your own Wi-Fi? Then iPhones and iPads with iOS 26.0 to 26.2 often fail: update them, or let people share a phone |
 | Somebody closed the page | Scan again with the same phone. Name, customers and points are still there |
 | Somebody leaves | Nothing. The computer takes over their customers |
 | Somebody comes in late | Press J. They take over two customers from the computer |

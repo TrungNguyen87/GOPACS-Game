@@ -7,6 +7,7 @@ import { openSocket } from '../link';
 import { useAwake, useSession, type Session } from '../session';
 import { recall, remember } from '../storage';
 import { chooseLang, startLang, TextContext, TEXTS, usePageLang, useT } from '../text/lang';
+import { Connecting } from '../ui/connecting';
 import { useSecondsLeft } from '../ui/controls';
 import { MeetPanel, Panel } from './panels';
 import { Customers } from './parts';
@@ -140,13 +141,19 @@ export function PhoneScreen({ session, lang, onLang }: { session: Session<Player
 
 // ---------------------------------------------------------------- the real thing
 
+/** One tap to the other language, written in that language. */
+function OtherLang({ lang, onLang }: { lang: Lang; onLang: (lang: Lang) => void }) {
+  const other = lang === 'en' ? 'nl' : 'en';
+  return <button type="button" class="link lang" lang={other} onClick={() => onLang(other)}>{TEXTS[lang].phone.lang}</button>;
+}
+
 function JoinForm({ lang, onLang, onJoin }: { lang: Lang; onLang: (lang: Lang) => void; onJoin: (name: string) => void }) {
   const t = useT();
   const J = t.phone.join;
   const [name, setName] = useState(() => recall('name') ?? '');
   return (
     <form class="join-form" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onJoin(name.trim()); }}>
-      <button type="button" class="link lang" lang={lang === 'en' ? 'nl' : 'en'} onClick={() => onLang(lang === 'en' ? 'nl' : 'en')}>{t.phone.lang}</button>
+      <OtherLang lang={lang} onLang={onLang} />
       <h1>{t.title}</h1>
       <p>{t.subtitle}</p>
       <label>{J.name}<input value={name} maxLength={MAX_NAME_LENGTH} autocomplete="given-name" autocapitalize="words" enterkeyhint="go" required onInput={(e) => setName(e.currentTarget.value)} /></label>
@@ -203,6 +210,6 @@ export function PhoneApp({ code }: { code: string }) {
       session.send({ t: 'join', token, name });
     };
     screen = <JoinForm lang={lang} onLang={pickLang} onJoin={join} />;
-  } else screen = <div class="join-form"><p>{status === 'lost' ? t.lost : '…'}</p></div>;
+  } else screen = <Connecting lost={status === 'lost'} phone><OtherLang lang={lang} onLang={pickLang} /></Connecting>;
   return <TextContext.Provider value={t}><div class="full-page">{screen}</div></TextContext.Provider>;
 }

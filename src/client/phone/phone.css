@@ -191,6 +191,8 @@
 .join-form input { height: 3.6rem; padding: 0 1rem; border: 3px solid var(--ink); border-radius: 0.9rem; background: #fff; font: 700 1.5rem/1 var(--display); }
 .join-form small { font-size: 0.95rem; color: var(--ink-2); }
 .join-form .lang { justify-self: end; }
+.stuck { display: grid; gap: 0.75rem; }
+.join-form .stuck h1 { font-size: 2.2rem; }
 a.btn { text-decoration: none; }
 
 /* A phone on its side, or with large text: "Accept" must be in sight while it rings. */

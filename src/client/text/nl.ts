@@ -159,6 +159,13 @@ export const nl: Texts = {
     cancel: 'Annuleer',
   },
   lost: 'Verbinding kwijt. Ik probeer het opnieuw…',
+  stuck: {
+    h: 'Nog geen verbinding',
+    s: 'Deze pagina blijft het proberen.',
+    online: 'Duurt het lang? Probeer een ander netwerk, zoals mobiele data.',
+    local: 'Duurt het lang? Laad de pagina opnieuw, of speel samen met je buur.',
+    apple: 'Een update kan helpen: Safari 26.0 tot en met 26.2 kan dit vaak niet op een lokaal netwerk.',
+  },
   noRoom: 'Dit spel bestaat niet meer.',
   wrongHost: 'Open deze pagina in de browser waarin het spel is gestart.',
   home: 'Naar de eerste pagina',

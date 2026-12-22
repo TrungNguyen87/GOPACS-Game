@@ -132,6 +132,7 @@ service provider* (CSP). Zie [gopacs.eu](https://www.gopacs.eu/).
 | Wat je ziet | Wat je doet |
 |---|---|
 | Een telefoon vindt niets na het scannen | Die zit op een ander netwerk. Staat het spel online, probeer dan mobiele data |
+| Een telefoon zegt ‘Nog geen verbinding’ | Laad de pagina opnieuw. Staat het spel niet online, maar op je eigen wifi? Dan gaat het bij iPhones en iPads met iOS 26.0 tot en met 26.2 vaak mis: werk ze bij, of laat mensen samen spelen |
 | Iemand heeft de pagina gesloten | Opnieuw scannen met dezelfde telefoon. Naam, klanten en punten zijn er nog |
 | Iemand gaat weg | Niets. De computer neemt de klanten over |
 | Iemand komt later binnen | Druk op J. De nieuwe speler neemt twee klanten over van de computer |

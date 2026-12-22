@@ -3,6 +3,11 @@
   "name": "gopacs-game",
   "main": "src/server/worker.ts",
   "compatibility_date": "2026-12-15",
+  // Messages are small, so compressing them only costs computing time and memory. And Safari has closed
+  // connections because of compressed messages: https://github.com/coder/websocket/issues/218 (Mac) and
+  // https://github.com/prime-radiant-inc/evener/pull/7987 (iPhone). This counts online; on a laptop
+  // `wrangler dev` puts a server of its own in front, which compresses whatever we ask.
+  "compatibility_flags": ["no_web_socket_compression"],
   "upload_source_maps": true,
   "observability": { "enabled": true },
   "assets": {
