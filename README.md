@@ -48,6 +48,7 @@ npm run play
 
 The command prints an address such as `http://192.168.1.20:8787`. Open that address on the laptop
 and start a game; the QR code then points to the right place. Phones must be on the same Wi-Fi.
+If the firewall asks whether the program may use the network, allow it.
 
 Guest and company Wi-Fi often stops devices from seeing each other. Then phones cannot connect,
 and you need option 2.
@@ -147,7 +148,7 @@ afgeroepen, en met redispatch op de dag zelf.
 - **Bijgewerkt tot december 2026**, met GOPACS Auctions (oktober 2026) en afroepen door TenneT (november 2026)
 
 Dit is een leerspel. Het is niet gemaakt of goedgekeurd door GOPACS of een netbeheerder. Bedrijven en
-prijzen zijn verzonnen.
+prijzen zijn verzonnen; [wat echt is en wat niet](docs/DESIGN.md) staat op een rij, met bronnen (in het Engels).
 
 **Zelf proberen.** Installeer [Node.js](https://nodejs.org) 22.19 of nieuwer en typ in deze map:
 
@@ -162,7 +163,8 @@ npm run dev
 Open http://localhost:8787, kies rechtsboven **Nederlands** en dan **Probeer het in je eentje**.
 
 **Met een groep, op je eigen laptop.** Lees eerst de [handleiding voor de begeleider](docs/BEGELEIDER.md).
-Zijn alle telefoons op dezelfde wifi, dan is je laptop genoeg. Open daarop het adres dat dit commando laat zien:
+Zijn alle telefoons op dezelfde wifi, dan is je laptop genoeg. Open daarop het adres dat dit commando laat zien.
+Vraagt de firewall of het programma het netwerk mag gebruiken, sta dat dan toe.
 
 ```bash
 npm run play
