@@ -1,3 +1,4 @@
+import type { JSX } from 'preact';
 import type { Chart } from '../../core/engine';
 import type { Action } from '../../core/scenario';
 import type { BoardBid } from '../../core/view';
@@ -40,7 +41,7 @@ export function LoadChart({ chart, width = 1100, height = 560 }: { chart: Chart;
               {contract > 0 && <rect x={x + 1.5} y={y(mw) + 1.5} width={w - 3} height={contract - 4} rx="4" class="removed by-contract" />}
               {redispatch > 0 && <rect x={x + 1.5} y={y(mw) + 1.5} width={w - 3} height={redispatch - 4} rx="4" class="removed by-redispatch" />}
               {ghost >= 34 && <text x={x + w / 2} y={y(mw) + ghost / 2 + 9} font-size="26" text-anchor="middle" class="strong">−{t.f.num(mw - load)}</text>}
-              {special[i] && <text x={x + w / 2} y={y(mw) - 14} font-size="34" text-anchor="middle" class="strong">{t.f.num(mw)}</text>}
+              {mw > limit && <text x={x + w / 2} y={y(mw) - 14} font-size="34" text-anchor="middle" class="strong halo">{t.f.num(mw)}</text>}
               <text x={x + w / 2} y={height - 12} font-size="25" text-anchor="middle" class={special[i] ? 'strong' : ''}>{step >= 84 || i % 2 === 0 ? t.f.clock(from + i) : ''}</text>
             </g>
           );
@@ -96,7 +97,9 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
   const lastIn = inside.findLast((b) => b.taken > 0);
   const firstOut = lastIn && inside.find((b) => b.taken === 0);
 
-  const block = (b: BoardBid, x: number, named: string | null) => {
+  // Drawn last, on top of the dashed line.
+  const labels: JSX.Element[] = [];
+  const block = (b: BoardBid, x: number, named: 'refused' | 'in' | 'out' | null) => {
     const w = b.mw * unit;
     const tall = Math.max(6, Math.abs(y(b.price) - zero));
     const from = Math.min(zero, y(b.price));
@@ -105,13 +108,18 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
     const icon = Math.min(56, w - 12, tall - 12);
     const refused = b.misfit !== null || b.blocked !== null;
     const above = (b.price < 0 ? zero : y(b.price)) - 12;
-    const show = size >= 17 || named !== null;
+    const show = size >= 22 || named !== null;
+    if (show) {
+      // In a full room the blocks are thinner than their price: then the last one in and the first one out each look away from the edge.
+      const side = size >= 22 || named === 'refused' ? null : named;
+      const [tx, anchor] = side === 'in' ? [x + w - 8, 'end'] as const : side === 'out' ? [x + 8, 'start'] as const : [x + w / 2, 'middle'] as const;
+      labels.push(<text key={b.id} x={tx} y={above} font-size={named ? Math.max(26, size) : size} text-anchor={anchor} class="strong halo">{label}</text>);
+    }
     return (
       <g key={b.id}>
         <rect x={x + 1.5} y={from} width={w - 3} height={tall} rx="4" class={refused ? 'bid refused' : 'bid'} />
         {b.taken > 0 && <rect x={x + 1.5} y={from} width={Math.max(1, (w * b.taken) / b.mw - 3)} height={tall} rx="4" class={`bid taken ${tone}`} />}
         {icon >= 26 && b.kind && <Glyph kind={b.kind} x={x + (w - icon) / 2} y={from + tall - icon - 6} size={icon} color={b.taken === b.mw ? '#fff' : '#4a525d'} tile={b.taken === b.mw ? `var(--${tone})` : '#dfe4e8'} />}
-        {show && <text x={x + w / 2} y={above} font-size={named ? Math.max(24, size) : size} text-anchor="middle" class="strong">{label}</text>}
       </g>
     );
   };
@@ -137,12 +145,13 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
   const needX = start + need * unit;
   const flag = needX > width * 0.7;
   return (
-    <svg class="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${needText}. ${lastIn ? `${t.host.board.lastIn}: ${t.f.eur(lastIn.price)}` : ''}`}>
+    <svg class="chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMinYMax meet" role="img" aria-label={`${needText}. ${lastIn ? `${t.host.board.lastIn}: ${t.f.eur(lastIn.price)}` : ''}`}>
       {outBlocks}
       {blocks}
       <line class="axis" x1="0" x2={width} y1={zero} y2={zero} />
       <line class="need" x1={needX} x2={needX} y1="34" y2={height - bottom + 8} />
       <text x={needX + (flag ? -12 : 12)} y="28" font-size="30" class="strong" text-anchor={flag ? 'end' : 'start'}>{needText}</text>
+      {labels}
       {lastIn && <text x={edge - 6} y={height - 10} font-size="26" class="strong" text-anchor="end">{t.host.board.lastIn}</text>}
       {firstOut && <text x={edge + 10} y={height - 10} font-size="26" text-anchor="start">{t.host.board.firstOut}</text>}
     </svg>

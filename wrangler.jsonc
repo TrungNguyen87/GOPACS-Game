@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "gopacs-game",
   "main": "src/server/worker.ts",
-  "compatibility_date": "2026-12-22",
+  "compatibility_date": "2026-12-15",
   "upload_source_maps": true,
   "observability": { "enabled": true },
   "assets": {

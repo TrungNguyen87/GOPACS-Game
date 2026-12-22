@@ -56,7 +56,6 @@
   --win-lit: #ffd27a;
   --quay: #2a2a3d;
   --leaf: #32504a;
-  --sun: #f6efd2;
 }
 .city .stars { fill: #fff; fill-opacity: 0.8; }
 .city .sky-top { stop-color: var(--sky-top); }
@@ -64,6 +63,7 @@
 .city .water-top { stop-color: var(--water-top); }
 .city .water-low { stop-color: var(--water-low); }
 .city .sun { fill: var(--sun); }
+.city .moon { fill: #f6efd2; }
 .city .clouds { fill: var(--cloud); opacity: 0.85; }
 .city .far { fill: var(--far); }
 .city .mast { fill: #f3f5f5; }

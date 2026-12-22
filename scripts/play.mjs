@@ -57,7 +57,7 @@ const child = spawn(
     '--show-interactive-dev-session=false',
     ...(origin ? ['--var', `JOIN_ORIGIN:${origin}`] : []),
   ],
-  { stdio: 'inherit', env: { ...process.env, WRANGLER_SEND_METRICS: process.env.WRANGLER_SEND_METRICS ?? 'false' } },
+  { stdio: 'inherit', env: { ...process.env, WRANGLER_SEND_METRICS: process.env.WRANGLER_SEND_METRICS ?? 'false', WRANGLER_HIDE_BANNER: 'true' } },
 );
 child.on('exit', (code) => process.exit(code ?? 0));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));

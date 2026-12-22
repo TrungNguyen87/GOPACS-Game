@@ -61,7 +61,7 @@ export function PhoneScreen({ session, lang, onLang }: { session: Session<Player
   };
   return (
     <TextContext.Provider value={t}>
-      <div class={`phone ${view.kind}`} lang={lang} data-at={view.at}>
+      <div class={`phone is-${view.kind}`} lang={lang} data-at={view.at}>
         <header class="ph-head">
           <b>{view.name}</b>
           <button type="button" lang={lang === 'en' ? 'nl' : 'en'} onClick={() => onLang(lang === 'en' ? 'nl' : 'en')}>{t.phone.lang}</button>
@@ -146,5 +146,5 @@ export function PhoneApp({ code }: { code: string }) {
     };
     screen = <JoinForm lang={lang} onLang={pickLang} onJoin={join} />;
   } else screen = <div class="join-form"><p>{status === 'lost' ? t.lost : '…'}</p></div>;
-  return <TextContext.Provider value={t}><div class="phone-page">{screen}</div></TextContext.Provider>;
+  return <TextContext.Provider value={t}><div class="full-page">{screen}</div></TextContext.Provider>;
 }

@@ -24,11 +24,11 @@ function HostApp({ code }: { code: string }) {
     // On a laptop the page may be open on localhost, but phones need its address on the Wi-Fi.
     fetch('/api/info').then(async (r) => r.ok && setJoinOrigin(((await r.json()) as { joinOrigin: string }).joinOrigin)).catch(() => undefined);
   }, []);
+  let screen = <div class="join-form"><p>{session.status === 'lost' ? t.lost : '…'}</p></div>;
   if (session.refused === 'token' || session.refused === 'no-room') {
-    return <div class="join-form"><h1>{session.refused === 'token' ? t.wrongHost : t.noRoom}</h1><a class="btn quiet" href="/">{t.home}</a></div>;
-  }
-  if (!session.view) return <div class="join-form"><p>{session.status === 'lost' ? t.lost : '…'}</p></div>;
-  return <HostScreen session={session} joinOrigin={joinOrigin} online />;
+    screen = <div class="join-form"><h1>{session.refused === 'token' ? t.wrongHost : t.noRoom}</h1><a class="btn quiet" href="/">{t.home}</a></div>;
+  } else if (session.view) screen = <HostScreen session={session} joinOrigin={joinOrigin} online />;
+  return <div class="full-page">{screen}</div>;
 }
 
 function App() {

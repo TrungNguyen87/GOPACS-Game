@@ -14,6 +14,8 @@ import './city.css';
 export const DISTRICT_WIDTH = 480;
 export const PICTURE = { width: DISTRICT_WIDTH * 4, height: 540 };
 const QUAY = 420;
+/** Height of the tallest roof, with some air above it. */
+const SKYLINE = 330;
 
 type Shape = ComponentChildren;
 
@@ -354,11 +356,12 @@ const MARKS = Object.values(LOOK).sort((a, b) => a.index - b.index).map((l) => l
 export function City({ scene, hot = [], dark = [], eagles = false, only, sky = 0, id = 'city' }: CityState & { only?: number; sky?: number; id?: string }) {
   const shown = only === undefined ? [0, 1, 2, 3] : [only];
   const x0 = (only ?? 0) * DISTRICT_WIDTH;
-  const width = only === undefined ? PICTURE.width : DISTRICT_WIDTH;
+  // One district is a small picture: its skyline and the quay, without the water.
+  const box = only === undefined ? [0, -sky, PICTURE.width, PICTURE.height + sky] : [x0, QUAY - SKYLINE, DISTRICT_WIDTH, SKYLINE + 14];
   return (
     <svg
       class={`city ${scene}${eagles ? ' calm' : ''}`}
-      viewBox={`${x0} ${-sky} ${width} ${PICTURE.height + sky}`}
+      viewBox={box.join(' ')}
       preserveAspectRatio="xMidYMax slice"
       aria-hidden="true"
     >
@@ -374,7 +377,7 @@ export function City({ scene, hot = [], dark = [], eagles = false, only, sky = 0
       </defs>
       <rect y={-sky} width={PICTURE.width} height={QUAY + 6 + sky} fill={`url(#${id}-sky)`} />
       {scene === 'night' && <Stars sky={sky} />}
-      <circle class="sun" cx={scene === 'dusk' ? 1236 : 1420} cy={scene === 'dusk' ? 330 : 96 - sky * 0.4} r={scene === 'dusk' ? 62 : 44} />
+      {scene !== 'night' && <circle class="sun" cx={scene === 'dusk' ? 1236 : 1420} cy={scene === 'dusk' ? 330 : 96 - sky * 0.4} r={scene === 'dusk' ? 62 : 44} />}
       <Clouds />
       {/* far shore */}
       <path class="far" d="M0 420V352h60v-22h34v22h70v-40h22v40h120l24 -26l24 26h96v-34h40v34h90v-58h16v58h110l20 -20l20 20h100v-30h64v30h80v-48h28v48h130v-24h52v24h96l22 -28l22 28h110v-44h20v44h84v-26h60v26h92v-36h30v36h90V420z" />
@@ -398,6 +401,7 @@ export function City({ scene, hot = [], dark = [], eagles = false, only, sky = 0
       </g>
       {/* evening or storm light over everything drawn so far */}
       <rect y={-sky} width={PICTURE.width} height={PICTURE.height + sky} class="tint" />
+      {scene === 'night' && <path class="moon" transform={`translate(1420 ${96 - sky * 0.4})`} d="M14 -44A46 46 0 1 0 44 18A38 38 0 0 1 14 -44z" />}
       <rect y={QUAY - 2} width={PICTURE.width} height="16" class="quay" />
       <rect y={QUAY + 14} width={PICTURE.width} height={PICTURE.height - QUAY} fill={`url(#${id}-water)`} />
       <use href={`#${id}-land`} class="mirror" transform={`matrix(1 0 0 -.42 0 ${QUAY * 1.42 + 14})`} />

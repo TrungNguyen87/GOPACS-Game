@@ -3,6 +3,7 @@
 .chart text { font-family: var(--text); font-weight: 500; fill: var(--ink-2); }
 .chart .strong { font-family: var(--display); font-weight: 800; fill: var(--ink); }
 .chart text.on { fill: #fff; }
+.chart .halo { paint-order: stroke; stroke: #fff; stroke-width: 9; stroke-linejoin: round; }
 .chart .axis { stroke: #8b96a0; stroke-width: 2; }
 .chart .limit, .chart .need { stroke: var(--ink); stroke-width: 4; stroke-dasharray: 14 9; }
 .chart .load { fill: #c3cdd5; }

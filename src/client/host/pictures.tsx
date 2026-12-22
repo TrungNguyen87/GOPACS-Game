@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { SNAPSHOT, type Reality } from '../../core/reality';
 import type { ClientMsg } from '../../core/protocol';
+import { CABLE_MW, scaleFor } from '../../core/scenario';
 import type { Parts } from '../../core/script';
 import type { Person } from '../../core/view';
 import { ACTIONS, KADIJK, LOOK } from '../areas';
@@ -26,9 +27,12 @@ function Picture({ children, ...city }: CityState & { children: ComponentChildre
 const crowd = (n: number): string => (n <= 16 ? 'few' : n <= 45 ? 'some' : 'many');
 
 function Names({ people, only }: { people: readonly Person[]; only?: 'lit' }) {
-  const shown = only ? people.filter((p) => p.lit) : people;
+  const size = crowd(people.length);
+  // A hundred names do not fit. Whoever holds the button is looking for their own name, so they come first.
+  const all = size === 'many' ? [...people].reverse().sort((a, b) => Number(b.lit) - Number(a.lit)) : people;
+  const shown = only ? all.filter((p) => p.lit) : all;
   return (
-    <ul class={`names ${crowd(people.length)}`}>
+    <ul class={`names ${size}`}>
       {shown.map((p) => (
         <li key={p.id} class={`${p.lit ? 'lit' : ''}${p.online ? '' : ' off'}`}>
           {p.name}{p.ready && !only && <Sign name="yes" />}
@@ -47,7 +51,7 @@ export function Lobby({ view, send, joinAt, joinUrl }: SceneProps & { send: (msg
     <label class="switch">
       <input type="checkbox" role="switch" checked={view.parts[key]} onChange={(e) => send({ t: 'setup', parts: { [key]: e.currentTarget.checked } })} />
       <i aria-hidden="true" />
-      <span><b>{name}</b> {hint}</span>
+      <span><b>{name}</b> <em>{hint}</em></span>
     </label>
   );
   return (
@@ -64,7 +68,7 @@ export function Lobby({ view, send, joinAt, joinUrl }: SceneProps & { send: (msg
           {view.people.length === 0 ? <p class="waiting">{L.waiting}</p> : <Names people={view.people} />}
           {view.people.length > 0 && <p class="hint">{L.practise}</p>}
         </div>
-        <div class="card settings">
+        <div class={`card settings${crowd(view.people.length) === 'many' ? ' small' : ''}`}>
           <header><h2>{L.settings}</h2><span>{L.minutes(view.minutes)}</span></header>
           {part('winter2', L.winter2, L.winter2Hint)}
           {part('summer', L.summer, L.summerHint)}
@@ -81,10 +85,9 @@ export function Lobby({ view, send, joinAt, joinUrl }: SceneProps & { send: (msg
 
 // ---------------------------------------------------------------- warm-up
 
-/** The room together can take a third off the peak; six in ten people are enough. */
+/** For ten companies. The room together can take a third off the peak; six in ten people are enough. */
 const PEAK_MW = 50;
 const TOGETHER_MW = 16.7;
-const LIMIT_MW = 40;
 const SCALE_MW = 54;
 
 export const warmupLoad = (people: readonly Person[]): number =>
@@ -94,20 +97,21 @@ export function Warmup({ view, serverNow }: SceneProps) {
   const t = useT();
   const W = t.host.warmup;
   const stage = view.stage as 'story' | 'cook' | 'letgo' | 'dark';
-  const text = W[stage];
   const load = stage === 'story' ? 38 : stage === 'dark' ? 0 : warmupLoad(view.people);
-  const over = load > LIMIT_MW;
-  const relieved = stage === 'cook' && !over;
+  const over = Math.round(load) > CABLE_MW;
+  // The same cable as in the rest of the game: it grows with the group.
+  const scale = scaleFor(view.people.length + view.computers);
+  const says = stage === 'story' ? W.story.s(CABLE_MW * scale, PEAK_MW * scale) : stage === 'cook' && !over ? W.cook.ok : W[stage].s;
   return (
     <Picture scene={stage === 'dark' ? 'night' : 'dusk'} hot={over ? [KADIJK] : []} dark={stage === 'dark' ? [KADIJK] : []}>
-      <Head h={text.h} s={relieved ? W.cook.ok : text.s} view={view} serverNow={serverNow} />
+      <Head h={W[stage].h} s={says} view={view} serverNow={serverNow} />
       {stage !== 'dark' && (
         <div class={`gauge${over ? ' over' : ''}`}>
-          <b class="num">{t.f.num(Math.round(load))} MW</b>
+          <b class="num">{t.f.num(Math.round(load * scale))} MW</b>
           <div class="gauge-bar">
-            <i style={{ width: `${(Math.min(load, LIMIT_MW) / SCALE_MW) * 100}%` }} />
-            <em style={{ left: `${(LIMIT_MW / SCALE_MW) * 100}%`, width: `${(Math.max(0, load - LIMIT_MW) / SCALE_MW) * 100}%` }} />
-            <span style={{ left: `${(LIMIT_MW / SCALE_MW) * 100}%` }}>{W.limit(LIMIT_MW)}</span>
+            <i style={{ width: `${(Math.min(load, CABLE_MW) / SCALE_MW) * 100}%` }} />
+            <em style={{ left: `${(CABLE_MW / SCALE_MW) * 100}%`, width: `${(Math.max(0, load - CABLE_MW) / SCALE_MW) * 100}%` }} />
+            <span style={{ left: `${(CABLE_MW / SCALE_MW) * 100}%` }}>{W.limit(CABLE_MW * scale)}</span>
           </div>
         </div>
       )}
@@ -156,8 +160,7 @@ export function Ring({ view, serverNow }: SceneProps) {
       <Head h={text.h} s={text.s} view={view} serverNow={serverNow} />
       <RingingPhone />
       <div class="card picked">
-        <b class="num">{accepted}<small>/{companies}</small></b>
-        <span>{t.host.call.picked(accepted, companies)}</span>
+        <b>{t.host.call.picked(accepted, companies)}</b>
         <ul>{Array.from({ length: Math.min(companies, 60) }, (_, i) => <li key={i} class={i < accepted ? 'yes' : ''}><Sign name={i < accepted ? 'yes' : 'phone'} /></li>)}</ul>
       </div>
     </Picture>
@@ -321,6 +324,8 @@ export function Final({ view, serverNow }: SceneProps) {
       </Picture>
     );
   }
+  // The three questions and the first three lessons are about the same things, in the same order.
+  const shifts = checks.map((c, i) => ({ ...c, key: t.lessons[i]!.key })).filter((c) => c.before !== null && c.after !== null);
   return (
     <Picture scene="dusk">
       <Head h={F.room} view={view} serverNow={serverNow} />
@@ -333,14 +338,11 @@ export function Final({ view, serverNow }: SceneProps) {
             ))}
           </ul>
         </div>
-        {checks.some((c) => c.after !== null) && (
+        {shifts.length > 0 && (
           <div class="card wide">
             <h2>{F.learned}</h2>
-            {checks.map(({ q, before, after }, i) => (
-              <div key={q} class="shift">
-                <span>{t.lessons[[0, 1, 2][i]!]!.key}</span>
-                <Shift before={before ?? 0} after={after ?? 0} />
-              </div>
+            {shifts.map(({ key, before, after }) => (
+              <div key={key} class="shift"><span>{key}</span><Shift before={before!} after={after!} /></div>
             ))}
           </div>
         )}

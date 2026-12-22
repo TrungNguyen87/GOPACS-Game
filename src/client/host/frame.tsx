@@ -31,6 +31,9 @@ function clockOf(view: HostView, station: number, t: Texts): { time: string; whe
   return null;
 }
 
+/** Contract, contract, the door, and redispatch from there on. */
+const TONES = ['var(--contract)', 'var(--contract)', 'var(--ink)', 'var(--redispatch)', 'var(--redispatch)', 'var(--redispatch)'];
+
 /** One line of time for the whole season: contracts left of the door, redispatch right of it. */
 export function Strip({ view }: { view: HostView }) {
   const t = useT();
@@ -46,7 +49,7 @@ export function Strip({ view }: { view: HostView }) {
       </div>
       <ol>
         {t.strip.stations.map((s, i) => (
-          <li key={i} class={`${i < 2 ? 'before' : i === 2 ? 'door' : 'after'}${i === station ? ' now' : i < station ? ' past' : ''}`} aria-current={i === station ? 'step' : undefined}>
+          <li key={i} class={`${i === 2 ? 'door' : ''}${i === station ? ' now' : i < station ? ' past' : ''}`} style={{ '--tone': TONES[i], '--from': i <= station ? TONES[i] : null, '--to': i < station ? TONES[i + 1] : null }} aria-current={i === station ? 'step' : undefined}>
             <i>{i < station ? <Sign name="yes" /> : null}</i>
             <b>{s.name}</b>
             <span>{s.sub}</span>
@@ -98,7 +101,7 @@ export function ControlBar({ view, joinAt, send, sound, onSound, onPeople, onJoi
   return (
     <footer class="bar">
       <button type="button" class="bar-join" onClick={onJoin} title={t.host.lobby.h}>
-        <span>{joinAt}</span>
+        <span style={{ fontSize: Math.max(20, Math.min(27, 860 / joinAt.length)) }}>{joinAt}</span>
         <b>{view.code}</b>
       </button>
       <div class="bar-done">

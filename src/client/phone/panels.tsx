@@ -94,7 +94,7 @@ function LobbyPanel({ view, send }: PanelProps) {
   }
   return (
     <>
-      <Title sub={L.practise}>{L.in(view.name)}</Title>
+      <Title sub={L.practise}>{L.in}</Title>
       <Hold onHold={holding} done={[]} tone="">{(down) => (down ? L.down : L.hold)}</Hold>
     </>
   );
@@ -126,7 +126,7 @@ export function MeetPanel({ view, late, onSeen }: { view: PlayerView; late?: boo
           const { kind, mw, cost } = view.pair[place];
           return (
             <section key={place} style={{ '--mark': LOOK[place].mark, '--on': LOOK[place].ink }}>
-              <div class="meet-picture"><City scene="dusk" only={LOOK[place].index} id={`meet-${place}`} /><b>{t.area[place]}</b></div>
+              <div class="meet-picture"><b>{t.area[place]}</b><City scene="dusk" only={LOOK[place].index} id={`meet-${place}`} /></div>
               <header><CompanyTile kind={kind} area={place} /><div><h2>{t.customer[kind].name}</h2><p>{M.can(mw)}. {M.cost(t.f.eur(cost))}.</p></div></header>
               {ACTIONS.map((a) => <p key={a}><b>{t.LESS[a]}</b>{t.customer[kind][a]}</p>)}
               {!late && <q>{t.customer[kind].joke}</q>}
@@ -189,7 +189,7 @@ function AskPanel({ view, send }: PanelProps) {
         <h1>{pick === null ? A.none : <><Sign name={pick === right ? 'yes' : 'no'} /> {pick === right ? A.right : A.wrong}</>}</h1>
         <p class="answer"><b>{LETTERS[options.indexOf(right)]}</b>{names[right]}</p>
         <p>{t.q[q].why(facts)}</p>
-        <Points n={points} />
+        <Points n={points} tried={pick !== right} />
       </div>
     );
   }
@@ -220,7 +220,8 @@ function useJudge(): (r: NonNullable<PlayerView['contract']>, buying: boolean) =
   return ({ price, limit, chosen, tied, points }, buying) => {
     if (limit === null) return J.empty;
     if (price === null) return points === null ? J.stayedRight : J.stayed(eur(limit));
-    if (chosen) return price === limit ? J.exact : (buying ? J.couldBuy : J.could)(eur(limit));
+    if (chosen && price === limit) return buying ? J.exactBuy : J.exact;
+    if (chosen) return (buying ? J.couldBuy : J.could)(eur(limit));
     if (tied) return J.tied;
     if (points === null) return J.unlucky;
     return (buying ? J.greedyBuy : J.greedy)(eur(price), eur(limit));
@@ -271,7 +272,7 @@ function PartnerPanel({ view }: PanelProps) {
   if (tickets.length === 0) return <LookUp><p>{H.noHour}</p><p class="note">{H.cheer}</p></LookUp>;
   return (
     <>
-      <Title>{H.hours(tickets.map((x) => t.span(x.hour)))}</Title>
+      <Title>{H.hours(tickets.map((x) => t.f.clock(x.hour)))}</Title>
       {tickets.map((x) => <TicketCard key={x.i} ticket={x} />)}
       {partner && (
         <div class="partner">
@@ -325,7 +326,7 @@ function HoldPanel({ view, send, serverNow }: PanelProps) {
     if (!hour) return H.over;
     if (down && tooEarly) return H.early;
     if (running) return down ? H.down : H.now;
-    return ready || down ? <>{t.span(hour.hour)}<small>{Math.max(1, Math.ceil((hour.startsAt - now) / 1000))}</small></> : H.wait(t.span(hour.hour));
+    return ready || down ? <>{t.span(hour.hour)}<small>{Math.max(1, Math.ceil((hour.startsAt - now) / 1000))}</small></> : H.wait(t.f.clock(hour.hour));
   };
   return (
     <div class={`hold-panel${running && since === null ? ' go' : ''}`}>
@@ -367,11 +368,27 @@ function ResultPanel({ view }: PanelProps) {
 
 // ---------------------------------------------------------------- the end
 
+/** Now people talk to each other, not to a screen. */
+function FaceDown() {
+  const t = useT();
+  return (
+    <div class="look-up">
+      <svg viewBox="0 0 150 100" aria-hidden="true">
+        <path d="M6 88H144" stroke="#15181d" stroke-width="6" stroke-linecap="round" />
+        <rect x="28" y="70" width="94" height="14" rx="6" fill="#15181d" /><rect x="40" y="64" width="16" height="6" rx="3" fill="#15181d" />
+        <path d="M75 8v38M59 32l16 16 16-16" fill="none" stroke="#145ec1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <h1>{t.phone.explain.down}</h1>
+      <p>{t.phone.explain.downS}</p>
+    </div>
+  );
+}
+
 function ExplainPanel({ view, send }: PanelProps) {
   const t = useT();
   const E = t.phone.explain;
   if (view.stage !== 'swap' && view.stage !== 'last') {
-    return <LookUp><h2>{view.stage === 'shown' ? '' : E.down}</h2><p>{view.stage === 'shown' ? '' : E.downS}</p></LookUp>;
+    return view.stage === 'shown' ? <LookUp /> : <FaceDown />;
   }
   if (view.heard !== null) return <div class="done-card"><Sign name="yes" /><h1>{E.thanks}</h1></div>;
   const items = t.heard.map((_, i) => i);

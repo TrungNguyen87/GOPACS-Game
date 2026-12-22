@@ -19,9 +19,9 @@ function Work({ children, class: extra = '' }: { children: ComponentChildren; cl
 export function District({ place, name, scene, hot = false }: { place: Place; name: string; scene: 'dusk' | 'sun' | 'storm'; hot?: boolean }) {
   const { mark, ink, index } = LOOK[place];
   return (
-    <div class="district-head">
+    <div class="district-head" style={{ background: mark, color: ink }}>
+      <b>{name}</b>
       <City scene={scene} only={index} hot={hot ? [index] : []} id={`head-${place}`} />
-      <b style={{ background: mark, color: ink }}>{name}</b>
     </div>
   );
 }
@@ -262,24 +262,24 @@ export function Question({ view, serverNow }: SceneProps) {
   const again = view.kind === 'again';
   const all = counts ? total(counts) : 0;
   return (
-    <Work class={`question${again ? ' alone' : ''}`}>
+    <Work class={`question${again ? ' alone' : ''}${t.q[q].ask(facts).length > 110 ? ' long' : ''}`}>
       <Head h={t.q[q].ask(facts)} s={again ? t.host.again.h : null} view={view} serverNow={serverNow} />
       <div class="question-left">
         <Options view={view} facts={facts} />
         {right !== null && <p class="why">{t.q[q].why(facts)}</p>}
-        {again && right !== null && before !== null && all > 0 && <BeforeNow before={before} now={counts![right]! / all} />}
       </div>
       {!again && <div class="evidence"><Evidence view={view} facts={facts} /></div>}
+      {again && right !== null && before !== null && all > 0 && <BeforeNow before={before} now={counts![right]! / all} />}
     </Work>
   );
 }
 
 function BeforeNow({ before, now }: { before: number; now: number }) {
   const t = useT();
-  const row = (label: string, part: number, class_: string) => (
-    <div class={class_}><span>{label}</span><i><em style={{ width: `${part * 100}%` }} /></i><b class="num">{t.f.pct(part)}</b></div>
+  const column = (label: string, part: number, class_: string) => (
+    <div class={class_}><i style={{ height: `${part * 78}%` }}><b class="num">{t.f.pct(part)}</b></i><span>{label}</span></div>
   );
-  return <div class="before-now">{row(t.host.again.before, before, 'before')}{row(t.host.again.now, now, 'now')}</div>;
+  return <figure class="before-now">{column(t.host.again.before, before, 'before')}{column(t.host.again.now, now, 'now')}</figure>;
 }
 
 /** The same question as at 06:52, eight hours after the market closed. */
@@ -305,8 +305,8 @@ export function Debate({ view, serverNow }: SceneProps) {
       <Work class="shown-twice">
         <Head h={D.shown} s={view.ask!.before !== null ? D.before(t.f.pct(view.ask!.before)) : null} view={view} serverNow={serverNow} />
         <div class="two">
-          {row(t.host.call.ring.time, early.options(facts)[1]!, early.why(facts), 'early')}
-          {row(t.host.gate.winter1.time, late.options(facts)[0]!, late.why(facts), 'late')}
+          {row(t.host.call.ring.time, early.options(facts)[1]!, early.why(facts), 'first')}
+          {row(t.host.gate.winter1.time, late.options(facts)[0]!, late.why(facts), 'second')}
         </div>
         <Options view={view} facts={facts} />
       </Work>
@@ -387,14 +387,14 @@ export function Orders({ view, serverNow }: SceneProps) {
               <District place={place} name={place === 'kadijk' ? t.area.kadijk : t.area.hemweg} scene={sceneOf(view)} hot={place === 'kadijk'} />
               <div class="tank-body">
                 <i class="level" style={{ height: `${(tanks[a] / top) * 100}%` }} />
-                <span class="need" style={{ bottom: `${(need / top) * 100}%` }}>{t.host.board.needed(need)}</span>
+                <span class="need" style={{ bottom: `calc(${(need / top) * 100}% - 58px)` }}><b>{t.host.board.needed(need)}</b></span>
                 <p><Sign name={a === 'less' ? 'down' : 'up'} /><b>{t.LESS[a]}</b> {O.tank[place]}</p>
                 <strong class="num">{t.f.num(tanks[a])} MW{!lacks(a) && <Sign name="yes" />}</strong>
               </div>
             </div>
           );
         })}
-        <div class={`shout ${worst ? '' : both ? '' : 'calm'}`} aria-live="polite"><b>{call}</b>{worst && <span>{O.shortSub[worst]}</span>}</div>
+        <div class={`shout${worst || both ? '' : ' calm'}`} aria-live="polite"><b>{call}</b>{worst && <span>{O.shortSub[worst]}</span>}</div>
       </div>
     </Work>
   );
@@ -429,7 +429,7 @@ export function Match({ view, serverNow }: SceneProps) {
       <div class="two">
         {side(inside)}
         {half
-          ? <div class="board verdict not"><Beam less={taken} more={0} width={860} /><p>{M.insideS}</p></div>
+          ? <div class="board outcome not"><Beam less={taken} more={0} width={860} /><p>{M.insideS}</p></div>
           : side(inside === 'less' ? 'more' : 'less')}
       </div>
       {!half && (
@@ -503,12 +503,14 @@ export function HoldBoard({ view, serverNow }: SceneProps) {
       <div key={h.hour} class={`hour ${state} ${ok ? 'ok' : 'over'} ${h.why === 'redispatch' ? 'redispatch' : 'contract'}`}>
         <header><b class="num">{t.span(h.hour)}</b><span>{h.why === 'redispatch' ? t.host.result.redispatch : t.host.result.calls}</span></header>
         <div class="column">
-          <i class="excess" style={{ height: `${(left / span) * 62}%` }} />
+          <i class="excess" style={{ height: `${ok ? 0 : (left / span) * 62}%` }} />
           <span class="column-text">{state === 'later' ? '' : ok ? <><Sign name="yes" /> {H.ok}</> : `+${t.f.num(left)} MW`}</span>
           <i class="cable" />
           <em>{t.host.warmup.limit(h.limit)}</em>
         </div>
-        {h.why === 'redispatch' && <p class="counter">{t.area.hemweg}: +{t.f.num(counter)} MW</p>}
+        {h.why === 'redispatch' && (
+          <p class="counter"><i style={{ width: `${Math.min(1, counter / h.need) * 100}%` }} /><span>{t.area.hemweg}: {t.f.num(counter)} / {t.mw(h.need)} {t.less[view.season === 'summer' ? 'less' : 'more']}</span></p>
+        )}
         <ol class="quarters">{Array.from({ length: HOLD.quarters }, (_, q) => <li key={q} class={state === 'past' || quarter > q ? 'done' : running && quarter === q ? 'now' : ''} />)}</ol>
       </div>
     );
@@ -568,7 +570,7 @@ export function Debrief({ view, serverNow, answer, onAnswer }: SceneProps & { an
   let body: ComponentChildren = null;
   if (card === 'clocks') {
     const vote = (time: string, answerText: string, part: number | null) => (
-      <div class="twice"><b class="num">{time}</b><h2>{answerText}</h2>{part !== null && <p class="num">{t.f.pct(part)} <Sign name="yes" /></p>}</div>
+      <div class="twice"><b class="num">{time}</b><h2>{answerText}</h2>{part !== null && <p>{M.said(t.f.pct(part))}</p>}</div>
     );
     body = <div class="two">{vote(M.vote.early, t.q.early.options(NO_FACTS)[1]!, r.early)}{vote(M.vote.late, t.q.late.options(NO_FACTS)[0]!, r.late)}</div>;
   } else if (card === 'money') {
@@ -582,9 +584,9 @@ export function Debrief({ view, serverNow, answer, onAnswer }: SceneProps & { an
   } else if (card === 'bill') {
     const rows = [
       { name: M.early, sum: r.contractBill, tone: 'contract' },
-      { name: M.waited, sum: r.withoutContracts, tone: 'ghost contract' },
+      ...(r.contractBill > 0 ? [{ name: M.waited, sum: r.withoutContracts, tone: 'ghost contract' }] : []),
       { name: M.lateBill, sum: r.redispatchBill, tone: 'redispatch' },
-      { name: M.atCost, sum: r.redispatchAtCost, tone: 'ghost redispatch' },
+      ...(r.redispatchBill > 0 ? [{ name: M.atCost, sum: r.redispatchAtCost, tone: 'ghost redispatch' }] : []),
     ];
     const most = Math.max(1, ...rows.map((x) => x.sum));
     body = <div class="bill">{rows.map((x) => <div key={x.name} class={x.tone}><span>{x.name}</span><i><em style={{ width: `${(Math.max(0, x.sum) / most) * 100}%` }} /></i><b class="num">{t.f.eur(x.sum)}</b></div>)}</div>;
@@ -592,7 +594,7 @@ export function Debrief({ view, serverNow, answer, onAnswer }: SceneProps & { an
     body = <ul class="left-out">{M.left.map((x) => <li key={x}>{x}</li>)}</ul>;
   }
   return (
-    <Work class={`debrief ${card}`}>
+    <Work class={`debrief card-${card}`}>
       <Head h={h} view={view} serverNow={serverNow} />
       <div class="debrief-body">{body}</div>
       {a && (answer

@@ -37,9 +37,9 @@ export function LookUp({ children }: { children?: ComponentChildren }) {
   );
 }
 
-export function Points({ n }: { n: number | null | undefined }) {
+export function Points({ n, tried = false }: { n: number | null | undefined; tried?: boolean }) {
   const t = useT();
-  return n ? <b class="points">{t.phone.judge.points(n)}</b> : null;
+  return n ? <b class="points">{(tried ? t.phone.ask.tried : t.phone.judge.points)(n)}</b> : null;
 }
 
 export function TicketCard({ ticket, stamp }: { ticket: Ticket; stamp?: string }) {
@@ -78,7 +78,8 @@ export function CustomerRow({ customer, place, state, children }: { customer: Cu
       <CompanyTile kind={customer.kind} area={place} />
       <div class="customer-name">
         <b>{t.customer[customer.kind].name}</b>
-        <span>{t.area[place]}, {t.mw(customer.mw)}{state && state !== 'free' && <em class={`state ${state}`}>{t.phone.state[state]}</em>}</span>
+        <span>{t.area[place]}, {t.mw(customer.mw)}</span>
+        {state && state !== 'free' && <span class={`state ${state}`}>{t.phone.state[state]}</span>}
       </div>
       {children}
     </div>

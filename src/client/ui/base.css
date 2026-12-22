@@ -33,6 +33,7 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }
+.full-page { height: 100vh; height: 100dvh; }
 body {
   margin: 0;
   background: var(--ground);
@@ -43,6 +44,7 @@ body {
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font-family: var(--display); font-weight: 800; line-height: 1.05; text-wrap: balance; }
 p { text-wrap: pretty; }
+i, em { font-style: normal; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 .num { font-family: var(--display); font-weight: 800; font-variant-numeric: tabular-nums; }

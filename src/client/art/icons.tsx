@@ -17,9 +17,9 @@ const GLYPHS = {
   ),
   terminal: (
     <g fill="currentColor">
-      <path d="M4 30h19v12H4zM25 30h19v12H25zM14.5 16h19v12h-19z" />
-      <path class="cut" d="M8 33h2v6H8zM12.500 33h2v6h-2zM17 33h2v6h-2zM29 33h2v6h-2zM33.500 33h2v6h-2zM38 33h2v6h-2zM18.500 19h2v6h-2zM23 19h2v6h-2zM27.500 19h2v6h-2z" />
-      <path d="M22.500 4h3v6l6 5h-15l6 -5z" />
+      <path d="M3 5h42v5H3zM6 10h4.500v34H6zM37.500 10H42v34h-4.500zM18 10h2.400v7H18zM27.600 10H30v7h-2.400z" />
+      <path d="M13.500 17h21v11h-21zM13.500 33h21v11h-21z" />
+      <path class="cut" d="M17.500 20h2v5h-2zM23 20h2v5h-2zM28.500 20h2v5h-2zM17.500 36h2v5h-2zM23 36h2v5h-2zM28.500 36h2v5h-2z" />
     </g>
   ),
   cocoa: (

@@ -2,20 +2,21 @@
  * A phone in one hand. Everything is sized against the container, not the window, so the
  * same screen also fits next to the big screen in the demo.
  */
-.phone-page { height: 100dvh; }
 .phone {
-  container-type: size; position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto;
+  container-type: size; position: relative; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
   width: 100%; height: 100%; max-width: 34rem; margin-inline: auto; background: var(--ground); overflow: hidden;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .ph-head { grid-row: 1; display: flex; justify-content: space-between; align-items: center; height: 2.9rem; padding: 0 0.4rem 0 1rem; background: var(--ink); color: #fff; }
 .ph-head b { font: 700 1.15rem/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-head button { height: 2.75rem; padding: 0 0.7rem; border: 0; background: none; color: #fff; font: 500 0.95rem/1 var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
-.phone main { grid-row: 3; overflow-y: auto; display: grid; align-content: start; gap: 0.85rem; padding: 1rem 1rem 1.25rem; }
+.phone main { grid-row: 3; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.85rem; padding: 1rem 1rem 1.25rem; }
+/* One message and nothing to do: put it where the eye is. */
+.phone main:has(> .verdict:only-child), .phone main:has(> .done-card:only-child), .phone main:has(> .look-up:only-child) { align-content: safe center; }
 .phone h1 { font-size: 1.75rem; }
 .phone h2 { font-size: 1.3rem; }
 .ph-title { display: grid; gap: 0.3rem; }
-.ph-title p, .note { font-size: 0.98rem; line-height: 1.35; color: var(--ink-2); }
+.ph-title p, .phone .note { font-size: 0.98rem; line-height: 1.35; color: var(--ink-2); }
 .link { justify-self: center; min-height: 2.75rem; padding: 0 1rem; border: 0; background: none; color: var(--ink-2); font: 500 1rem/1.2 var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
 .ph-lost { position: absolute; inset: auto 1rem 1rem; padding: 0.8rem 1rem; border-radius: 0.8rem; background: var(--ink); color: #fff; text-align: center; z-index: 3; }
 
@@ -25,22 +26,31 @@
 
 /* customers */
 .customer-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; }
-.customer-name b { display: block; font: 700 1.08rem/1.1 var(--display); }
-.customer-name span { display: block; font-size: 0.9rem; line-height: 1.25; color: var(--ink-2); }
-.state { font-style: normal; font: 700 0.88rem/1.2 var(--display); }
-.customer-name .state { margin-left: 0.4rem; }
-.state.promised, .state.called { color: var(--contract); }
-.state.sold { color: var(--redispatch); }
+.customer-name b { display: block; font: 700 1.08rem/1.1 var(--display); overflow-wrap: anywhere; }
+.customer-name span { display: block; font-size: 0.9rem; line-height: 1.25; color: var(--ink-2); white-space: nowrap; }
+.phone .state { font-style: normal; font: 700 0.88rem/1.2 var(--display); }
+.phone .state.promised, .phone .state.called { color: var(--contract); }
+.phone .state.sold { color: var(--redispatch); }
 .move-grid { display: grid; gap: 0.6rem; }
 .move-grid .customer-row { padding: 0.55rem; border-radius: 0.9rem; background: var(--soft); }
 .move-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
-.move-buttons button { display: grid; justify-items: center; align-content: center; gap: 0.15rem; width: 4.6rem; height: 3.7rem; border: 0; border-radius: 0.7rem; background: #fff; box-shadow: inset 0 0 0 2px #b9c2c9; font: 800 1.05rem/1 var(--display); touch-action: manipulation; }
+.move-buttons button { display: grid; justify-items: center; align-content: center; gap: 0.15rem; width: 4.1rem; height: 3.7rem; border: 0; border-radius: 0.7rem; background: #fff; box-shadow: inset 0 0 0 2px #b9c2c9; font: 800 1rem/1 var(--display); touch-action: manipulation; }
 .move-buttons button[aria-pressed='true'] { background: var(--mark); color: var(--on); box-shadow: 0 0 0 3px var(--ink); }
 .move-buttons button:disabled { opacity: 0.35; cursor: default; }
 .move-buttons .sign { font-size: 1.15rem; }
 .move-grid.big .customer-row { grid-template-columns: auto 1fr; padding: 0.8rem; }
 .move-grid.big .move-buttons { grid-column: 1 / 3; }
 .move-grid.big .move-buttons button { width: 100%; height: 4.4rem; font-size: 1.3rem; }
+/* A small phone: first the picture gets smaller, then it goes. */
+@container (width < 24.3rem) {
+  .move-grid:not(.big) .customer-row { gap: 0.45rem; }
+  .move-grid:not(.big) .tile { width: 2.2rem; height: 2.2rem; }
+  .move-grid:not(.big) .customer-name b { font-size: 1.02rem; }
+  .move-grid:not(.big) .move-buttons button { width: 3.8rem; font-size: 0.95rem; }
+}
+@container (width < 21.8rem) {
+  .move-grid:not(.big) .tile { display: none; }
+}
 .effect { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.75rem 0.9rem; border-radius: 0.8rem; font-size: 1.02rem; line-height: 1.3; animation: appear 0.25s both; }
 .effect .sign { margin-top: 0.15rem; font-size: 1.1rem; }
 .effect.good { background: var(--good-soft); }
@@ -55,9 +65,9 @@
 
 .meet { display: grid; gap: 0.8rem; }
 .meet section { display: grid; gap: 0.3rem; padding-bottom: 0.7rem; border-radius: 1rem; background: var(--soft); overflow: hidden; }
-.meet-picture { position: relative; height: 5.2rem; }
-.meet-picture .city { position: absolute; inset: 0; }
-.meet-picture b { position: absolute; left: 0; bottom: 0; padding: 0.15rem 0.8rem; border-radius: 0 0.7rem 0 0; background: var(--mark); color: var(--on); font: 700 1.05rem/1.3 var(--display); }
+.meet-picture { display: grid; grid-template-columns: 1fr auto; align-items: center; height: 4.6rem; background: var(--mark); color: var(--on); }
+.meet-picture b { padding: 0 0.9rem; font: 800 1.5rem/1 var(--display); }
+.meet-picture .city { width: auto; height: 4.6rem; aspect-ratio: 7 / 4; }
 .meet header { display: flex; gap: 0.7rem; align-items: center; padding: 0.4rem 0.8rem 0; }
 .meet header p { padding: 0; font-size: 0.95rem; line-height: 1.25; color: var(--ink-2); }
 .meet section > p { padding: 0 0.8rem; font-size: 1rem; line-height: 1.25; }
@@ -65,6 +75,8 @@
 .meet q { padding: 0.1rem 0.8rem 0; font-size: 0.95rem; color: var(--ink-2); }
 
 /* bidding */
+/* On a short screen the last step stays in reach of the thumb. */
+.phone main > .btn.contract, .phone main > .btn.redispatch { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 0.5rem var(--ground); }
 .sum { display: grid; justify-items: center; gap: 0.15rem; text-align: center; }
 .sum p { display: flex; align-items: baseline; gap: 0.5rem; }
 .sum p span { font-size: 1rem; color: var(--ink-2); }
@@ -78,12 +90,12 @@
 .done-card .btn { width: 100%; background: #fff; }
 
 /* looking up */
-.look-up { display: grid; justify-items: center; gap: 0.7rem; padding-top: 9cqh; text-align: center; font-size: 1.1rem; }
+.look-up { display: grid; justify-items: center; gap: 0.7rem; text-align: center; font-size: 1.1rem; }
 .look-up svg { width: 8rem; }
-.phone.gate main, .phone.story main { align-content: center; }
 
 /* a ringing phone */
-.incoming { display: grid; grid-template-rows: auto 1fr auto auto auto; justify-items: center; gap: 1rem; height: calc(100cqh - 5rem); margin: -1rem -1rem -1.25rem; padding: 2rem 1.25rem 1.5rem; background: #142042; color: #fff; text-align: center; }
+.phone main:has(> .incoming) { padding: 0; align-content: stretch; }
+.incoming { display: grid; grid-template-rows: auto 1fr auto auto auto; justify-items: center; gap: 1rem; min-height: 100%; padding: 2rem 1.25rem 1.5rem; background: #142042; color: #fff; text-align: center; }
 .incoming h1 { font-size: 2.4rem; }
 .incoming > div p { font-size: 1.2rem; }
 .incoming > p { font-size: 1.1rem; }
@@ -119,7 +131,7 @@
 .talk-panel h1 { font-size: 2.4rem; }
 
 /* holding */
-.phone.warmup main, .phone.hold main { align-content: center; }
+.phone.is-warmup main, .phone.is-hold main { align-content: center; }
 .warmup { display: grid; }
 .warmup.letgo .hold:not(.down) { background: var(--ink); color: #fff; }
 .hold.down { background: #ffd782; color: var(--ink); }
