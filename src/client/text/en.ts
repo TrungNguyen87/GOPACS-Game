@@ -1,6 +1,6 @@
 import type { CustomerKind } from '../../core/customers';
 import type { QuestionId } from '../../core/questions';
-import type { Action, Area, DayId, Place, Season } from '../../core/scenario';
+import type { Action, DayId, Place, Season } from '../../core/scenario';
 import type { DebriefCard } from '../../core/script';
 import type { Facts } from '../../core/view';
 import { formats } from './format';
@@ -15,7 +15,6 @@ interface QuestionText {
 }
 
 const span = (hour: number) => `${clock(hour)}–${clock(hour + 1)}`;
-const people = (n: number) => (n === 1 ? '1 player' : `${n} players`);
 const companies = (n: number) => (n === 1 ? '1 company' : `${n} companies`);
 
 export const en = {
@@ -24,10 +23,9 @@ export const en = {
   subtitle: 'A game about GOPACS',
 
   // ------------------------------------------------------------ words
-  area: { hemweg: 'Hemweg', noord: 'Noord', kadijk: 'Kadijk', meer: 'Watergraafsmeer' } satisfies Record<Area, string>,
+  area: { hemweg: 'Hemweg', kadijk: 'Kadijk' } satisfies Record<Place, string>,
   LESS: { less: 'LESS', more: 'MORE' } satisfies Record<Action, string>,
   less: { less: 'less', more: 'more' } satisfies Record<Action, string>,
-  order: { less: 'Sell order', more: 'Buy order' } satisfies Record<Action, string>,
   perMwh: 'per MWh',
   mw: (x: number) => `${num(x)}\u00a0MW`,
   mwh: (x: number) => `${num(x)}\u00a0MWh`,
@@ -163,7 +161,6 @@ export const en = {
     skip: 'Skip this part',
     skipSure: 'Skip the rest of this part?',
     keys: 'Space: next · P: pause · + : 20 seconds more · J: code · S: sound · L: language · F: full screen',
-    join: (where: string) => `Join at ${where}`,
     left: (minutes: number) => `about ${minutes} min left`,
     done: (n: number, of: number) => `${n} of ${of} ready`,
     answered: (n: number, of: number) => `${n} of ${of} answered`,
@@ -209,7 +206,6 @@ export const en = {
       s: 'They can shift their power use: a bit less now, or a bit more. You sell that for them.',
       job: 'This job exists: congestion service provider (CSP).',
       units: 'MW is how much at one moment. 1\u00a0MW for one hour is 1\u00a0MWh.',
-      example: 'for example',
     },
     who: {
       h: (load: number, limit: number) => `A winter evening. At 20:00 Kadijk wants ${num(load)}\u00a0MW. The cable carries ${num(limit)}.`,
@@ -236,7 +232,6 @@ export const en = {
       final: 'Once signed, a bid cannot be changed or\u00a0withdrawn.',
     },
     board: {
-      bids: 'bids, lowest price first',
       asked: (mw: number) => `${num(mw)}\u00a0MW requested`,
       needed: (mw: number) => `${num(mw)}\u00a0MW needed`,
       lastIn: 'last one in',
@@ -302,14 +297,14 @@ export const en = {
       left: (mw: number) => `Still ${num(mw)}\u00a0MW too much: not enough orders.`,
       sells: 'Sell orders, lowest price first',
       buys: 'Buy orders, highest price first',
-      same: (part: string) => `${part} pressed LESS in Kadijk first, as in winter`,
+      same: (part: string) => `${part} pressed LESS in Kadijk first`,
       outsider: 'Better price, wrong place',
     },
     chart: {
       title: { winter: 'Power through the cable to Kadijk, in MW', summer: 'Power through the cable from Kadijk, in MW' } satisfies Record<Season, string>,
       forTennet: (hour: string) => `${hour} for TenneT`,
     },
-    beam: { less: 'less', more: 'more', country: 'the country in balance', off: 'the country out of balance', rule: 'Use and generation in the whole country must be equal at every moment.' },
+    beam: { country: 'the country in balance', off: 'the country out of balance', rule: 'Use and generation in the whole country must be equal at every moment.' },
     money: { operator: 'Grid operator', sellers: 'Sellers', buyers: 'Buyers', companies: 'Companies with a contract', nobody: 'Nobody else is needed', difference: 'pays the difference' },
     messages: { replaced: 'replaced', complete: 'This message is complete.' },
     hold: {
@@ -319,7 +314,6 @@ export const en = {
       more: (n: number) => `and ${n} more pairs`,
       ready: 'Thumbs ready…',
       run: 'Hold the line!',
-      over: 'over the limit',
       ok: 'OK',
       tennet: 'for the high-voltage grid',
       toGo: (x: string) => `${x} to go`,
@@ -590,12 +584,9 @@ export const en = {
   },
 
   demo: {
-    h: 'Try it on your own',
-    s: 'Left: the big screen. Right: your phone. The computer plays the other people.',
     address: 'the-address-of-your-game',
     big: 'Big screen',
     phone: 'Your phone',
-    players: (n: number) => people(n),
   },
 };
 

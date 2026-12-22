@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { HostView } from '../../core/view';
 import { Sign } from '../art/icons';
 import { useSecondsLeft } from '../ui/controls';
+import { useT } from '../text/lang';
 
 /** Sizes on the big screen are in units of this picture, so one layout fits every projector. */
 const WIDTH = 1920;
@@ -34,6 +35,7 @@ export function Stage({ at, children }: { at: string; children: ComponentChildre
 
 /** Seconds left, as a number in a ring that empties. */
 export function Timer({ view, serverNow }: { view: HostView; serverNow: () => number }) {
+  const t = useT();
   const left = useSecondsLeft(view.endsAt, serverNow);
   const seconds = view.pausedLeft !== null ? Math.ceil(view.pausedLeft / 1000) : left;
   // The length of a clock is not sent; the most we have seen in this step is good enough.
@@ -43,7 +45,7 @@ export function Timer({ view, serverNow }: { view: HostView; serverNow: () => nu
   most.current.seconds = Math.max(most.current.seconds, seconds);
   const share = seconds / most.current.seconds;
   return (
-    <div class={`timer${seconds <= 5 && view.pausedLeft === null ? ' last' : ''}`} role="timer">
+    <div class={`timer${seconds <= 5 && view.pausedLeft === null ? ' last' : ''}`} role="timer" aria-label={view.pausedLeft !== null ? t.controls.paused : undefined}>
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="53" class="rail" />
         <circle cx="60" cy="60" r="53" class="run" pathLength="1" stroke-dasharray={`${share} 1`} />

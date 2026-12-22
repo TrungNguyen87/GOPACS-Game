@@ -44,7 +44,7 @@ export function Strip({ view }: { view: HostView }) {
   const clock = clockOf(view, station, t);
   const { mark, ink } = LOOK.kadijk;
   return (
-    <div class="strip">
+    <header class="strip">
       <div class="strip-day">
         <b>{view.day ? t.day[view.day] : t.season[view.season!]}</b>
         <span class="pill" style={{ background: mark, color: ink }}>{t.strip.full(t.area.kadijk, view.season!)}</span>
@@ -59,7 +59,7 @@ export function Strip({ view }: { view: HostView }) {
         ))}
       </ol>
       <div class="strip-clock">{clock && <><b class="num">{clock.time}</b><span>{clock.when}</span></>}</div>
-    </div>
+    </header>
   );
 }
 
@@ -103,6 +103,7 @@ export function ControlBar({ view, joinAt, onNext, send, sound, onSound, onPeopl
   const holding = kind === 'hold' && stage === 'run';
   const clock = endsAt !== null || pausedLeft !== null;
   const lobby = kind === 'lobby';
+  const go = lobby ? t.controls.startGame : t.controls.next;
   // While phones ring, the picture shows who picked up.
   const counted = lobby || kind === 'call' ? null : done;
   useSecondsLeft(endsAt, serverNow);
@@ -122,11 +123,11 @@ export function ControlBar({ view, joinAt, onNext, send, sound, onSound, onPeopl
       <div class="bar-keys">
         {/* In the lobby the language is one of the settings. */}
         {!lobby && (
-          <button type="button" class="key-btn lang-key" onClick={() => send({ t: 'setup', lang: otherLang(view.lang) })} lang={otherLang(view.lang)} aria-label={t.phone.lang} title={`${t.phone.lang} (L)`}>
-            {LANGS.map((l) => <span key={l} class={l === view.lang ? 'on' : ''}>{l}</span>)}
+          <button type="button" class="key-btn lang-key" onClick={() => send({ t: 'setup', lang: otherLang(view.lang) })} lang={otherLang(view.lang)} aria-label={`${LANGS.join(' ')}: ${t.phone.lang}`} title={`${t.phone.lang} (L)`}>
+            {LANGS.map((l) => [<span key={l} class={l === view.lang ? 'on' : ''}>{l}</span>, ' '])}
           </button>
         )}
-        <Key sign="people" label={`${t.controls.people} (N)`} onClick={onPeople}>{view.people.length}</Key>
+        <Key sign="people" label={`${t.controls.people}: ${view.people.length} (N)`} onClick={onPeople}>{view.people.length}</Key>
         <Key sign={sound ? 'sound' : 'mute'} label={`${sound ? t.controls.sound.on : t.controls.sound.off} (S)`} pressed={sound} onClick={onSound} />
         <Key sign="full" label={`${t.controls.fullscreen} (F)`} onClick={onFull} />
         {canSkip(view) && <Key sign="skip" label={`${t.controls.skip} (K)`} onClick={onSkip} />}
@@ -135,9 +136,7 @@ export function ControlBar({ view, joinAt, onNext, send, sound, onSound, onPeopl
           <Key sign={pausedLeft !== null ? 'play' : 'pause'} label={`${pausedLeft !== null ? t.controls.resume : t.controls.pause} (P)`} onClick={() => send({ t: pausedLeft !== null ? 'resume' : 'pause' })} />
         )}
         {kind !== 'reality' && (
-          <Key class="next" sign="arrow" label={t.controls.next} disabled={holding || (lobby && view.people.length === 0)} onClick={onNext}>
-            {lobby ? t.controls.startGame : t.controls.next}
-          </Key>
+          <Key class="next" sign="arrow" label={go} disabled={holding || (lobby && view.people.length === 0)} onClick={onNext}>{go}</Key>
         )}
       </div>
     </footer>

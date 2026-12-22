@@ -125,8 +125,9 @@ export function PhoneScreen({ session, lang, onLang }: { session: Session<Player
           <button type="button" lang={lang === 'en' ? 'nl' : 'en'} onClick={() => onLang(lang === 'en' ? 'nl' : 'en')}>{t.phone.lang}</button>
         </header>
         <TimeBar view={view} serverNow={serverNow} />
-        {/* Only what must keep its state between two stages is kept: the finger on the button. */}
-        <main ref={main} key={view.kind === 'warmup' || view.kind === 'lobby' ? view.kind : view.at}>
+        {/* Only what must keep its state between two stages is kept: the finger on the button. The
+            last screen is long and has no buttons, so there the keyboard scrolls. */}
+        <main ref={main} tabIndex={view.kind === 'reality' ? 0 : undefined} key={view.kind === 'warmup' || view.kind === 'lobby' ? view.kind : view.at}>
           {late ? <MeetPanel view={view} late onSeen={seen} /> : <Panel view={view} send={send} serverNow={serverNow} />}
         </main>
         <Spoken />

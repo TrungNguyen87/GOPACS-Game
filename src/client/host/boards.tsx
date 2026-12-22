@@ -542,7 +542,7 @@ export function HoldBoard({ view, serverNow }: SceneProps) {
     <section class="hold-stage">
       <City scene={view.season === 'summer' ? 'sun' : 'dusk'} sky={460} hot={hours.some((h) => h.why !== 'tennet' && now >= h.startsAt && now < h.startsAt + HOUR_MS && h.need - h.relief > h.need * 0.1) ? [KADIJK] : []} />
       <div class="hold-head">
-        <h1>{before ? H.ready : now < last ? H.run : ''}</h1>
+        <h1 style={{ visibility: before || now < last ? null : 'hidden' }}>{before ? H.ready : H.run}</h1>
         {before && <b class="num countdown">{Math.max(1, Math.ceil((first - now) / 1000))}</b>}
       </div>
       <div class="hours">{hours.map(panel)}</div>

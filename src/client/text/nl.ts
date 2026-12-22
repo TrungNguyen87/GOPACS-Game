@@ -12,10 +12,9 @@ export const nl: Texts = {
   subtitle: 'Een spel over GOPACS',
 
   // ------------------------------------------------------------ words
-  area: { hemweg: 'Hemweg', noord: 'Noord', kadijk: 'Kadijk', meer: 'Watergraafsmeer' },
+  area: { hemweg: 'Hemweg', kadijk: 'Kadijk' },
   LESS: { less: 'MINDER', more: 'MEER' },
   less: { less: 'minder', more: 'meer' },
-  order: { less: 'Verkooporder', more: 'Kooporder' },
   perMwh: 'per MWh',
   mw: (x) => `${num(x)}\u00a0MW`,
   mwh: (x) => `${num(x)}\u00a0MWh`,
@@ -149,7 +148,6 @@ export const nl: Texts = {
     skip: 'Sla dit deel over',
     skipSure: 'De rest van dit deel overslaan?',
     keys: 'Spatie: verder · P: pauze · + : 20 seconden extra · J: code · S: geluid · L: taal · F: volledig scherm',
-    join: (where) => `Doe mee op ${where}`,
     left: (minutes) => `nog ± ${minutes} min`,
     done: (n, of) => `${n} van ${of} klaar`,
     answered: (n, of) => `${n} van ${of} gestemd`,
@@ -195,7 +193,6 @@ export const nl: Texts = {
       s: 'Zij kunnen schuiven met stroom: nu even minder, of juist meer. Jij verkoopt dat voor ze.',
       job: 'Dit beroep bestaat echt: congestie service provider (CSP).',
       units: 'MW is hoeveel op één moment. 1\u00a0MW een uur lang is 1\u00a0MWh.',
-      example: 'bijvoorbeeld',
     },
     who: {
       h: (load, limit) => `Een winteravond. Om 20:00 uur vraagt Kadijk ${num(load)}\u00a0MW. De kabel kan ${num(limit)} aan.`,
@@ -222,7 +219,6 @@ export const nl: Texts = {
       final: 'Getekend is getekend: een bod kun je niet wijzigen of intrekken.',
     },
     board: {
-      bids: 'biedingen, laagste prijs eerst',
       asked: (mw) => `${num(mw)}\u00a0MW gevraagd`,
       needed: (mw) => `${num(mw)}\u00a0MW nodig`,
       lastIn: 'net wel',
@@ -288,14 +284,14 @@ export const nl: Texts = {
       left: (mw) => `Nog ${num(mw)}\u00a0MW te veel: te weinig orders.`,
       sells: 'Verkooporders, laagste prijs eerst',
       buys: 'Kooporders, hoogste prijs eerst',
-      same: (part) => `${part} drukte eerst op MINDER in Kadijk, zoals in de winter`,
+      same: (part) => `${part} drukte eerst op MINDER in Kadijk`,
       outsider: 'Betere prijs, verkeerde plek',
     },
     chart: {
       title: { winter: 'Stroom door de kabel naar Kadijk, in MW', summer: 'Stroom door de kabel uit Kadijk, in MW' },
       forTennet: (hour) => `${hour} voor TenneT`,
     },
-    beam: { less: 'minder', more: 'meer', country: 'het land in balans', off: 'het land uit balans', rule: 'In het hele land moeten verbruik en opwek elk moment gelijk zijn.' },
+    beam: { country: 'het land in balans', off: 'het land uit balans', rule: 'In het hele land moeten verbruik en opwek elk moment gelijk zijn.' },
     money: { operator: 'Netbeheerder', sellers: 'Verkopers', buyers: 'Kopers', companies: 'Bedrijven met een contract', nobody: 'Verder is niemand nodig', difference: 'legt het verschil bij' },
     messages: { replaced: 'vervangen', complete: 'Dit bericht is volledig.' },
     hold: {
@@ -305,7 +301,6 @@ export const nl: Texts = {
       more: (n) => `en nog ${n} paren`,
       ready: 'Duimen klaar…',
       run: 'Hou vol!',
-      over: 'boven de streep',
       ok: 'goed',
       tennet: 'voor het hoogspanningsnet',
       toGo: (x) => `nog ${x}`,
@@ -574,11 +569,8 @@ export const nl: Texts = {
   },
 
   demo: {
-    h: 'Probeer het in je eentje',
-    s: 'Links: het grote scherm. Rechts: jouw telefoon. De computer speelt de anderen.',
     address: 'het-adres-van-je-spel',
     big: 'Groot scherm',
     phone: 'Jouw telefoon',
-    players: (n) => (n === 1 ? '1 speler' : `${n} spelers`),
   },
 };
