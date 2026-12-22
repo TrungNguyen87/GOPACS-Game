@@ -183,6 +183,8 @@ export interface PlayerView extends Moment {
   name: string;
   /** The two customers, with their costs in this season. */
   pair: Pair;
+  /** They were the computer's until this player came in. */
+  tookOver: boolean;
   facts: Facts | null;
   ask: PhoneAsk | null;
   /** The questions in the lobby. */
@@ -500,6 +502,7 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     lang: s.lang,
     name: player.name,
     pair: pairOfSeat(seat, place ?? 'winter'),
+    tookOver: player.tookOver,
     facts: factsOf(s, live, beat),
     ask: base ? { ...base, pick, given: stage === 'again' ? s.answers.lateAgain?.[player.id] !== undefined : pick !== null, points: base.right === null ? null : answerPoints(beat.q!, pick ?? undefined) } : null,
     checks: kind === 'lobby' && s.parts.check ? CHECKS.map((q) => {

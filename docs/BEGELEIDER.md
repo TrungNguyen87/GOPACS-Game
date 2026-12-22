@@ -94,9 +94,9 @@ scherm laat zien hoeveel. Niemand hoeft zich daarvoor te schamen.
 **Het einde.** Staat ‘Vragen vooraf en achteraf’ aan, dan komen eerst de drie vragen van het begin terug, elk
 met een klok. Na elke vraag zie je hoe de zaal toen en nu antwoordde.
 
-Daarna vraagt het scherm om tweetallen: liefst met dezelfde taal, en één groepje van drie als er iemand
-overblijft. Druk op *Verder* als iedereen een partner heeft: ze leggen elkaar GOPACS uit, met de telefoon
-omgekeerd op tafel. Dan ziet de zaal wat het minst vaak is gezegd. Begin het gesprek daar.
+Daarna vraagt het scherm om tweetallen. Zeg er zelf bij: liefst met dezelfde taal, en één groepje van drie
+als er iemand overblijft. Druk op *Verder* als iedereen een partner heeft: ze leggen elkaar GOPACS uit, met de
+telefoon omgekeerd op tafel. Dan ziet de zaal wat het minst vaak is gezegd. Begin het gesprek daar.
 
 De laatste kaarten zijn om over te praten. Stel de vraag, wacht, en druk pas op **A** als een paar mensen
 iets hebben gezegd. *Contract of redispatch: wat past bij jouw organisatie?* heeft geen antwoord van ons.
@@ -139,7 +139,7 @@ service provider* (CSP). Zie [gopacs.eu](https://www.gopacs.eu/).
 | Een telefoon zegt ‘Nog geen verbinding’, of blijft ‘Verbinding kwijt’ zeggen | Laad de pagina opnieuw. Naam, klanten en punten zijn er nog. Lukt het op een iPhone dan nog niet, probeer een andere browser, zoals Firefox, of laat mensen samen spelen |
 | Iemand heeft de pagina gesloten | Opnieuw scannen met dezelfde telefoon. Naam, klanten en punten zijn er nog |
 | Iemand gaat weg | Niets. De computer neemt de klanten over |
-| Iemand komt later binnen | Druk op J. De nieuwe speler neemt twee klanten over van de computer |
+| Iemand komt later binnen | Druk op J. De nieuwe speler krijgt ook twee klanten |
 | Het grote scherm is de verbinding kwijt | Het maakt vanzelf weer verbinding. Sluit het tabblad niet: alleen deze browser kan dit spel leiden |
 | Het tabblad is gesloten of de pagina opnieuw geladen | Open hetzelfde adres opnieuw in dezelfde browser: `/host/` met de code erachter. Druk dan op F voor volledig scherm, en op S als er een kruisje bij de luidspreker staat |
 | Heel weinig biedingen of orders | Wacht, druk op +, of zeg hardop wat het grote scherm roept: ‘We hebben kopers nodig!’ |

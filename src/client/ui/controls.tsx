@@ -57,7 +57,7 @@ export function Margin({ value, onChange, max, step, label, from, to, tone }: {
     <div class={`margin ${tone}`} style={{ '--part': value / max }}>
       <button type="button" onClick={() => set(value - step)} disabled={value <= 0} aria-label={`− €${step}`}>−</button>
       <div>
-        <input type="range" min="0" max={max} step={step} value={value} aria-label={label} onInput={(e) => set(Number(e.currentTarget.value))} />
+        <input type="range" min="0" max={max} step={step} value={value} aria-label={label} aria-valuetext={`€${value}`} onInput={(e) => set(Number(e.currentTarget.value))} />
         <p aria-hidden="true"><span>{from}</span><span>{to}</span></p>
       </div>
       <button type="button" onClick={() => set(value + step)} disabled={value >= max} aria-label={`+ €${step}`}>+</button>

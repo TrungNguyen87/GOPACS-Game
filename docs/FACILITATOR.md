@@ -92,9 +92,9 @@ screen shows how many. Nobody needs to feel bad about it.
 **The end.** If “Questions before and after” is on, the three questions from the start come back first, each
 with a clock. After every question you see how the room answered then and now.
 
-Then the screen asks for pairs: with the same language if possible, and one group of three if somebody is
-left over. Press *Next* when everybody has a partner: they explain GOPACS to each other, with their phones
-face down. Then the room sees which part was said least often. Start the conversation there.
+Then the screen asks for pairs. Tell people yourself: with the same language if possible, and one group of
+three if somebody is left over. Press *Next* when everybody has a partner: they explain GOPACS to each other,
+with their phones face down. Then the room sees which part was said least often. Start the conversation there.
 
 The last cards are for talking. Ask the question, wait, and press **A** only after a few people have
 spoken. *Contract or redispatch: what suits your own organisation?* has no answer from us. Little time?
@@ -136,7 +136,7 @@ confidential, so ours are invented. The [design notes](DESIGN.md) list every sim
 | A phone says “No connection yet”, or keeps saying “Connection lost” | Load the page again. Name, customers and points are still there. If an iPhone still cannot get in, try another browser, such as Firefox, or let people share a phone |
 | Somebody closed the page | Scan again with the same phone. Name, customers and points are still there |
 | Somebody leaves | Nothing. The computer takes over their customers |
-| Somebody comes in late | Press J. They take over two customers from the computer |
+| Somebody comes in late | Press J. They get two customers as well |
 | The big screen lost its connection | It reconnects by itself. Do not close the tab: only this browser can lead this game |
 | You closed the tab, or the page was reloaded | Open the same address again in the same browser: `/host/` with the code. Then press F for full screen, and S if the loudspeaker on the button has a cross next to it |
 | Very few bids or orders | Wait, press +, or say aloud what the big screen shouts: “We need buyers!” |

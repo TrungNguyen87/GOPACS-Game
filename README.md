@@ -132,9 +132,11 @@ tests         core/ and server/
 - **Tested:** the rules and complete games with 3 to 100 simulated players, on every change; complete
   games over real network connections with 5 to 100 players, on one computer; the screens in both
   languages, from a small phone (320 pixels wide) to a very wide projector, in Chromium, in Firefox, and
-  in WebKit for Linux, which has the same engine as Safari.
-- **Not tested yet:** a real Cloudflare account, real phones, Safari itself, a screen reader, and a real
-  audience. So rehearse once in the room itself, with a few different phones.
+  in WebKit for Linux, which has the same engine as Safari; starting it on Windows, on a Mac and on Linux;
+  a complete game with the big screen in Safari on a Mac; and one player in Safari on a simulated iPhone,
+  who taps, types and holds as a finger does, from joining to the end of the first winter day.
+- **Not tested yet:** a real Cloudflare account, real phones, a screen reader, and a real audience. So
+  rehearse once in the room itself, with a few different phones.
 - **Phones** need an up-to-date browser; on an iPhone that means iOS 16 or newer.
 
 ---
@@ -223,8 +225,10 @@ npx wrangler secret put HOST_KEY
 npm run crowd -- http://localhost:8787 KVTM 30
 ```
 
-**Wat is getest, en wat niet.** Wel: de regels en complete spellen met 3 tot 100 gesimuleerde spelers, spellen
-over echte verbindingen op één computer, en alle schermen in beide talen, in Chromium, in Firefox en in WebKit voor
-Linux, dat dezelfde kern heeft als Safari. Nog niet: een echt Cloudflare-account, echte telefoons, Safari zelf, een
-schermlezer en een echte zaal. Oefen dus een keer in de zaal zelf, met een paar verschillende telefoons. Telefoons
-hebben een recente browser nodig; op een iPhone is dat iOS 16 of nieuwer.
+**Wat is getest, en wat niet.** Wel: de regels en complete spellen met 3 tot 100 gesimuleerde spelers; spellen
+over echte verbindingen op één computer; alle schermen in beide talen, in Chromium, in Firefox en in WebKit voor
+Linux, dat dezelfde kern heeft als Safari; het starten op Windows, op een Mac en op Linux; een compleet spel met het
+grote scherm in Safari op een Mac; en één speler in Safari op een nagebootste iPhone, die tikt, typt en vasthoudt
+zoals een vinger dat doet, van meedoen tot het einde van de eerste winterdag. Nog niet: een echt Cloudflare-account,
+echte telefoons, een schermlezer en een echte zaal. Oefen dus een keer in de zaal zelf, met een paar verschillende
+telefoons. Telefoons hebben een recente browser nodig; op een iPhone is dat iOS 16 of nieuwer.

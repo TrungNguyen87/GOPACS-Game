@@ -107,6 +107,8 @@ describe('latecomers', () => {
     expect(before.seats[seat]).toBeNull();
     const bid = before.seasons.winter!.bids[seat]!;
     expect(late.view!.contract).toMatchObject({ price: bid.price });
+    // So the phone says where that contract comes from.
+    expect(late.view!.tookOver).toBe(true);
     // The bid was not theirs, so it earns no points either.
     goTo(world, host, 'result:winter1/show');
     expect(late.view!.tally!.market.of).toBe(100);
@@ -159,6 +161,7 @@ describe('latecomers', () => {
     expect(world.state.seats).toHaveLength(13);
     // No bid in the auction, so no contract; ordering later works as for everybody.
     expect(late.view!.contract).toBeNull();
+    expect(late.view!.tookOver).toBe(false);
     goTo(world, host, 'order:winter1/open');
     expect(late.view!.bid).not.toBeNull();
     // Help belongs to the first time, whenever that is.

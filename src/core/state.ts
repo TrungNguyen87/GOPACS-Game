@@ -14,6 +14,8 @@ export interface Player {
   seat: number;
   /** First beat this player could take part in from the start. Earlier decisions do not count for them. */
   since: number;
+  /** Got a company that the computer had been running, with the contract it may have. */
+  tookOver: boolean;
 }
 
 /** A bid of one seat, in the auction or for redispatch. */

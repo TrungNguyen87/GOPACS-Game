@@ -40,7 +40,9 @@ function PriceForm({ view, send, action, onDone }: PanelProps & { action: Action
   const B = t.phone.bid;
   const { mode, now, choices } = view.bid!;
   const { own } = choices.find((c) => c.action === action)!;
-  const [margin, setMargin] = useState(now.margin);
+  // Follows the server until it is touched: after a reload the last setting arrives a moment later.
+  const [mine, setMargin] = useState<number | null>(null);
+  const margin = mine ?? now.margin;
   const { draft, now: sendNow } = useDraft(send);
   const contract = mode === 'contract';
   const tone: Tone = contract ? 'contract' : 'redispatch';
@@ -115,7 +117,8 @@ export function OrderPanel(props: PanelProps) {
   const { now, choices, yesterday, advice } = view.bid!;
   const season = view.season!;
   const { draft } = useDraft(send);
-  const [move, setMove] = useState<number | null>(now.action ? moveOf(placeFor(season, now.action), now.action) : null);
+  const [picked, setMove] = useState<number | null>(null);
+  const move = picked ?? (now.action ? moveOf(placeFor(season, now.action), now.action) : null);
   const [changing, change] = useState(false);
   const [back, setBack] = useState(false);
 

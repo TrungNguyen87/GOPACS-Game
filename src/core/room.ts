@@ -116,9 +116,10 @@ export class Room {
     for (let n = 2; taken.has(unique.toLowerCase()); n++) unique = `${name} ${n}`;
     // Computer companies make room for people; a latecomer takes over one of them, contract and all.
     let seat = s.seats.indexOf(null);
-    if (seat < 0) seat = s.seats.push(null) - 1;
+    const tookOver = seat >= 0;
+    if (!tookOver) seat = s.seats.push(null) - 1;
     const open = this.stage.seconds !== undefined && (s.endsAt === null || s.endsAt - now > 5000);
-    const player: Player = { id: `p${++s.count}`, token, name: unique, seat, since: s.beat === 0 || open ? s.beat : s.beat + 1 };
+    const player: Player = { id: `p${++s.count}`, token, name: unique, seat, since: s.beat === 0 || open ? s.beat : s.beat + 1, tookOver };
     s.seats[seat] = player.id;
     s.players.push(player);
     if (open) {

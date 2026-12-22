@@ -8,7 +8,11 @@
   /* On a tablet, or a phone on its side, there is room beside the page. */
   box-shadow: 0 0 0 100vmax #cfd8de;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* A thumb that lands beside the button to hold must not select text either. */
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+/* The last screen has something to take along. */
+.phone.is-reality main { -webkit-user-select: text; user-select: text; }
 .ph-head { grid-row: 1; display: flex; justify-content: space-between; align-items: center; height: 2.9rem; padding: 0 0.4rem 0 1rem; background: var(--ink); color: #fff; }
 .ph-head b { font: 700 1.15rem/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-head button { height: 2.75rem; padding: 0 0.7rem; border: 0; background: none; color: #fff; font: 500 0.95rem/1 var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
@@ -81,8 +85,10 @@
 .meet q:lang(nl) { quotes: '\2018' '\2019'; }
 
 /* bidding */
-/* On a short screen the last step stays in reach of the thumb. It goes so far into the padding of main that its white edge ends with the screen. */
-.phone main > .btn.contract, .phone main > .btn.redispatch { position: sticky; bottom: -0.75rem; z-index: 1; box-shadow: 0 0 0 0.5rem var(--ground); }
+/* On a short screen the last step stays in reach of the thumb, with the price right above it. The button goes so far into the padding of main that its white edge ends with the screen. */
+.phone main > :is(.sum, .btn.contract, .btn.redispatch) { position: sticky; z-index: 1; }
+.phone main > .sum { bottom: 3.3rem; background: var(--ground); box-shadow: 0 0 0 0.4rem var(--ground); }
+.phone main > :is(.btn.contract, .btn.redispatch) { bottom: -0.75rem; box-shadow: 0 0 0 0.5rem var(--ground); }
 .sum { display: grid; justify-items: center; gap: 0.15rem; text-align: center; }
 .sum p { display: flex; align-items: baseline; gap: 0.5rem; }
 .sum p span { font-size: 1rem; color: var(--ink-2); }
@@ -208,10 +214,15 @@ a.btn { text-decoration: none; }
 }
 
 /* A phone on its side, or with large text: "Accept" must be in sight while it rings. */
-@container (height < 28rem) {
+@container (height < 29rem) {
   .incoming { gap: 0.6rem; grid-template-rows: none; align-content: safe center; padding-block: 1rem; }
   .incoming-icon { display: none; }
   .accept { min-height: 3.6rem; }
+}
+
+/* So low that price and button would leave no room for the choice itself. */
+@container (height < 20rem) {
+  .phone main > :is(.sum, .btn.contract, .btn.redispatch) { position: static; box-shadow: none; }
 }
 
 /* Text at 200%: pictures go, and everything stands below each other. */
@@ -219,7 +230,7 @@ a.btn { text-decoration: none; }
   .move-grid:not(.big) .customer-row { grid-template-columns: minmax(0, 1fr); }
   .move-grid.big .move-buttons button, .move-grid:not(.big) .move-buttons button { width: 100%; font-size: 1rem; }
   .ph-foot .tile, .meet .tile, .meet-picture .city { display: none; }
-  .phone main > .btn.contract, .phone main > .btn.redispatch { position: static; box-shadow: none; }
+  .phone main > :is(.sum, .btn.contract, .btn.redispatch) { position: static; box-shadow: none; }
   .sum p { flex-wrap: wrap; justify-content: center; }
   .phone .margin { grid-template-columns: 3rem 3rem; justify-content: space-between; }
   .phone .margin > div { grid-area: 2 / 1 / 3 / 3; }

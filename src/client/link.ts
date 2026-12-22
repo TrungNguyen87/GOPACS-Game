@@ -27,7 +27,7 @@ const PING_EVERY_MS = 15_000;
 const PONG_WITHIN_MS = 6_000;
 const MAX_WAIT_MS = 5_000;
 /** These name the step they belong to, or simply set something, so hearing them twice does no harm. The big button repeats itself. */
-const REPEATABLE: ReadonlySet<ClientMsg['t']> = new Set(['answer', 'bid', 'out', 'accept', 'heard', 'next', 'skip', 'setup', 'remove']);
+const REPEATABLE: ReadonlySet<ClientMsg['t']> = new Set(['join', 'answer', 'bid', 'out', 'accept', 'heard', 'next', 'skip', 'setup', 'remove']);
 /** Below what the server accepts in one go. */
 const MAX_KEPT = 30;
 /** The server uses this close code when coming back is pointless (removed, room gone). */
@@ -61,6 +61,8 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
   let opening: ReturnType<typeof setTimeout> | undefined;
   let patience = OPEN_WITHIN_MS;
   let began = 0;
+  /** An answer that takes longer means that the network was away. Or that it is slow, so this grows as well. */
+  let late = STALE_MS;
   let wasOpen = false;
   let ping: ReturnType<typeof setInterval> | undefined;
   let pongDue: ReturnType<typeof setTimeout> | undefined;
@@ -131,12 +133,17 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
       const asked = Date.now();
       const answered = await fetch(server, { cache: 'no-store', signal: AbortSignal.timeout(PONG_WITHIN_MS) }).then((r) => r.ok, () => false);
       if (!waits()) return;
-      away ||= !answered || Date.now() - asked > STALE_MS;
+      const slow = Date.now() - asked > late;
+      if (slow) late *= 2;
+      away ||= !answered || slow;
       if (!answered) continue;
       // This socket has missed its chance; a new one opens at once.
       if (away) return anew();
       if (++answers < NUDGES || !wasOpen || !lasting() || document.visibilityState !== 'visible') continue;
-      remember(tapsKey, JSON.stringify(unsure));
+      // Until the new page is there, people can still tap on this one.
+      const keep = () => remember(tapsKey, JSON.stringify(unsure));
+      keep();
+      window.addEventListener('pagehide', keep);
       return location.reload();
     }
   };
@@ -155,6 +162,7 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
     ws.onopen = () => {
       clearTimeout(opening);
       patience = OPEN_WITHIN_MS;
+      late = STALE_MS;
       wasOpen = true;
       const hello = handlers.hello();
       if (hello) ws.send(JSON.stringify(hello));
@@ -205,7 +213,7 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
   };
   document.addEventListener('visibilitychange', back);
   window.addEventListener('online', back);
-  window.addEventListener('pageshow', back);
+  window.addEventListener('pageshow', wake);
 
   handlers.onStatus('connecting');
   connect();
@@ -230,7 +238,7 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
       stopTimers();
       document.removeEventListener('visibilitychange', back);
       window.removeEventListener('online', back);
-      window.removeEventListener('pageshow', back);
+      window.removeEventListener('pageshow', wake);
       socket?.close();
     },
   };
