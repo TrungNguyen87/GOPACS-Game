@@ -1,0 +1,32 @@
+{
+  "name": "gopacs-game",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multiplayer learning game: solve grid congestion together with GOPACS. One central screen, everybody plays on their phone.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "npm run build && wrangler dev",
+    "play": "npm run build && node scripts/play.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "preact": "^11.3.0",
+    "uqr": "^0.1.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.2",
+    "ws": "^8.23.4"
+  }
+}
