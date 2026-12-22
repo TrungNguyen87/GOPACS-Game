@@ -25,10 +25,10 @@ const report = []; const check = (what, ok, more = '') => { report.push(ok); say
 
 // ------------------------------------------------------------- the page
 function spy() {
-  const LOOK = ['.join-form input', '.join-form .btn', '.accept', '.choice label', '.choice input', '.hold', '.move-buttons button', '.margin button', '.margin input', '.sign-btn', '.btn.redispatch', '.done-card', '.metered li', '.metered li.ok', '.hold-panel.go', '.meet .btn', '.lost'];
+  const LOOK = ['#a', '#b', '#c', '.join-form input', '.join-form .btn', '.accept', '.choice label', '.choice input', '.hold', '.move-buttons button', '.margin button', '.margin input', '.sign-btn', '.btn.redispatch', '.done-card', '.metered li', '.metered li.ok', '.hold-panel.go', '.meet .btn', '.lost'];
   let log = [], last = '', id = Math.random().toString(36).slice(2, 5);
   const name = (e) => (e && e.tagName ? e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/)[0] : '') : '?');
-  for (const n of ['touchstart', 'touchend', 'touchcancel', 'pointercancel', 'click', 'contextmenu', 'selectstart', 'gesturestart', 'focusin', 'submit']) addEventListener(n, (e) => { const p = e.changedTouches ? e.changedTouches[0] : e; log.push([n, name(e.target), Math.round(p.clientX ?? 0), Math.round(p.clientY ?? 0)]); }, { capture: true, passive: true });
+  for (const n of ['touchstart', 'touchend', 'touchcancel', 'pointercancel', 'click', 'contextmenu', 'selectstart', 'gesturestart', 'focusin', 'submit']) addEventListener(n, (e) => { const p = e.changedTouches ? e.changedTouches[0] : e; log.push([n, name(e.target), Math.round(p.clientX ?? 0), Math.round(p.clientY ?? 0), Math.round(e.timeStamp)]); }, { capture: true, passive: true });
   document.addEventListener('selectionchange', () => { const s = String(getSelection()); if (s) log.push(['SELECTED', s.slice(0, 40), 0, 0]); });
   addEventListener('error', (e) => log.push(['ERROR', e.message, 0, 0]));
   const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
@@ -45,6 +45,7 @@ function spy() {
 }
 let page = null, events = [], orders = [];
 const server = http.createServer((q, r) => {
+  if (q.url === '/raw') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(`<!doctype html><head><script>(${spy})()</script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"><style>button,label{display:block;width:300px;height:80px;margin:14px 20px;font:20px sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#b{touch-action:manipulation}label{position:relative;background:#ddd}label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0}</style></head><body><p style="height:90px"></p><button id="a">plain</button><button id="b">manipulation</button><label><input type="radio" id="c">radio</label></body>`); return; }
   if (q.url === '/spy') { let body = ''; q.on('data', (d) => (body += d)).on('end', () => { page = JSON.parse(body); events.push(...page.events); r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(orders.shift() ?? {})); }); return; }
   const onward = http.request({ host: '127.0.0.1', port: GAME, path: q.url, method: q.method, headers: { ...q.headers, 'accept-encoding': 'identity' } }, (a) => {
     if (!String(a.headers['content-type']).includes('text/html')) { r.writeHead(a.statusCode, a.headers); a.pipe(r); return; }
@@ -65,13 +66,23 @@ const finger = async (what, asked = {}, ms = 60_000) => {
 let shift = [0, 0]; // From the page to the screen of the phone.
 const get = (sel, i = 0) => page?.things?.[sel]?.[i] ?? null;
 const spot = async (sel, i = 0) => {
-  const seen = () => { const t = get(sel, i); return t && t.box[1] >= page.view[5] - 2 && t.box[3] <= page.view[5] + page.view[3] + 2 ? t : null; };
+  const seen = () => { const t = get(sel, i); return t && t.box[1] >= -2 && t.box[3] <= page.view[1] + 2 ? t : null; };
   if (!(await until(seen, 1_500))) { orders.push({ show: [sel, i] }); await sleep(500); }
-  const t = seen() ?? get(sel, i); if (!t) return null; const [l, a, r, b] = t.box, v = page.view;
-  return { x: Math.round((l + r) / 2 - v[4] + shift[0]), y: Math.round((a + b) / 2 - v[5] + shift[1]), box: t.box };
+  const t = seen() ?? get(sel, i); if (!t) return null; const [l, a, r, b] = t.box;
+  return { x: Math.round((l + r) / 2 + shift[0]), y: Math.round((a + b) / 2 + shift[1]), box: t.box };
 };
-const touch = (what) => async (sel, i = 0, more = {}) => { const p = await spot(sel, i); if (!p) { check(`${what} ${sel} ${i}: it is there`, false, page?.at); return null; } events = []; const a = await finger(what, { x: p.x, y: p.y, ...more }); return { ...a, felt: events.map((e) => e[0] + ' ' + e[1]) }; };
-const tap = touch('tap'), hold = touch('hold'), double = touch('double');
+/** What was felt, with the time since the finger came down. */
+const felt = () => { const t = events.find((e) => e[0] === 'touchstart')?.[4] ?? 0; return events.map((e) => `${e[0]} ${e[1]} ${e[4] === undefined ? '' : e[4] - t}`.trim()); };
+const touch = (what) => async (sel, i = 0, more = {}) => {
+  for (let again = false; ; again = true) {
+    const p = await spot(sel, i); if (!p) { check(`${what} ${sel} ${i}: it is there`, false, page?.at); return null; }
+    events = []; const a = await finger(what, { x: p.x, y: p.y, ...more }); const first = events.find((e) => e[0] === 'touchstart');
+    const off = first ? [p.x - first[2] - shift[0], p.y - first[3] - shift[1]] : [0, 0];
+    if (again || Math.hypot(...off) < 4) return { ...a, felt: felt() };
+    shift = [shift[0] + off[0], shift[1] + off[1]]; say('the page has moved on the screen by', JSON.stringify(off), 'so once more; felt', JSON.stringify(felt()));
+  }
+};
+const tap = touch('tap'), hold = touch('hold'), double = touch('double'), taps = touch('taps');
 /** What the phone would tell a screen reader. */
 const names = async (where) => say(`names on ${where}:`, JSON.stringify((await finger('names')).names));
 /** Anything a finger should never cause on this page. */
@@ -98,18 +109,25 @@ const onPhone = (at) => until(() => page?.at === at, 5_000);
 try {
   say('waiting for the finger'); if (!(await until(() => existsSync('/tmp/finger/ready'), 240_000))) throw new Error('no finger');
   const people = spawn('node', ['scripts/crowd.mjs', `http://127.0.0.1:${GAME}`, made.code, '9'], { stdio: 'ignore' });
+  // First without the game: what does this phone do with slow and with quick taps?
+  await finger('open', { url: `http://${LAN}:${DOOR}/raw` });
+  if (!(await until(() => get('#a'), 40_000))) throw new Error('no page');
+  await sleep(1_500); await finger('tap', { x: 100, y: 60 }); await sleep(900); events = []; await finger('tap', { x: 100, y: 60 }); await sleep(300);
+  { const f = events.find((e) => e[0] === 'touchstart'); if (f) shift = [100 - f[2], 60 - f[3]]; say('the bare page lies at', JSON.stringify(shift)); }
+  for (const sel of ['#a', '#b', '#c']) { for (const s of [0.05, 0.3, 0.45, 0.6, 0.8]) say(`bare ${sel}, ${s} s:`, JSON.stringify((await hold(sel, 0, { s }))?.felt)); await sleep(500); say(`bare ${sel}, double tap:`, JSON.stringify((await double(sel))?.felt)); await sleep(700); say(`bare ${sel}, five taps:`, JSON.stringify((await taps(sel, 0, { n: 5 }))?.felt)); await sleep(700); }
   const url = `http://${LAN}:${DOOR}/${made.code}`; say('open', url, JSON.stringify(await finger('open', { url })));
   if (!(await until(() => get('.join-form input'), 40_000))) throw new Error('no name form');
   await sleep(1_500); photo('first-look');
   // Where is the page on the screen? The first touch only closes a tip of a fresh Safari.
   await finger('tap', { x: 100, y: 195 }); await sleep(900); events = []; await finger('tap', { x: 100, y: 195 }); await sleep(300);
-  const first = events.find((e) => e[0] === 'touchstart'); if (first) shift = [100 - first[2] + page.view[4], 195 - first[3] + page.view[5]]; say('page', JSON.stringify(page.view), 'lies at', JSON.stringify(shift), JSON.stringify(events));
+  const first = events.find((e) => e[0] === 'touchstart'); if (first) shift = [100 - first[2], 195 - first[3]]; say('page', JSON.stringify(page.view), 'lies at', JSON.stringify(shift), JSON.stringify(events));
   await names('the name form');
 
   // The name, with the keyboard of the phone.
   await tap('.join-form input'); const keys = await finger('keyboard'); await sleep(700); photo('keyboard'); say('keyboard', JSON.stringify(keys), 'page', JSON.stringify(page.view));
   await finger('type', { text: NAME }); await until(() => get('.join-form input')?.value === NAME, 8_000); check('the typed name arrives', get('.join-form input')?.value === NAME, get('.join-form input')?.value); photo('typed');
-  { const b = get('.join-form .btn').box, bottom = b[3] - page.view[5] + shift[1]; check('the button is visible above the keyboard', !keys.frame || bottom <= keys.frame[1] + 2, `button ends at ${bottom}, keyboard begins at ${keys.frame?.[1]}`); }
+  await tap('.join-form input'); // This one also tells where the page lies now.
+  { const b = get('.join-form .btn').box, bottom = b[3] + shift[1]; check('the button is visible above the keyboard', !keys.frame || bottom <= keys.frame[1] + 2, `button ends at ${bottom}, keyboard begins at ${keys.frame?.[1]}`); }
   const joined = await hold('.join-form .btn', 0, { s: 1.0 }); check('joining with a long press on the button', Boolean(await until(() => page.at, 4_000)), JSON.stringify(joined.felt)); check('nothing odd', !odd().length, odd().join(', '));
   if (!page.at) { await tap('.join-form .btn'); check('joining with a tap', Boolean(await until(() => page.at, 5_000))); }
   if (!page.at) { await finger('type', { text: '\n' }); check('joining with the key of the keyboard', Boolean(await until(() => page.at, 5_000))); }
@@ -131,9 +149,9 @@ try {
     else if (kind === 'who' && stage === 'open') { await tap('.move-buttons button', 1); await sleep(500); photo(at); await tap('.move-buttons button', 0); await sleep(300); }
     else if (kind === 'auction' && stage === 'open') {
       await names(at);
-      const v0 = Number(get('.margin input')?.value); await double('.margin button', 1); await sleep(300); const v1 = Number(get('.margin input')?.value); check('two quick taps on + are two steps, without zooming in', v1 === v0 + 20 && page.view[6] === 1, `${v0} -> ${v1}, zoom ${page.view[6]}`);
-      const s = await spot('.margin input'), [l, , r] = s.box, f = (v1 - get('.margin input').min) / (get('.margin input').max - get('.margin input').min), X = (g) => Math.round(l + 15 + g * (r - l - 30) - page.view[4] + shift[0]);
-      await finger('drag', { x: X(f), y: s.y, x2: X(0.75), y2: s.y }); await sleep(300); const v2 = Number(get('.margin input')?.value); check('the price follows a finger', v2 > v1, `${v1} -> ${v2}`); photo(at);
+      const v0 = Number(get('.margin input')?.value); const dd = await double('.margin button', 1); await sleep(400); const v1 = Number(get('.margin input')?.value); check('two quick taps on + are two steps, without zooming in', v1 === v0 + 20 && page.view[6] === 1, `${v0} -> ${v1}, zoom ${page.view[6]} ${JSON.stringify(dd?.felt)}`); const five = await taps('.margin button', 1, { n: 5 }); await sleep(400); { const v = Number(get('.margin input')?.value); check('five taps on + are five steps', v === v1 + 50, `${v1} -> ${v} ${JSON.stringify(five?.felt)}`); } for (let k = 0; k < 5; k++) await tap('.margin button', 0); await sleep(300);
+      const now = Number(get('.margin input')?.value), s = await spot('.margin input'), [l, , r] = s.box, f = (now - get('.margin input').min) / (get('.margin input').max - get('.margin input').min), X = (g) => Math.round(l + 15 + g * (r - l - 30) + shift[0]);
+      await finger('drag', { x: X(f), y: s.y, x2: X(0.75), y2: s.y }); await sleep(300); const v2 = Number(get('.margin input')?.value); check('the price follows a finger', v2 > now, `${now} -> ${v2}`); photo(at);
       await finger('drag', { x: X(0.75), y: s.y, x2: X(0.08), y2: s.y }); await sleep(300); say('and back', get('.margin input')?.value);
       setTimeout(() => photo('signing'), 700); const g = await hold('.sign-btn', 0, { s: 1.8 }); check('signed by holding', Boolean(await until(() => get('.done-card'), 3_000)), `${g?.ms} ms ${odd().join(', ')}`); await sleep(300); photo('signed'); }
     else if (kind === 'question' && stage === 'open') { const r = await hold('.choice label', 0, { s: 0.8 }); check(`${at}: an answer with a long press`, Boolean(await until(() => get('.choice input')?.on, 2_000)), `${JSON.stringify(r?.felt)} ${odd().join(', ')}`); }

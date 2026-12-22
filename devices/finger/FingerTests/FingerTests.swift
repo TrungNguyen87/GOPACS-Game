@@ -56,6 +56,8 @@ final class FingerTests: XCTestCase {
                 answer["front"] = safari.wait(for: .runningForeground, timeout: 40)
             case "tap":
                 point("x", "y").tap()
+            case "taps":
+                for _ in 0..<Int(number("n")) { point("x", "y").tap() }
             case "double":
                 point("x", "y").doubleTap()
             case "hold":

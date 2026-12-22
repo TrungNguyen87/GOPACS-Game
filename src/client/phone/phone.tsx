@@ -93,7 +93,7 @@ export function PhoneScreen({ session, lang, onLang }: { session: Session<Player
   const met = useRef(false);
   const [late, setLate] = useState(false);
 
-  // Whoever comes in later first sees which customers they take over.
+  // Whoever comes in later first sees which customers they get.
   useEffect(() => {
     if (!view || met.current) return;
     met.current = true;

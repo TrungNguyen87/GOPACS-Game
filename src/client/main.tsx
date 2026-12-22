@@ -11,6 +11,7 @@ import { useSession } from './session';
 import { recall } from './storage';
 import { isLang, startLang, TextContext, TEXTS, usePageLang } from './text/lang';
 import { Connecting } from './ui/connecting';
+import { countLongPresses } from './ui/press';
 import './ui/base.css';
 
 /** The central screen of an existing room. Only the computer that opened it knows the key. */
@@ -56,4 +57,5 @@ function App() {
   return code ? <PhoneApp key={code} code={code} /> : <Landing go={go} />;
 }
 
+countLongPresses();
 render(<App />, document.getElementById('app')!);

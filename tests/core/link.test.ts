@@ -9,6 +9,8 @@ class FakeSocket {
   static readonly CLOSING = 2;
   static readonly CLOSED = 3;
   static all: FakeSocket[] = [];
+  /** How long a socket takes to open by itself; 0 for never. */
+  static takes = 0;
   readyState = FakeSocket.CONNECTING;
   sent: string[] = [];
   onopen: (() => void) | null = null;
@@ -17,6 +19,7 @@ class FakeSocket {
 
   constructor(readonly url: string) {
     FakeSocket.all.push(this);
+    if (FakeSocket.takes) setTimeout(() => this.readyState === FakeSocket.CONNECTING && this.opens(), FakeSocket.takes);
   }
   send(data: string): void {
     this.sent.push(data);
@@ -41,7 +44,7 @@ class FakeSocket {
   }
 }
 
-const page = { visibilityState: 'visible', wake: () => undefined as void };
+const page = { visibilityState: 'visible', wake: () => undefined as void, leaves: () => undefined as void };
 const newest = () => FakeSocket.all.at(-1)!;
 let link: Link;
 let seen: LinkStatus[];
@@ -49,8 +52,15 @@ let seen: LinkStatus[];
 beforeEach(() => {
   vi.useFakeTimers();
   FakeSocket.all = [];
+  FakeSocket.takes = 0;
   seen = [];
-  const listeners = { addEventListener: (type: string, run: () => void) => { if (type === 'visibilitychange') page.wake = run; }, removeEventListener: () => undefined };
+  const listeners = {
+    addEventListener: (type: string, run: () => void) => {
+      if (type === 'visibilitychange') page.wake = run;
+      if (type === 'pagehide') page.leaves = run;
+    },
+    removeEventListener: () => undefined,
+  };
   vi.stubGlobal('WebSocket', FakeSocket);
   vi.stubGlobal('document', { ...listeners, get visibilityState() { return page.visibilityState; } });
   vi.stubGlobal('window', listeners);
@@ -263,16 +273,19 @@ describe('the connection of an iPhone', () => {
     waiting().opens();
     const old = FakeSocket.all[0]!;
     old.drops();
+    link.send({ t: 'join', token: 'a', name: 'Anna' });
     link.send(answer('one'));
     await vi.advanceTimersByTimeAsync(4_000);
     link.send(answer('two'));
     expect(reload).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1_500);
     expect(reload).toHaveBeenCalledTimes(1);
-    // The new page.
+    // The new page is on its way, and the old one still listens.
+    link.send(answer('three'));
+    page.leaves();
     open(LAPTOP);
     waiting().opens();
-    expect(FakeSocket.all[0]!.taps).toEqual(['one', 'two']);
+    expect(FakeSocket.all[0]!.taps).toEqual(['join', 'one', 'two', 'three']);
     // And the one after that knows nothing of it.
     open(LAPTOP);
     waiting().opens();
@@ -326,6 +339,17 @@ describe('the connection of an iPhone', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(old.readyState).toBe(FakeSocket.CLOSED);
     expect(waiting()).toBeDefined();
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it.each([1_500, 2_300, 4_000])('gets in over a network that needs %i ms for an answer', async (ms) => {
+    answersAfter = ms;
+    // A socket has to go there and back twice, and a request over an open line only once.
+    FakeSocket.takes = 2 * ms;
+    seen = [];
+    open(LAPTOP);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(seen).toContain('open');
     expect(reload).not.toHaveBeenCalled();
   });
 

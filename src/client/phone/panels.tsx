@@ -128,7 +128,7 @@ export function MeetPanel({ view, late, onSeen }: { view: PlayerView; late?: boo
   const M = t.phone.meet;
   return (
     <>
-      <Title>{late ? M.late : M.h}</Title>
+      <Title>{late && view.tookOver ? M.late : M.h}</Title>
       <div class="meet">
         {PLACES.map((place) => {
           const { kind, mw, cost } = view.pair[place];
@@ -286,7 +286,7 @@ function PartnerPanel({ view }: PanelProps) {
   return (
     <>
       <Title>{H.hours(tickets.map((x) => t.f.clock(x.hour)))}</Title>
-      {tickets.map((x) => <TicketCard key={x.i} ticket={x} />)}
+      {/* First, so that nobody has to scroll to find out whom to wave at. */}
       {partner && (
         <div class="partner">
           <span>{H.partner}</span>
@@ -296,6 +296,7 @@ function PartnerPanel({ view }: PanelProps) {
           {(partner.name ?? partner.also[0]) && <b>{H.wave}</b>}
         </div>
       )}
+      {tickets.map((x) => <TicketCard key={x.i} ticket={x} />)}
       {!partner && <p class="note">{H.alone}</p>}
     </>
   );

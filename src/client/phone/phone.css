@@ -11,6 +11,8 @@
   /* A thumb that lands beside the button to hold must not select text either. */
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+/* The last screen has something to take along. */
+.phone.is-reality main { -webkit-user-select: text; user-select: text; }
 .ph-head { grid-row: 1; display: flex; justify-content: space-between; align-items: center; height: 2.9rem; padding: 0 0.4rem 0 1rem; background: var(--ink); color: #fff; }
 .ph-head b { font: 700 1.15rem/1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-head button { height: 2.75rem; padding: 0 0.7rem; border: 0; background: none; color: #fff; font: 500 0.95rem/1 var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
@@ -209,8 +211,9 @@ a.btn { text-decoration: none; }
   .effect { padding-block: 0.4rem; }
 }
 
-/* A phone on its side, or with large text: "Accept" must be in sight while it rings. */
-@container (height < 28rem) {
+/* A phone on its side, or with large text: "Accept" must be in sight while it rings, and no button may cover the price. */
+@container (height < 29rem) {
+  .phone main > .btn.contract, .phone main > .btn.redispatch { position: static; box-shadow: none; }
   .incoming { gap: 0.6rem; grid-template-rows: none; align-content: safe center; padding-block: 1rem; }
   .incoming-icon { display: none; }
   .accept { min-height: 3.6rem; }
