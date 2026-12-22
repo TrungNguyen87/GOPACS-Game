@@ -56,6 +56,17 @@ final class FingerTests: XCTestCase {
                 answer["front"] = safari.wait(for: .runningForeground, timeout: 40)
             case "tap":
                 point("x", "y").tap()
+            case "fast":
+                answer["good"] = FingerTaps(CGPoint(x: number("x"), y: number("y")), Int(number("n")), number("every"), 0.05)
+            case "where":
+                let button = safari.webViews.firstMatch.buttons[asked["name"] as? String ?? ""]
+                answer["there"] = button.exists
+                if button.exists {
+                    let f = button.frame
+                    answer["frame"] = [Double(f.minX), Double(f.minY), Double(f.maxX), Double(f.maxY)]
+                    answer["reachable"] = button.isHittable
+                    if asked["tap"] as? Bool == true { button.tap() }
+                }
             case "taps":
                 for _ in 0..<Int(number("n")) { point("x", "y").tap() }
             case "double":

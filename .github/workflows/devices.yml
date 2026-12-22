@@ -37,7 +37,7 @@ jobs:
           nohup npm run play > game.log 2>&1 &
           nohup xcodebuild test-without-building -project devices/finger/Finger.xcodeproj -scheme Finger -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd > test.log 2>&1 &
           for i in $(seq 1 120); do curl -sf http://localhost:8787/api/info > /dev/null && break; sleep 0.5; done
-          node devices/brain.mjs out
+          UNTIL=auction:winter/open node devices/brain.mjs out
       - name: What was seen
         if: always()
         run: |

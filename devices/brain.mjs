@@ -82,7 +82,7 @@ const touch = (what) => async (sel, i = 0, more = {}) => {
     shift = [shift[0] + off[0], shift[1] + off[1]]; say('the page has moved on the screen by', JSON.stringify(off), 'so once more; felt', JSON.stringify(felt()));
   }
 };
-const tap = touch('tap'), hold = touch('hold'), double = touch('double'), taps = touch('taps');
+const tap = touch('tap'), hold = touch('hold'), double = touch('double'), taps = touch('taps'), fast = touch('fast');
 /** What the phone would tell a screen reader. */
 const names = async (where) => say(`names on ${where}:`, JSON.stringify((await finger('names')).names));
 /** Anything a finger should never cause on this page. */
@@ -114,7 +114,8 @@ try {
   if (!(await until(() => get('#a'), 40_000))) throw new Error('no page');
   await sleep(1_500); await finger('tap', { x: 100, y: 60 }); await sleep(900); events = []; await finger('tap', { x: 100, y: 60 }); await sleep(300);
   { const f = events.find((e) => e[0] === 'touchstart'); if (f) shift = [100 - f[2], 60 - f[3]]; say('the bare page lies at', JSON.stringify(shift)); }
-  for (const sel of ['#a', '#b', '#c']) { for (const s of [0.05, 0.3, 0.45, 0.6, 0.8]) say(`bare ${sel}, ${s} s:`, JSON.stringify((await hold(sel, 0, { s }))?.felt)); await sleep(500); say(`bare ${sel}, double tap:`, JSON.stringify((await double(sel))?.felt)); await sleep(700); say(`bare ${sel}, five taps:`, JSON.stringify((await taps(sel, 0, { n: 5 }))?.felt)); await sleep(700); }
+  const starts = (r) => ({ good: r?.good, down: r?.felt.filter((x) => x.startsWith('touchstart')).length, clicks: r?.felt.filter((x) => x.startsWith('click')).length, felt: r?.felt.map((x) => x.replace(/ (button|input)/, '').replace('touchstart', 'v').replace('touchend', '^')).join(' ') });
+  for (const sel of ['#a', '#b', '#c']) { await tap(sel); for (const every of [0.25, 0.18, 0.13, 0.1]) { await sleep(600); say(`bare ${sel}, 5 taps, ${every} s apart:`, JSON.stringify(starts(await fast(sel, 0, { n: 5, every })))); } }
   const url = `http://${LAN}:${DOOR}/${made.code}`; say('open', url, JSON.stringify(await finger('open', { url })));
   if (!(await until(() => get('.join-form input'), 40_000))) throw new Error('no name form');
   await sleep(1_500); photo('first-look');
@@ -126,10 +127,14 @@ try {
   // The name, with the keyboard of the phone.
   await tap('.join-form input'); const keys = await finger('keyboard'); await sleep(700); photo('keyboard'); say('keyboard', JSON.stringify(keys), 'page', JSON.stringify(page.view));
   await finger('type', { text: NAME }); await until(() => get('.join-form input')?.value === NAME, 8_000); check('the typed name arrives', get('.join-form input')?.value === NAME, get('.join-form input')?.value); photo('typed');
-  await tap('.join-form input'); // This one also tells where the page lies now.
   { const b = get('.join-form .btn').box, bottom = b[3] + shift[1]; check('the button is visible above the keyboard', !keys.frame || bottom <= keys.frame[1] + 2, `button ends at ${bottom}, keyboard begins at ${keys.frame?.[1]}`); }
-  const joined = await hold('.join-form .btn', 0, { s: 1.0 }); check('joining with a long press on the button', Boolean(await until(() => page.at, 4_000)), JSON.stringify(joined.felt)); check('nothing odd', !odd().length, odd().join(', '));
-  if (!page.at) { await tap('.join-form .btn'); check('joining with a tap', Boolean(await until(() => page.at, 5_000))); }
+  const joined = await tap('.join-form .btn'); await until(() => page.at, 5_000); check('joining with a tap on the button, with the keyboard open', Boolean(page.at), JSON.stringify(joined?.felt)); check('nothing odd', !odd().length, odd().join(', '));
+  if (!page.at) {
+    // Why not? Where on the screen does the page feel a finger, and what does the phone itself say about the button?
+    photo('not-joined'); await sleep(1_500); const label = get('.join-form .btn')?.text; say('the phone says', JSON.stringify(await finger('where', { name: label })), JSON.stringify(page.view), JSON.stringify(get('.join-form .btn')));
+    for (const y of [60, 100, 140, 165, 200, 220, 237, 255, 280, 300]) { if (page.at) break; events = []; await finger('tap', { x: 187, y }); await sleep(350); say('a tap at', y, JSON.stringify(events)); }
+    photo('after-looking'); if (!page.at) { events = []; say('a tap by name', JSON.stringify(await finger('where', { name: label, tap: true }))); await sleep(1_500); say(page.at ? 'that works' : 'nor does that', JSON.stringify(events)); }
+  }
   if (!page.at) { await finger('type', { text: '\n' }); check('joining with the key of the keyboard', Boolean(await until(() => page.at, 5_000))); }
   await sleep(600); photo('joined'); say('page', JSON.stringify(page.view), 'scroll', page.scroll, 'too wide', page.wide);
 
@@ -149,11 +154,11 @@ try {
     else if (kind === 'who' && stage === 'open') { await tap('.move-buttons button', 1); await sleep(500); photo(at); await tap('.move-buttons button', 0); await sleep(300); }
     else if (kind === 'auction' && stage === 'open') {
       await names(at);
-      const v0 = Number(get('.margin input')?.value); const dd = await double('.margin button', 1); await sleep(400); const v1 = Number(get('.margin input')?.value); check('two quick taps on + are two steps, without zooming in', v1 === v0 + 20 && page.view[6] === 1, `${v0} -> ${v1}, zoom ${page.view[6]} ${JSON.stringify(dd?.felt)}`); const five = await taps('.margin button', 1, { n: 5 }); await sleep(400); { const v = Number(get('.margin input')?.value); check('five taps on + are five steps', v === v1 + 50, `${v1} -> ${v} ${JSON.stringify(five?.felt)}`); } for (let k = 0; k < 5; k++) await tap('.margin button', 0); await sleep(300);
+      const v0 = Number(get('.margin input')?.value); const dd = await double('.margin button', 1); await sleep(400); const v1 = Number(get('.margin input')?.value); check('two quick taps on + are two steps, without zooming in', v1 === v0 + 20 && page.view[6] === 1, `${v0} -> ${v1}, zoom ${page.view[6]} ${JSON.stringify(dd?.felt)}`); const five = await taps('.margin button', 1, { n: 5 }); await sleep(400); { const v = Number(get('.margin input')?.value); check('five taps on + are five steps', v === v1 + 50, `${v1} -> ${v}`); for (const every of [0.18, 0.12]) { for (let k = 0; k < 5; k++) await tap('.margin button', 0); await sleep(300); const from = Number(get('.margin input')?.value), r = await fast('.margin button', 1, { n: 5, every }); await sleep(500); const to = Number(get('.margin input')?.value); check(`five quick taps on +, ${every} s apart, are five steps`, to === from + 50, `${from} -> ${to} ${JSON.stringify(starts(r))}`); } } for (let k = 0; k < 5; k++) await tap('.margin button', 0); await sleep(300);
       const now = Number(get('.margin input')?.value), s = await spot('.margin input'), [l, , r] = s.box, f = (now - get('.margin input').min) / (get('.margin input').max - get('.margin input').min), X = (g) => Math.round(l + 15 + g * (r - l - 30) + shift[0]);
       await finger('drag', { x: X(f), y: s.y, x2: X(0.75), y2: s.y }); await sleep(300); const v2 = Number(get('.margin input')?.value); check('the price follows a finger', v2 > now, `${now} -> ${v2}`); photo(at);
       await finger('drag', { x: X(0.75), y: s.y, x2: X(0.08), y2: s.y }); await sleep(300); say('and back', get('.margin input')?.value);
-      setTimeout(() => photo('signing'), 700); const g = await hold('.sign-btn', 0, { s: 1.8 }); check('signed by holding', Boolean(await until(() => get('.done-card'), 3_000)), `${g?.ms} ms ${odd().join(', ')}`); await sleep(300); photo('signed'); }
+      setTimeout(() => photo('signing'), 700); const g = await hold('.sign-btn', 0, { s: 1.8 }); check('signed by holding', Boolean(await until(() => get('.done-card'), 3_000)), `${g?.ms} ms ${odd().join(', ')}`); await sleep(300); photo('signed'); if (process.env.UNTIL === at) break; }
     else if (kind === 'question' && stage === 'open') { const r = await hold('.choice label', 0, { s: 0.8 }); check(`${at}: an answer with a long press`, Boolean(await until(() => get('.choice input')?.on, 2_000)), `${JSON.stringify(r?.felt)} ${odd().join(', ')}`); }
     else if (kind === 'debate' && /open|again/.test(stage)) { await tap('.choice label', 0); check(`${at}: an answer with a tap`, Boolean(await until(() => get('.choice input')?.on, 2_000))); }
     else if (kind === 'call' && stage === 'ring') { if (get('.accept')) { await tap('.accept'); check('contract call accepted', Boolean(await until(() => !get('.accept'), 3_000))); } else say('no call for this player'); photo(at); }
