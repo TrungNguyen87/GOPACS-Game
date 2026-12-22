@@ -112,10 +112,10 @@ Here the real rules are not public, or too slow for a workshop. The debrief says
 ## Choices
 
 **Scores.** A price earns up to 100 points: the closer to the best price that would still have
-won, if everybody else had done the same, the more. Asking your costs is safe but earns little; asking too much earns nothing. Whoever
-could not have won anything gets no points and loses none. Insight and reliability together count
-about as much as prices. There are no points for speed, there is no ranking during the game, and the room's
-result comes before the three names at the end.
+won, if everybody else had done the same, the more. Asking your costs is safe but earns little; asking
+too much earns nothing. Whoever could not have won anything gets no points and loses none. Insight and
+reliability together count about as much as prices. There are no points for speed, there is no ranking
+during the game, and the room's result comes before the three names at the end.
 
 **Everything scales with the group.** The cable carries 40 MW for ten companies and grows with
 every ten more. Below ten players the computer adds companies, clearly labelled.
@@ -130,6 +130,10 @@ step does not listen to *Next* in its first 0.8 seconds, because there is no way
 **First answers are kept.** A wrong tap immediately shows what it would do, privately, and may be
 corrected. Only the first tap counts for the room's figures, so a discussion starts from what
 people really thought.
+
+**Everybody can take part.** A word, a sign or a pattern always goes with a colour. Whoever cannot keep a
+finger on a button can tap it instead, from the lobby on, and the phone remembers that. The phone screens
+also work with a keyboard, tell a screen reader what is new, and stay usable with text at 200%.
 
 **Dutch and English, side by side.** Every sentence exists in both languages. The automatic checks
 (`npm run typecheck` and `tests/core/texts.test.ts`) fail when a sentence, a number or a list item is
@@ -150,4 +154,4 @@ To let people compare notes, the terms are these pairs everywhere:
 
 **Privacy.** The game asks for a first name only. A room and everything in it is deleted 24
 hours after it was opened. There are no accounts, cookies or trackers. A phone remembers the
-name, the language and its place in the game in its own browser.
+name, the language, whether you tap or hold, and its place in the game, all in its own browser.

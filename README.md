@@ -122,8 +122,9 @@ tests         core/ and server/
 - **Tested:** the rules and complete games with 3 to 100 simulated players, on every change; complete
   games over real network connections with 5, 12 and 100 players, on one computer; the screens in
   Chromium, from a small phone (320 pixels wide) to a very wide projector, in both languages.
-- **Not tested yet:** a real Cloudflare account, real phones, Safari on iPhone and iPad, and a real
-  audience. So rehearse once in the room itself, with a few different phones.
+- **Not tested yet:** a real Cloudflare account, real phones, Safari on iPhone and iPad, a screen reader,
+  and a real audience. So rehearse once in the room itself, with a few different phones.
+- **Phones** need an up-to-date browser; on an iPhone that means iOS 16 or newer.
 
 ---
 
@@ -194,3 +195,9 @@ npx wrangler secret put HOST_KEY
 ```bash
 npm run crowd -- http://localhost:8787 KVTM 30
 ```
+
+**Wat is getest, en wat niet.** Wel: de regels en complete spellen met 3 tot 100 gesimuleerde spelers, spellen
+over echte verbindingen op één computer, en alle schermen in Chromium in beide talen. Nog niet: een echt
+Cloudflare-account, echte telefoons, Safari op iPhone en iPad, een schermlezer en een echte zaal. Oefen dus een
+keer in de zaal zelf, met een paar verschillende telefoons. Telefoons hebben een recente browser nodig; op een
+iPhone is dat iOS 16 of nieuwer.
