@@ -45,9 +45,9 @@ grote scherm’? Druk dan even op **L**, zodat de andere helft het ook kan lezen
 
 Terug kan niet. Druk één keer en wacht op het nieuwe scherm.
 
-Antwoorden, bieden, opnemen en leveren hebben een klok, die stopt zodra iedereen klaar is. Ook de
-warming-up, het overtuigen van je buur (40 seconden) en het uitleggen (45 seconden per persoon) houden
-vanzelf op: druk op **P** als een gesprek goed loopt. Verder wacht alles op jou.
+Antwoorden, bieden en opnemen hebben een klok, die stopt zodra iedereen klaar is. Leveren loopt vanzelf.
+Ook de warming-up, het overtuigen van je buur (40 seconden) en het uitleggen (45 seconden per persoon)
+houden vanzelf op: druk op **P** als een gesprek goed loopt. Verder wacht alles op jou.
 
 ## Stap voor stap
 

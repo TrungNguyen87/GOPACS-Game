@@ -45,9 +45,9 @@ screen”, press **L** for a moment, so that the other half can read it too.
 
 There is no way back. Press once and wait for the new screen.
 
-Answering, bidding, ringing and delivering have a clock, which stops as soon as everybody is ready. The
-warm-up, convincing your neighbour (40 seconds) and explaining (45 seconds each) also end by themselves:
-press **P** when a conversation goes well. Everything else waits for you.
+Answering, bidding and ringing have a clock, which stops as soon as everybody is ready. Delivering runs by
+itself. The warm-up, convincing your neighbour (40 seconds) and explaining (45 seconds each) also end by
+themselves: press **P** when a conversation goes well. Everything else waits for you.
 
 ## Step by step
 

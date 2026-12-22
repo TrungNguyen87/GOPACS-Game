@@ -123,9 +123,9 @@ every ten more. Below ten players the computer adds companies, clearly labelled.
 **Nobody has to bid.** An untouched phone does nothing. A price somebody has set counts when the
 clock stops, even without the last tap. The computer plays only for a phone that has lost its connection.
 
-**The facilitator decides the pace.** Answering, bidding, ringing, delivering, the warm-up and the talks
-in pairs have a clock, and that clock can be paused or made longer. Everything else waits for *Next*. A
-step does not listen to *Next* in its first 0.8 seconds, because there is no way back after a double press.
+**The facilitator decides the pace.** Answering, bidding, ringing, the warm-up and the talks in pairs have a
+clock, and that clock can be paused or made longer. Delivering runs by itself. Everything else waits for
+*Next*. A step does not listen to *Next* in its first second, because there is no way back after a double press.
 
 **First answers are kept.** A wrong tap immediately shows what it would do, privately, and may be
 corrected. Only the first tap counts for the room's figures, so a discussion starts from what

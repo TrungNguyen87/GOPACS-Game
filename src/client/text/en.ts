@@ -18,7 +18,7 @@ const span = (hour: number) => `${clock(hour)}–${clock(hour + 1)}`;
 const companies = (n: number) => (n === 1 ? '1 company' : `${n} companies`);
 
 export const en = {
-  f: { eur, num, pct, clock, list, date },
+  f: { eur, num, pct, clock, list, date, quote: (x: string) => `“${x}”` },
   title: 'Hold the line',
   subtitle: 'A game about GOPACS',
 
@@ -83,7 +83,7 @@ export const en = {
     opposite: {
       ask: () => 'Today a bakery is paid to use less power. Why must a greenhouse across town use more at the same moment?',
       options: () => ['The country must always use as much power as it makes', 'The greenhouse has a cheaper contract', 'It does not have to: using less is enough', 'I do not know yet'],
-      why: () => 'The plans are already fixed. Every MW less here has to be used somewhere else.',
+      why: () => 'The plans are already fixed. Every MW less here needs its opposite somewhere else.',
     },
     cheapest: {
       ask: (f) => `The lowest bid is only ${eur(f.decoyPrice)}, from a fast-charging station. Does it win a contract?`,

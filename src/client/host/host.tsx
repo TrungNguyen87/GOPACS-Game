@@ -12,7 +12,7 @@ import './host.css';
 type Window = 'people' | 'join' | 'skip' | null;
 
 /** A new step does not listen to "Next" at once, see `next`. */
-const SETTLE_MS = 800;
+const SETTLE_MS = 1000;
 
 export interface HostProps {
   session: Session<HostView>;

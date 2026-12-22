@@ -459,7 +459,8 @@ function EndPanel({ view }: PanelProps) {
 /** The question on the big screen, in the language of this phone. */
 function CardPanel({ view }: PanelProps) {
   const t = useT();
-  return <LookUp><p>{t.host.debrief[view.stage as DebriefCard].h}</p></LookUp>;
+  const card = view.stage as DebriefCard;
+  return <LookUp><p>{t.host.debrief[card].h}</p>{card === 'auction' && <p><strong>{t.f.quote(t.host.debriefMore.quote)}</strong></p>}</LookUp>;
 }
 
 /** The story, also in the language of this phone: the big screen speaks only one at a time. */

@@ -7,7 +7,7 @@ const span = (hour: number) => `${clock(hour)}–${clock(hour + 1)}`;
 const companies = (n: number) => (n === 1 ? '1 bedrijf' : `${n} bedrijven`);
 
 export const nl: Texts = {
-  f: { eur, num, pct, clock, list, date },
+  f: { eur, num, pct, clock, list, date, quote: (x) => `‘${x}’` },
   title: 'Blijf aan de lijn',
   subtitle: 'Een spel over GOPACS',
 
@@ -70,7 +70,7 @@ export const nl: Texts = {
     opposite: {
       ask: () => 'Vandaag krijgt een bakkerij geld om minder stroom te verbruiken. Waarom moet een kas aan de andere kant van de stad op dat moment juist meer verbruiken?',
       options: () => ['Het land moet altijd evenveel verbruiken als het opwekt', 'De kas heeft een goedkoper contract', 'Dat hoeft niet: minder verbruiken is genoeg', 'Dat weet ik nog niet'],
-      why: () => 'De plannen liggen al vast. Elke MW minder hier moet ergens anders worden verbruikt.',
+      why: () => 'De plannen liggen al vast. Bij elke MW minder hier hoort het omgekeerde ergens anders.',
     },
     cheapest: {
       ask: (f) => `Het laagste bod is maar ${eur(f.decoyPrice)}, van een snellaadstation. Levert dat een contract op?`,
