@@ -66,6 +66,14 @@ async function room() {
   return { code, hostToken, host, anna, stub: stubOf(code) };
 }
 
+/** To the first step that has a clock. */
+async function cook(host: Tab<HostView>) {
+  host.send({ t: 'next', at: 'lobby/open' });
+  await until(() => host.view!.at === 'warmup/story');
+  host.send({ t: 'next', at: 'warmup/story' });
+  await until(() => host.view!.at === 'warmup/cook');
+}
+
 afterEach(() => vi.restoreAllMocks());
 
 describe('the web address', () => {
@@ -117,7 +125,7 @@ describe('a room', () => {
     expect(host.view).toMatchObject({ role: 'host', code, at: 'lobby/open' });
     expect(anna.view).toMatchObject({ role: 'player', name: 'Anna', at: 'lobby/open' });
     host.send({ t: 'next', at: 'lobby/open' });
-    await until(() => anna.view!.at === 'check:place/open' && host.view!.at === 'check:place/open');
+    await until(() => anna.view!.at === 'warmup/story' && host.view!.at === 'warmup/story');
   });
 
   it('answers heartbeats without waking up', async () => {
@@ -128,16 +136,15 @@ describe('a room', () => {
 
   it('ends a step when the alarm goes off, exactly once', async () => {
     const { host, stub } = await room();
-    host.send({ t: 'next', at: 'lobby/open' });
-    await until(() => host.view!.at === 'check:place/open');
+    await cook(host);
     // Too early: nothing happens.
     expect(await runDurableObjectAlarm(stub)).toBe(true);
-    expect(host.view!.at).toBe('check:place/open');
+    expect(host.view!.at).toBe('warmup/cook');
     const now = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(now + 31_000);
+    vi.spyOn(Date, 'now').mockReturnValue(now + 21_000);
     await runDurableObjectAlarm(stub);
     await runDurableObjectAlarm(stub);
-    await until(() => host.view!.at === 'check:contract/open');
+    await until(() => host.view!.at === 'warmup/letgo');
   });
 
   it('goes on after it was put to sleep, with the same people on the same sockets', async () => {
@@ -148,28 +155,27 @@ describe('a room', () => {
     await until(() => host.view!.people[0]!.lit);
     expect(host.view!.people).toMatchObject([{ name: 'Anna', online: true }]);
     await evictDurableObject(stub);
+    anna.send({ t: 'answer', at: 'lobby/open', q: 'place', pick: 1 });
+    await until(() => anna.view!.checks![0]!.pick === 1);
     host.send({ t: 'next', at: 'lobby/open' });
-    await until(() => anna.view!.at === 'check:place/open');
-    anna.send({ t: 'answer', at: 'check:place/open', pick: 1 });
-    await until(() => anna.view!.ask!.pick === 1);
+    await until(() => anna.view!.at === 'warmup/story');
     expect(host.closed).toBeNull();
   });
 
   it('has lost nothing after a crash in the middle of a step', async () => {
     const { code, hostToken, host, anna, stub } = await room();
-    host.send({ t: 'next', at: 'lobby/open' });
-    await until(() => anna.view!.at === 'check:place/open');
-    anna.send({ t: 'answer', at: 'check:place/open', pick: 1 });
-    await until(() => host.view!.done?.n === 1);
+    anna.send({ t: 'answer', at: 'lobby/open', q: 'place', pick: 1 });
+    await until(() => anna.view!.checks![0]!.pick === 1);
+    await cook(host);
     await abortAllDurableObjects();
     // Nobody has reconnected yet, but the clock of the room goes on.
     const now = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(now + 31_000);
+    vi.spyOn(Date, 'now').mockReturnValue(now + 21_000);
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     const back = await Tab.open<HostView>(code);
     back.send({ t: 'host', token: hostToken });
     await until(() => back.view);
-    expect(back.view!.at).toBe('check:contract/open');
+    expect(back.view!.at).toBe('warmup/letgo');
     await runInDurableObject(stub, (_, state) => {
       expect(JSON.parse(state.storage.kv.get<string>('room')!)).toMatchObject({ answers: { place: { p1: 1 } } });
     });

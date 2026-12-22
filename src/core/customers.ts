@@ -1,20 +1,23 @@
+import type { Season } from './scenario';
+
 /**
- * Every player is a congestion service provider (CSP) with two customers, one on each
- * side of town: one that can take LESS from the grid and one that can take MORE. So
- * nobody is ever in the wrong place with nothing to do, and the question "who can help
- * here?" always has an answer on the player's own phone.
+ * Every player is a congestion service provider (CSP) with two customers, one in Kadijk
+ * and one in Hemweg. Both can take LESS from the grid or MORE, so there is always a
+ * wrong button to press; but nobody is ever in the wrong place with nothing to do.
  */
 
-export type LessKind = 'ferry' | 'office' | 'icerink' | 'hotel' | 'pool' | 'datacentre' | 'bakery' | 'zoo';
-export type MoreKind = 'buses' | 'greenhouse' | 'pumps' | 'coldstore' | 'battery' | 'terminal' | 'brewery' | 'cocoa';
+export type KadijkKind = 'ferry' | 'office' | 'icerink' | 'hotel' | 'pool' | 'datacentre' | 'bakery' | 'zoo';
+export type HemwegKind = 'buses' | 'greenhouse' | 'pumps' | 'coldstore' | 'battery' | 'terminal' | 'brewery' | 'cocoa';
+export type CustomerKind = KadijkKind | HemwegKind;
 
-export interface Customer<Kind extends string = string> {
-  kind: Kind;
+/** One customer in one season. */
+export interface Customer {
+  kind: CustomerKind;
   /** Flexible power in MW, always offered as a whole. */
   mw: number;
   /**
-   * What it costs the customer to change its plan, in EUR per MWh, on top of the power
-   * price. One number decides everything the player needs to know:
+   * What it costs the customer to change its plan, in EUR per MWh. One number decides
+   * everything the player needs to know:
    *   contract (called before the day-ahead market closes): break-even = cost
    *   redispatch, less from the grid (sell order):          break-even = power price + cost
    *   redispatch, more from the grid (buy order):           break-even = power price - cost
@@ -23,19 +26,20 @@ export interface Customer<Kind extends string = string> {
 }
 
 export interface Pair {
-  less: Customer<LessKind>;
-  more: Customer<MoreKind>;
+  kadijk: Customer;
+  hemweg: Customer;
 }
 
-const pair = (less: LessKind, mw: number, cost: number, more: MoreKind, moreMw: number, moreCost: number): Pair => ({
-  less: { kind: less, mw, cost },
-  more: { kind: more, mw: moreMw, cost: moreCost },
+const pair = (kadijk: KadijkKind, mw: number, cost: number, hemweg: HemwegKind, otherMw: number, otherCost: number): Pair => ({
+  kadijk: { kind: kadijk, mw, cost },
+  hemweg: { kind: hemweg, mw: otherMw, cost: otherCost },
 });
 
 /**
- * Each pair holds 4 MW and the two costs add up to 110: whoever has a cheap customer on
- * one side has an expensive one on the other. Simulated games show that the cards then
- * explain only a few percent of the differences in score.
+ * The cards in winter. Each pair holds 4 MW and the two costs add up to 110: whoever has a
+ * cheap customer on one side has an expensive one on the other. In summer the two costs
+ * change places, so that others get their chance in the auction. Simulated games show that
+ * the cards then explain only a few percent of the differences in score.
  */
 export const PAIRS: readonly Pair[] = [
   pair('ferry', 2, 40, 'brewery', 2, 70),
@@ -55,6 +59,8 @@ export const PAIRS: readonly Pair[] = [
 /** Order in which pairs are dealt, chosen so that any first few seats hold a fair mix. */
 const DEAL = [5, 2, 9, 0, 7, 11, 3, 8, 1, 6, 10, 4];
 
-export function pairOfSeat(seat: number): Pair {
-  return PAIRS[DEAL[seat % DEAL.length]!]!;
+export function pairOfSeat(seat: number, season: Season): Pair {
+  const { kadijk, hemweg } = PAIRS[DEAL[seat % DEAL.length]!]!;
+  if (season === 'winter') return { kadijk, hemweg };
+  return { kadijk: { ...kadijk, cost: hemweg.cost }, hemweg: { ...hemweg, cost: kadijk.cost } };
 }

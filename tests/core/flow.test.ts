@@ -6,11 +6,11 @@ describe('the clock', () => {
     const world = new World();
     const host = world.host();
     world.join('Anna');
-    goTo(world, host, 'check:place/open');
-    world.pass(29_000);
-    expect(host.view!.at).toBe('check:place/open');
+    goTo(world, host, 'who:winter/open');
+    world.pass(24_000);
+    expect(host.view!.at).toBe('who:winter/open');
     world.pass(1_500);
-    expect(host.view!.at).toBe('check:contract/open');
+    expect(host.view!.at).toBe('who:winter/shown');
   });
 
   it('stops for a pause and gives extra time', () => {
@@ -31,17 +31,21 @@ describe('the clock', () => {
     world.pass(200);
     expect(host.view!.endsAt! - world.now).toBeGreaterThan(left + 19_000);
     world.pass(left + 21_000);
-    expect(host.view!.at).toBe('auction:winter/closed');
+    expect(host.view!.at).toBe('question:cheapest/open');
   });
 
   it('does not make people wait when everybody is done', () => {
     const world = new World();
     const host = world.host();
     const phones = [world.join('Anna'), world.join('Bram')];
-    goTo(world, host, 'check:place/open');
-    for (const p of phones) p.send({ t: 'answer', at: 'check:place/open', pick: 0 });
+    goTo(world, host, 'who:winter/open');
+    // Pressing a wrong button is not the end of it: everybody finds the one that helps.
+    for (const p of phones) p.send({ t: 'answer', at: 'who:winter/open', pick: 3 });
+    world.pass(5_000);
+    expect(host.view!.at).toBe('who:winter/open');
+    for (const p of phones) p.send({ t: 'answer', at: 'who:winter/open', pick: 0 });
     world.pass(2_500);
-    expect(host.view!.at).toBe('check:contract/open');
+    expect(host.view!.at).toBe('who:winter/shown');
   });
 
   it('lets a phone ring long enough to be heard, also when a computer picks up', () => {
@@ -58,13 +62,17 @@ describe('the clock', () => {
     const world = new World();
     const host = world.host();
     world.join('Anna');
-    goTo(world, host, 'check:place/open');
-    world.now += 45_000;
+    goTo(world, host, 'warmup/cook');
+    world.now += 23_000;
     world.runner.onWake();
     world.pass(200);
-    // 30 seconds for the first question, 15 of the next 30 are gone.
-    expect(host.view!.at).toBe('check:contract/open');
-    expect(host.view!.endsAt! - world.now).toBeLessThan(15_500);
+    // 20 seconds of cooking, and 3 of the next 7 are gone.
+    expect(host.view!.at).toBe('warmup/letgo');
+    expect(host.view!.endsAt! - world.now).toBeLessThan(4_000);
+    world.now += 600_000;
+    world.runner.onWake();
+    world.pass(200);
+    expect(host.view!.at).toBe('warmup/dark');
   });
 });
 
@@ -85,7 +93,7 @@ describe('the facilitator', () => {
     goTo(world, host, 'auction:winter/open');
     host.send({ t: 'next', at: 'auction:winter/open' });
     world.pass(300);
-    expect(host.view!.at).toBe('auction:winter/closed');
+    expect(host.view!.at).toBe('question:cheapest/open');
     goTo(world, host, 'hold:winter1/run');
     host.send({ t: 'next', at: 'hold:winter1/run' });
     host.send({ t: 'pause' });

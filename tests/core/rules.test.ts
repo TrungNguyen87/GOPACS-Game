@@ -15,13 +15,93 @@ function single(seed = 1): { world: World; host: Screen<HostView>; anna: Screen<
 
 const contractBid = (margin: number, final: boolean) => ({ t: 'bid', at: 'auction:winter/open', action: 'less', margin, final });
 
+describe('the questions before the game', () => {
+  it('are answered on the phones while others still come in', () => {
+    const { world, host, anna } = single();
+    const bram = world.join('Bram');
+    expect(anna.view!.checks!.map((c) => c.q)).toEqual(['place', 'contract', 'opposite']);
+    for (const q of ['place', 'contract', 'opposite']) anna.send({ t: 'answer', at: 'lobby/open', q, pick: 2 });
+    bram.send({ t: 'answer', at: 'lobby/open', q: 'place', pick: 1 });
+    bram.send({ t: 'answer', at: 'lobby/open', q: 'spread', pick: 1 });
+    bram.send({ t: 'answer', at: 'lobby/open', pick: 1 });
+    world.pass(300);
+    expect(anna.view!.checks!.map((c) => c.pick)).toEqual([2, 2, 2]);
+    expect(host.view!.done).toEqual({ n: 1, of: 2 });
+    expect(host.view!.people.map((p) => p.ready)).toEqual([true, false]);
+    expect(Object.keys(world.state.answers).sort()).toEqual(['contract', 'opposite', 'place']);
+  });
+
+  it('come back at the end, and only people who answered twice are compared', () => {
+    const { world, host, anna } = single();
+    const bram = world.join('Bram');
+    anna.send({ t: 'answer', at: 'lobby/open', q: 'place', pick: 0 });
+    goTo(world, host, 'again:place/open');
+    anna.send({ t: 'answer', at: 'again:place/open', pick: 1 });
+    bram.send({ t: 'answer', at: 'again:place/open', pick: 0 });
+    goTo(world, host, 'again:place/shown');
+    expect(host.view!.ask).toMatchObject({ q: 'place', right: 1, before: 0, counts: [1, 1, 0, 0] });
+    goTo(world, host, 'final/room');
+    expect(host.view!.review!.checks[0]).toEqual({ q: 'place', before: 0, after: 1 });
+  });
+});
+
+describe('the four buttons', () => {
+  it('remember the first tap, because that shows what somebody understood', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'who:winter/open');
+    anna.send({ t: 'answer', at: 'who:winter/open', pick: 3 });
+    anna.send({ t: 'answer', at: 'who:winter/open', pick: 0 });
+    expect(anna.view!.tapped).toEqual({ first: 3, last: 0, right: 0 });
+    expect(host.view!.taps).toBeNull();
+    goTo(world, host, 'who:winter/shown');
+    expect(host.view!.taps).toEqual([0, 0, 0, 1]);
+  });
+
+  it('are the other way round in summer, on the same cable', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'auction:summer/open');
+    expect(host.view!.chart).toMatchObject({ area: 'kadijk', season: 'summer' });
+    anna.send({ t: 'answer', at: 'auction:summer/open', pick: 0 });
+    anna.send({ t: 'bid', at: 'auction:summer/open', action: 'less', margin: 0, final: true });
+    expect(world.state.seasons.summer!.bids[0]).toBeUndefined();
+    anna.send({ t: 'bid', at: 'auction:summer/open', action: 'more', margin: 0, final: true });
+    goTo(world, host, 'award:summer/show');
+    expect(host.view!.taps).toEqual([1, 0, 0, 0]);
+    goTo(world, host, 'call:summer/shown');
+    expect(anna.view!.tickets).toMatchObject([{ why: 'contract', hour: 13, action: 'more' }]);
+  });
+});
+
 describe('the auction', () => {
   it('takes what the slider shows when time is up', () => {
     const { world, host, anna } = single();
     goTo(world, host, 'auction:winter/open');
     anna.send(contractBid(70, false));
-    goTo(world, host, 'auction:winter/closed');
-    expect(world.state.seasons.winter!.bids[0]).toMatchObject({ margin: 70, price: anna.view!.less.cost + 70 });
+    goTo(world, host, 'question:cheapest/open');
+    expect(world.state.seasons.winter!.bids[0]).toMatchObject({ margin: 70, price: anna.view!.pair.kadijk.cost + 70 });
+  });
+
+  it('makes no bid for somebody who did nothing, but helps a phone that is gone', () => {
+    const { world, host } = single();
+    const bram = world.join('Bram');
+    goTo(world, host, 'auction:winter/open');
+    bram.close();
+    goTo(world, host, 'question:cheapest/open');
+    expect(world.state.seasons.winter!.bids[0]).toBeUndefined();
+    expect(world.state.seasons.winter!.bids[1]).toMatchObject({ auto: true, final: true });
+  });
+
+  it('is voluntary, until you sign', () => {
+    const { world, host, anna } = single();
+    goTo(world, host, 'auction:winter/open');
+    anna.send(contractBid(20, false));
+    anna.send({ t: 'out', at: 'auction:winter/open' });
+    expect(anna.view!.bid!.now).toMatchObject({ out: true, final: false });
+    expect(world.state.seasons.winter!.bids[0]).toBeUndefined();
+    anna.send(contractBid(20, true));
+    anna.send({ t: 'out', at: 'auction:winter/open' });
+    expect(anna.view!.bid!.now).toMatchObject({ out: false, final: true });
+    expect(world.state.seasons.winter!.bids[0]).toMatchObject({ margin: 20 });
   });
 
   it('is final: no change after the button', () => {
@@ -39,7 +119,7 @@ describe('the auction', () => {
     anna.send(contractBid(MARGIN.max + 10, true));
     anna.send(contractBid(15, true));
     anna.send({ ...contractBid(20, true), action: 'more' });
-    anna.send({ ...contractBid(20, true), at: 'check:place/open' });
+    anna.send({ ...contractBid(20, true), at: 'who:winter/open' });
     expect(world.state.seasons.winter!.bids[0]).toBeUndefined();
   });
 
@@ -49,7 +129,9 @@ describe('the auction', () => {
     const decoy = host.view!.bids!.find((b) => b.id === 'decoy')!;
     expect(decoy).toMatchObject({ taken: 0, misfit: 'hours' });
     expect(host.view!.bids!.every((b) => b.price >= decoy.price)).toBe(true);
-    expect(host.view!.firstOut).toBeGreaterThanOrEqual(host.view!.limit!);
+    // Nobody who asked more than the first one out has a contract.
+    const firstOut = host.view!.bids!.find((b) => !b.taken && !b.misfit)!;
+    expect(host.view!.bids!.filter((b) => b.taken).every((b) => b.price <= firstOut.price)).toBe(true);
   });
 
   it('keeps bids secret until the clock stops', () => {
@@ -62,7 +144,6 @@ describe('the auction', () => {
     // During the question the bids are on the wall, but not yet who wins and why.
     goTo(world, host, 'question:cheapest/open');
     expect(host.view!.bids!.length).toBeGreaterThan(5);
-    expect(host.view).toMatchObject({ limit: null, firstOut: null });
     expect(host.view!.bids!.every((b) => b.taken === 0 && b.misfit === null)).toBe(true);
     expect(anna.view!.contract).toBeNull();
   });
@@ -100,6 +181,54 @@ describe('a call', () => {
   });
 });
 
+describe('nobody has to join in', () => {
+  it('and staying out of redispatch leaves the MW to others', () => {
+    const { world, host, anna } = single(2);
+    goTo(world, host, 'order:winter2/open');
+    const at = 'order:winter2/open';
+    anna.send({ t: 'bid', at, action: 'more', margin: 0, final: true });
+    anna.send({ t: 'out', at });
+    world.pass(300);
+    expect(host.view!.done).toEqual({ n: 1, of: 1 });
+    goTo(world, host, 'match:winter2/both');
+    expect(world.state.days.winter2!.orders[0]).toBeUndefined();
+    // The phone shows what would have been possible; that chance was there, so it counts.
+    expect(anna.view!.order).toMatchObject({ price: null, chosen: false, filled: 0 });
+    expect(anna.view!.tickets.some((t) => t.why === 'redispatch')).toBe(false);
+  });
+});
+
+describe('a room where nobody offers the other side', () => {
+  it('solves nothing, and says so to the people who did offer', () => {
+    const world = new World(5);
+    const host = world.host();
+    const phones = Array.from({ length: 12 }, (_, i) => world.join(`P${i}`));
+    goTo(world, host, 'order:winter1/open');
+    for (const p of phones) p.send({ t: 'bid', at: 'order:winter1/open', action: 'more', margin: 10, final: true });
+    goTo(world, host, 'match:winter1/both');
+    expect(phones[0]!.view!.order).toMatchObject({ action: 'more', chosen: false, limit: null, points: null });
+    goTo(world, host, 'result:winter1/show');
+    expect(host.view!.outcome).toMatchObject({ ok: false, unsolved: 5, redispatchBill: 0 });
+  });
+});
+
+describe('the last one in and the first one out', () => {
+  it('with the same price differ only by luck, so both are judged as well', () => {
+    const world = new World(5);
+    const host = world.host();
+    // Two companies that deal in the same goods: seats 0 and 12 hold the same pair.
+    const phones = Array.from({ length: 13 }, (_, i) => world.join(`P${i}`));
+    goTo(world, host, 'auction:winter/open');
+    const bid = (seat: number, price: number) =>
+      phones[seat]!.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: price - phones[seat]!.view!.pair.kadijk.cost, final: true });
+    for (let seat = 0; seat < 13; seat++) bid(seat, 120);
+    goTo(world, host, 'award:winter/show');
+    const results = phones.map((p) => p.view!.contract!);
+    expect(results.some((r) => r.chosen)).toBe(true);
+    for (const r of results.filter((x) => !x.chosen)) expect(r).toMatchObject({ tied: true, limit: 120, points: 100 });
+  });
+});
+
 describe('points for a price', () => {
   const sell = (price: number, own: number, chosen: boolean) => bidPoints(price, 120, own, chosen, true);
   it('grow with the part of the possible profit that was asked', () => {
@@ -131,13 +260,19 @@ describe('orders for redispatch', () => {
     anna.send(contractBid(0, true));
     goTo(world, host, 'order:winter1/open');
     expect(anna.view!.bid!.choices).toMatchObject([{ action: 'less', busy: true }, { action: 'more', busy: false }]);
+    expect(anna.view!.bid!.advice).toBe('more');
     anna.send({ t: 'bid', at: 'order:winter1/open', action: 'less', margin: 0, final: true });
-    expect(world.state.days.winter1!.orders[0]!.action).toBe('more');
+    expect(world.state.days.winter1!.orders[0]).toBeUndefined();
+    anna.send({ t: 'bid', at: 'order:winter1/open', action: 'more', margin: 0, final: true });
+    expect(world.state.days.winter1!.orders[0]).toMatchObject({ action: 'more' });
   });
 
   it('cost the operator the difference between both sides, and the best bid from a full district is refused', () => {
     const { world, host } = single(3);
-    goTo(world, host, 'match:winter2/outside');
+    goTo(world, host, 'question:noord/open');
+    expect(host.view!.buys![0]).toMatchObject({ id: 'blocked', blocked: null, taken: 0 });
+    expect(host.view!.buys!.every((b) => b.taken === 0)).toBe(true);
+    goTo(world, host, 'match:winter2/both');
     const { sells, buys, facts } = host.view!;
     const value = (list: typeof sells) => list!.reduce((sum, b) => sum + b.taken * b.price, 0);
     expect(facts).toMatchObject({ sells: value(sells), buys: value(buys) });
@@ -146,12 +281,13 @@ describe('orders for redispatch', () => {
 
   it('show no result on any screen before the match', () => {
     const { world, host, anna } = single(3);
-    goTo(world, host, 'order:winter1/closed');
+    goTo(world, host, 'order:winter1/open');
+    anna.send({ t: 'bid', at: 'order:winter1/open', action: 'more', margin: 10, final: true });
+    world.pass(300);
     expect(host.view).toMatchObject({ sells: null, buys: null, facts: { sells: 0, buys: 0 } });
-    expect(anna.view!.order).toBeNull();
     goTo(world, host, 'match:winter1/inside');
     expect(anna.view!.order).toBeNull();
-    goTo(world, host, 'match:winter1/outside');
+    goTo(world, host, 'match:winter1/both');
     expect(anna.view!.order).not.toBeNull();
   });
 });
@@ -166,7 +302,7 @@ describe('holding the line', () => {
     const until = (t: number) => game.world.pass(t - game.world.now);
     /** What the meter saw in the evening hour, for example "1100". */
     const read = () => {
-      goTo(game.world, game.host, 'hold:winter1/shown');
+      goTo(game.world, game.host, 'result:winter1/show');
       return game.world.state.days.winter1!.meter![0]!.slice(4).map(Number).join('');
     };
     return { ...game, start, until, read, evening: hourStart(start, 1) };
@@ -205,7 +341,7 @@ describe('holding the line', () => {
     goTo(world, host, 'hold:winter1/run');
     expect(anna.view!.hold!.hours.map((h) => h.mine)).toEqual([false, true]);
     anna.send({ t: 'hold', down: true });
-    goTo(world, host, 'hold:winter1/shown');
+    goTo(world, host, 'result:winter1/show');
     expect(world.state.days.winter1!.meter![0]).not.toContain(true);
   });
 

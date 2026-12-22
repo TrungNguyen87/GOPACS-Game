@@ -21,10 +21,8 @@ export const QUESTIONS = {
   early: { right: 1, first: [0, 1] },
   late: { right: 0, first: [0, 1] },
   spread: { right: 1, first: [1, 0, 2] },
-  meter: { right: 1, first: [1, 0] },
   latest: { right: 1, first: [0, 1, 2] },
   noord: { right: 1, first: [0, 1] },
-  mirror: { right: 1, first: [1, 0] },
 } as const satisfies Record<string, Question>;
 
 export type QuestionId = keyof typeof QUESTIONS;

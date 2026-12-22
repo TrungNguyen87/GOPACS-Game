@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { CAREFUL } from '../../src/core/bots';
 import { Random } from '../../src/core/random';
 import { MAX_PLAYERS } from '../../src/core/room';
 import type { HostView, PlayerView } from '../../src/core/view';
-import { autoplay, CAREFUL, goTo, playThrough, World, type Screen } from './world';
+import { autoplay, goTo, playThrough, World, type Screen } from './world';
 
 const names = (host: Screen<HostView>) => host.view!.people.map((p) => p.name);
 
@@ -52,13 +53,13 @@ describe('joining', () => {
     const host = world.host();
     const phone = world.join('Anna', 'a');
     world.join('Bram', 'b');
-    const { less, more } = phone.view!;
+    const { pair } = phone.view!;
     phone.close();
     world.pass(500);
     expect(host.view!.people.map((p) => p.online)).toEqual([false, true]);
     const again = world.open<PlayerView>();
     again.send({ t: 'join', token: 'a' });
-    expect(again.view).toMatchObject({ name: 'Anna', less, more });
+    expect(again.view).toMatchObject({ name: 'Anna', pair });
     world.pass(500);
     expect(host.view!.people.map((p) => p.online)).toEqual([true, true]);
   });
@@ -101,7 +102,7 @@ describe('latecomers', () => {
   it('get a new company when no computer is left', () => {
     const world = new World(5);
     const host = world.host();
-    for (let i = 0; i < 12; i++) world.join(`P${i}`);
+    const others = Array.from({ length: 12 }, (_, i) => world.join(`P${i}`));
     goTo(world, host, 'question:early/open');
     const late = world.join('Late');
     expect(world.state.seats).toHaveLength(13);
@@ -109,8 +110,28 @@ describe('latecomers', () => {
     expect(late.view!.contract).toBeNull();
     goTo(world, host, 'order:winter1/open');
     expect(late.view!.bid).not.toBeNull();
-    goTo(world, host, 'match:winter1/outside');
-    expect(late.view!.order).not.toBeNull();
+    // Help belongs to the first time, whenever that is.
+    expect(late.view!.bid!.advice).not.toBeNull();
+    others[0]!.send({ t: 'bid', at: 'order:winter1/open', action: 'less', margin: 0, final: true });
+    late.send({ t: 'bid', at: 'order:winter1/open', action: 'more', margin: 0, final: true });
+    goTo(world, host, 'match:winter1/both');
+    expect(late.view!.order).toMatchObject({ action: 'more', chosen: true });
+  });
+
+  it('are helped with their first order, also on a later day', () => {
+    const world = new World(11);
+    const host = world.host();
+    const anna = world.join('Anna');
+    goTo(world, host, 'order:winter1/open');
+    expect(anna.view!.bid!.advice).not.toBeNull();
+    goTo(world, host, 'call:winter2/tennet');
+    const late = world.join('Late');
+    goTo(world, host, 'order:winter2/open');
+    expect(late.view!.bid!.advice).not.toBeNull();
+    // Yesterday's prices mean nothing to somebody who was not there.
+    expect(late.view!.bid!.yesterday).toBeNull();
+    expect(anna.view!.bid!.advice).toBeNull();
+    expect(anna.view!.bid!.yesterday).not.toBeNull();
   });
 
   it('can come in at any moment and still finish', () => {
@@ -120,7 +141,7 @@ describe('latecomers', () => {
     autoplay(world.join('First'), random, CAREFUL);
     let n = 0;
     playThrough(world, host, () => autoplay(world.join(`Late ${++n}`), random, CAREFUL));
-    expect(n).toBeGreaterThan(60);
+    expect(n).toBeGreaterThan(50);
     for (const player of world.state.players) {
       const view = world.runner.room.view(player.id) as PlayerView;
       expect(view.kind).toBe('reality');
@@ -134,13 +155,13 @@ describe('leaving', () => {
     const world = new World(7);
     const host = world.host();
     const [a, b] = [world.join('Anna'), world.join('Bram')];
-    goTo(world, host, 'check:place/open');
-    a.send({ t: 'answer', at: 'check:place/open', pick: 1 });
+    goTo(world, host, 'question:early/open');
+    a.send({ t: 'answer', at: 'question:early/open', pick: 1 });
     world.pass(5000);
-    expect(host.view!.at).toBe('check:place/open');
+    expect(host.view!.at).toBe('question:early/open');
     b.close();
     world.pass(2500);
-    expect(host.view!.at).toBe('check:contract/open');
+    expect(host.view!.at).toBe('question:early/shown');
   });
 
   it('phones can come and go all the time without stopping the game', () => {

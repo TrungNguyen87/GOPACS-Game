@@ -39,6 +39,8 @@ export interface SeasonState {
   /** MW in the flex request. */
   mw: number;
   bids: BySeat<SeatBid>;
+  /** Players who chose not to bid. */
+  out: number[];
   /** Seats with a contract, best bid first. */
   won: number[];
   contracted: number;
@@ -52,6 +54,10 @@ export interface DayState {
   /** Overload on the day itself. */
   needMw: number;
   orders: BySeat<SeatBid>;
+  /** Players who chose not to place an order. */
+  out: number[];
+  /** The side the game suggests to players who do this for the first time. */
+  advice: BySeat<Action>;
   match: RedispatchResult | null;
   links: Link[];
   /** Start of the first hour of "hold the line". */

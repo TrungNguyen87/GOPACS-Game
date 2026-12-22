@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Random } from '../../src/core/random';
-import { AREA_OF, DAYS, SEASONS, type DayId } from '../../src/core/scenario';
+import { CAREFUL, RANDOM, SILENT, type Style } from '../../src/core/bots';
+import { pairOfSeat } from '../../src/core/customers';
+import { DAYS, helpingMove, MOVES, placeFor, SEASONS, type DayId } from '../../src/core/scenario';
 import { buildScript, ALL_PARTS } from '../../src/core/script';
 import type { HostView, PlayerView } from '../../src/core/view';
-import { autoplay, CAREFUL, playThrough, RANDOM, SILENT, World, type Screen, type Style } from './world';
+import { autoplay, playThrough, World, type Screen } from './world';
 
 function game(players: number, seed: number, style: (i: number) => Style = () => RANDOM) {
   const world = new World(seed);
@@ -134,8 +136,20 @@ describe('parts of the game', () => {
   });
 });
 
-describe('areas', () => {
-  it('put both customers of a player on different sides of town', () => {
-    expect(AREA_OF.less).not.toBe(AREA_OF.more);
+describe('winter and summer', () => {
+  it('need the opposite from the same two customers', () => {
+    expect(placeFor('winter', 'less')).toBe('kadijk');
+    expect(placeFor('summer', 'less')).toBe('hemweg');
+    expect(MOVES[helpingMove('winter')]).toEqual({ place: 'kadijk', action: 'less' });
+    expect(MOVES[helpingMove('summer')]).toEqual({ place: 'kadijk', action: 'more' });
+  });
+
+  it('give the cheap customer in Kadijk to somebody else', () => {
+    for (let seat = 0; seat < 12; seat++) {
+      const [winter, summer] = [pairOfSeat(seat, 'winter'), pairOfSeat(seat, 'summer')];
+      expect(summer.kadijk).toMatchObject({ kind: winter.kadijk.kind, mw: winter.kadijk.mw });
+      expect(winter.kadijk.cost + summer.kadijk.cost).toBe(110);
+      expect(winter.kadijk.cost + winter.hemweg.cost).toBe(110);
+    }
   });
 });

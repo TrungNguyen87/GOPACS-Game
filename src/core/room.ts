@@ -4,14 +4,14 @@ import {
 } from './engine';
 import { cleanName } from './ids';
 import type { ClientMsg, Lang, Refusal } from './protocol';
-import { QUESTIONS } from './questions';
+import { CHECKS, QUESTIONS, type CheckId } from './questions';
 import { Random } from './random';
 import { HOST, type Actor } from './runner';
-import { DAYS, MIN_COMPANIES, SEASONS } from './scenario';
+import { DAYS, helpingMove, MIN_COMPANIES, MOVES, SEASONS } from './scenario';
 import { ALL_PARTS, buildScript, type Beat, type Parts } from './script';
-import { answerKey } from './score';
+import { answerKey, tapKey } from './score';
 import { MARGIN, type Player, type State } from './state';
-import { ACTIONS, hostView, playerView, type HostView, type Live, type PlayerView } from './view';
+import { firstOrder, hostView, playerView, type HostView, type Live, type PlayerView } from './view';
 
 export interface NewRoom {
   code: string;
@@ -230,7 +230,7 @@ export class Room {
     s.endsAt = seconds === undefined ? null : now + seconds * 1000;
     if (kind === 'call' && seconds !== undefined) ring(s, s.days[day!]!);
     else if (kind === 'auction' && id === 'open') openAuction(s, season!);
-    else if (kind === 'order' && id === 'open') openOrders(s, day!);
+    else if (kind === 'order' && id === 'open') openOrders(s, day!, (seat) => firstOrder(this.script, s.beat, s.players.find((p) => p.seat === seat)));
     else if (kind === 'hold' && id === 'run') {
       s.days[day!]!.startsAt = now + HOLD.countdown;
       s.endsAt = now + holdLength(DAYS[day!].hours.length);
@@ -244,16 +244,17 @@ export class Room {
     const { s } = this;
     const { kind, season, day } = this.beat;
     const { id } = this.stage;
+    const absent = (seat: number) => isComputer(s, seat) || !this.online.has(s.seats[seat]!);
     if (kind === 'lobby') while (s.seats.length < MIN_COMPANIES) s.seats.push(null);
-    else if (kind === 'auction' && id === 'open') closeAuction(s, season!);
-    else if (kind === 'order' && id === 'open') closeOrders(s, day!);
+    else if (kind === 'auction' && id === 'open') closeAuction(s, season!, absent);
+    else if (kind === 'order' && id === 'open') closeOrders(s, day!, absent);
     else if (kind === 'debate' && id === 'open') s.answers.late1 = { ...s.answers.late };
     else if (kind === 'call' && this.stage.seconds !== undefined) {
       // A contract cannot be refused, so silence is acceptance.
       s.days[day!]!.accepted = s.days[day!]!.called.map((c) => c.seat);
     } else if (kind === 'hold' && id === 'run') {
       for (const player of [...this.down.keys()]) this.release(player, now);
-      readMeters(s, day!, (seat) => isComputer(s, seat) || !this.online.has(s.seats[seat]!));
+      readMeters(s, day!, absent);
     }
     // From cooking to letting go the finger may stay where it is; the big screen has to see it lift.
     if (!(kind === 'warmup' && id === 'cook')) this.down.clear();
@@ -273,16 +274,20 @@ export class Room {
     const { id } = this.stage;
     let done: (p: Player) => boolean;
     let who = s.players;
-    if (kind === 'check' || kind === 'question' || kind === 'again' || kind === 'debate') {
+    if (kind === 'lobby' && s.parts.check) {
+      done = (p) => CHECKS.every((q) => s.answers[q]?.[p.id] !== undefined);
+    } else if (kind === 'question' || kind === 'again' || kind === 'debate') {
       if (id !== 'open' && id !== 'again') return null;
       const picks = s.answers[id === 'again' ? 'lateAgain' : answerKey(this.beat)] ?? {};
       done = (p) => picks[p.id] !== undefined;
     } else if (kind === 'who' && id === 'open') {
-      done = (p) => ACTIONS[s.answers.whoNow?.[p.id] ?? -1] === SEASONS[season!].action;
+      done = (p) => s.answers.whoNow?.[p.id] === helpingMove(season!);
     } else if (kind === 'auction' && id === 'open') {
-      done = (p) => s.seasons[season!]!.bids[p.seat]?.final ?? false;
+      const { bids, out } = s.seasons[season!]!;
+      done = (p) => bids[p.seat]?.final || out.includes(p.seat);
     } else if (kind === 'order' && id === 'open') {
-      done = (p) => s.days[day!]!.orders[p.seat]?.final ?? false;
+      const { orders, out } = s.days[day!]!;
+      done = (p) => orders[p.seat]?.final || out.includes(p.seat);
     } else if (kind === 'call' && this.stage.seconds !== undefined) {
       const state = s.days[day!]!;
       who = who.filter((p) => state.called.some((c) => c.seat === p.seat));
@@ -389,7 +394,7 @@ export class Room {
     if (!('at' in msg) || msg.at !== this.here) return;
     const { kind, season, day } = this.beat;
     const { id } = this.stage;
-    if (msg.t === 'answer') this.answer(player, msg.pick);
+    if (msg.t === 'answer') this.answer(player, msg.pick, msg.q);
     else if (msg.t === 'accept' && kind === 'call' && this.stage.seconds !== undefined) {
       const state = s.days[day!]!;
       if (state.called.some((c) => c.seat === player.seat) && !state.accepted.includes(player.seat)) state.accepted.push(player.seat);
@@ -402,6 +407,15 @@ export class Room {
         if (!canOrder(s, day!, player.seat, msg.action)) return;
         placeOrder(s, day!, player.seat, msg.action, msg.margin, msg.final);
       }
+    } else if (msg.t === 'out' && id === 'open' && kind === 'auction') {
+      const state = s.seasons[season!]!;
+      if (state.bids[player.seat]?.final) return;
+      delete state.bids[player.seat];
+      if (!state.out.includes(player.seat)) state.out.push(player.seat);
+    } else if (msg.t === 'out' && id === 'open' && kind === 'order') {
+      const state = s.days[day!]!;
+      delete state.orders[player.seat];
+      if (!state.out.includes(player.seat)) state.out.push(player.seat);
     } else return;
     this.changed(player);
     this.hurry(now);
@@ -412,16 +426,20 @@ export class Room {
     this.mustSave = true;
   }
 
-  private answer(player: Player, pick: number): void {
+  private answer(player: Player, pick: number, q?: string): void {
     const { s, beat } = this;
     const { id } = this.stage;
     const put = (key: string) => {
       (s.answers[key] ??= {})[player.id] = pick;
     };
-    if (beat.kind === 'who') {
-      if (id !== 'open' || !ACTIONS[pick]) return;
-      if (s.answers.who?.[player.id] === undefined) put('who');
-      put('whoNow');
+    if (beat.kind === 'lobby') {
+      if (s.parts.check && CHECKS.some((c) => c === q) && QUESTIONS[q as CheckId].first.some((o) => o === pick)) put(q!);
+    } else if (beat.kind === 'who' || beat.kind === 'auction' || beat.kind === 'order') {
+      // Which of the four buttons was pressed first tells what somebody understood.
+      if (id !== 'open' || !MOVES[pick]) return;
+      const key = tapKey(beat.id);
+      if (s.answers[key]?.[player.id] === undefined) put(key);
+      if (beat.kind === 'who') put('whoNow');
     } else if (beat.q && (id === 'open' || (id === 'again' && beat.kind === 'debate')) && QUESTIONS[beat.q].first.some((o) => o === pick)) {
       put(answerKey(beat));
       if (id === 'again') put('lateAgain');
@@ -461,7 +479,7 @@ export class Room {
     return hostView(this.s, live, {
       done: asked && { n: asked.ready.length, of: asked.ready.length + asked.waiting.length },
       ready: new Set(asked?.ready.map((p) => p.id)),
-      minutes: minutesOf(this.script),
+      minutes: minutesOf(this.script.slice(this.s.beat)),
     });
   }
 }

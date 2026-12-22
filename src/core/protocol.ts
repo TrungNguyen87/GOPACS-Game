@@ -17,8 +17,11 @@ export type ClientMsg =
   | { t: 'skip'; at: string }
   | { t: 'remove'; id: string }
   // a player
-  | { t: 'answer'; at: string; pick: number }
+  /** In the lobby several questions are open at once; `q` says which one. */
+  | { t: 'answer'; at: string; pick: number; q?: string }
   | { t: 'bid'; at: string; action: Action; margin: number; final: boolean }
+  /** No bid or order from me this time. */
+  | { t: 'out'; at: string }
   | { t: 'accept'; at: string }
   | { t: 'hold'; down: boolean }
   | { t: 'heard'; items: number[] }
@@ -75,6 +78,7 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
     case 'next':
     case 'skip':
     case 'accept':
+    case 'out':
       return here ? { t, at } : null;
     case 'pause':
     case 'resume':
@@ -84,7 +88,7 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
     case 'remove':
       return text(m.id, 16) ? { t, id: m.id } : null;
     case 'answer':
-      return here && whole(m.pick, 0, 9) ? { t, at, pick: m.pick } : null;
+      return here && whole(m.pick, 0, 9) ? { t, at, pick: m.pick, ...(text(m.q, 20) ? { q: m.q } : {}) } : null;
     case 'bid':
       return here && (m.action === 'less' || m.action === 'more') && whole(m.margin, 0, 1000) && typeof m.final === 'boolean'
         ? { t, at, action: m.action, margin: m.margin, final: m.final }

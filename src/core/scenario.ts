@@ -1,13 +1,21 @@
 import type { CongestionDirection } from './market';
 
-/** The substations of the workshop. Players' customers are in Kadijk and Hemweg. */
+/** The substations of the workshop. */
 export type Area = 'hemweg' | 'noord' | 'kadijk' | 'meer';
+/** Every player has one customer in each of these. The full cable is always the one to Kadijk. */
+export type Place = 'kadijk' | 'hemweg';
 /** What a player can do with a customer: take less from the grid, or more. */
 export type Action = 'less' | 'more';
 export type Season = 'winter' | 'summer';
 export type DayId = 'winter1' | 'winter2' | 'summer';
 
-export const AREA_OF: Record<Action, Area> = { less: 'kadijk', more: 'hemweg' };
+/** The four buttons on a phone. Picks are stored as an index in this list. */
+export const MOVES: readonly { place: Place; action: Action }[] = [
+  { place: 'kadijk', action: 'less' },
+  { place: 'kadijk', action: 'more' },
+  { place: 'hemweg', action: 'less' },
+  { place: 'hemweg', action: 'more' },
+];
 
 /** Capacity of the cable for ten companies, in MW. Everything grows with the group. */
 export const CABLE_MW = 40;
@@ -20,19 +28,24 @@ export const POWER_PRICE = 150;
 export const MIN_COMPANIES = 10;
 
 export interface SeasonPlan {
-  area: Area;
+  area: Place;
   direction: CongestionDirection;
-  /** What the operator asks for in that area. */
+  /** What helps in that area; elsewhere the opposite is needed. */
   action: Action;
   minHours: number;
-  /** A bid that is cheap but does not fit; it wins nothing and teaches a lot. */
+  /** A bid that is cheap but cannot last as long as a call; it wins nothing and teaches a lot. */
   decoy: { mw: number; price: number; maxHours: number } | null;
 }
 
 export const SEASONS: Record<Season, SeasonPlan> = {
-  winter: { area: 'kadijk', direction: 'offtake', action: 'less', minHours: 2, decoy: { mw: 3, price: 30, maxHours: 1 } },
-  summer: { area: 'hemweg', direction: 'feedIn', action: 'more', minHours: 2, decoy: null },
+  winter: { area: 'kadijk', direction: 'offtake', action: 'less', minHours: 1, decoy: { mw: 3, price: 30, maxHours: 0.5 } },
+  summer: { area: 'kadijk', direction: 'feedIn', action: 'more', minHours: 1, decoy: null },
 };
+
+/** Where an action is useful: the relieving one behind the full cable, its opposite anywhere else. */
+export const placeFor = (season: Season, action: Action): Place => (action === SEASONS[season].action ? 'kadijk' : 'hemweg');
+/** Index in MOVES of the button that relieves the cable. */
+export const helpingMove = (season: Season): number => MOVES.findIndex((m) => m.place === 'kadijk' && m.action === SEASONS[season].action);
 
 export type HourWhy = 'tennet' | 'redispatch' | 'contract';
 

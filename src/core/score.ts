@@ -1,6 +1,6 @@
-import { contractCost, offerId, orderCost, shareOf, ticketsOf } from './engine';
+import { canOrder, contractCost, offerId, orderCost, shareOf, ticketsOf } from './engine';
 import { QUESTIONS, type QuestionId } from './questions';
-import { SEASONS, type DayId, type Season } from './scenario';
+import { DAYS, type Action, type DayId, type Season } from './scenario';
 import type { Beat } from './script';
 import { MARGIN, type Player, type State } from './state';
 
@@ -29,6 +29,9 @@ export function answerPoints(q: QuestionId, pick: number | undefined): number {
 /** Where the picks for a question are kept; the closing check asks the same question again. */
 export const answerKey = (beat: Beat): string => (beat.kind === 'again' ? `${beat.q}2` : beat.q ?? beat.kind);
 
+/** Where the first tap on one of the four buttons is kept. */
+export const tapKey = (beat: string): string => `tap:${beat}`;
+
 export interface Item {
   got: number;
   of: number;
@@ -36,44 +39,60 @@ export interface Item {
 
 /** A judged price with everything needed to explain it. */
 export interface BidResult {
-  price: number;
+  /** Null for who stayed out. */
+  price: number | null;
   own: number;
   /**
    * The best price that would have won. For a winner that is just below the first one out;
-   * for the others it is the last one in.
+   * for the others it is the last one in. Null when nobody won, because the other side was empty.
    */
-  limit: number;
+  limit: number | null;
   chosen: boolean;
+  /** Same price as the last one in, but that bid came first. No deal, yet judged as well as the winner's. */
+  tied: boolean;
   /** Null when nothing could be won with this customer. */
   points: number | null;
 }
 
-function judge(price: number, own: number, chosen: boolean, selling: boolean, won: number[], lost: number[]): BidResult | null {
-  if (won.length === 0) return null;
+function judge(price: number | null, own: number, chosen: boolean, selling: boolean, won: number[], lost: number[]): BidResult {
+  if (won.length === 0) return { price, own, limit: null, chosen, tied: false, points: null };
   const [last, best] = selling ? [Math.max(...won), Math.min(...lost) - MARGIN.step] : [Math.min(...won), Math.max(...lost) + MARGIN.step];
   let limit = last;
   if (chosen && lost.length > 0) limit = selling ? Math.max(last, best) : Math.min(last, best);
-  return { price, own, limit, chosen, points: bidPoints(price, limit, own, chosen, selling) };
+  // There are no points for speed, so being later with the same price costs none.
+  const tied = !chosen && price === last;
+  return { price, own, limit, chosen, tied, points: bidPoints(price ?? own, limit, own, chosen || tied, selling) };
 }
 
 export function contractResult(s: State, season: Season, seat: number): BidResult | null {
   const state = s.seasons[season];
   const bid = state?.bids[seat];
-  if (!state || !bid || state.limit === null) return null;
+  // No limit means that the auction has not closed, or that nobody bid at all.
+  if (!state || state.limit === null) return null;
   const prices = (chosen: boolean) =>
     Object.entries(state.bids).flatMap(([other, b]) => (state.won.includes(Number(other)) === chosen ? [b.price] : []));
-  return judge(bid.price, contractCost(seat, SEASONS[season].action), state.won.includes(seat), true, prices(true), prices(false));
+  return judge(bid?.price ?? null, contractCost(season, seat), state.won.includes(seat), true, prices(true), prices(false));
 }
 
-export function orderResult(s: State, dayId: DayId, seat: number): BidResult | null {
+export type OrderResult = BidResult & { action: Action };
+
+export function orderResult(s: State, dayId: DayId, seat: number): OrderResult | null {
   const day = s.days[dayId];
-  const order = day?.orders[seat];
-  if (!day?.match || !order) return null;
-  const selling = order.action === 'less';
-  const fills = new Set((selling ? day.match.sells : day.match.buys).map((f) => f.offerId));
-  const prices = (chosen: boolean) =>
-    Object.entries(day.orders).flatMap(([other, o]) => (o.action === order.action && fills.has(offerId(Number(other))) === chosen ? [o.price] : []));
-  return judge(order.price, orderCost(seat, order.action), fills.has(offerId(seat)), selling, prices(true), prices(false));
+  if (!day?.match) return null;
+  const { sells, buys } = day.match;
+  const onSide = (action: Action, price: number | null): OrderResult => {
+    const selling = action === 'less';
+    const fills = new Set((selling ? sells : buys).map((f) => f.offerId));
+    const prices = (chosen: boolean) =>
+      Object.entries(day.orders).flatMap(([other, o]) => (o.action === action && fills.has(offerId(Number(other))) === chosen ? [o.price] : []));
+    return { action, ...judge(price, orderCost(DAYS[dayId].season, seat, action), fills.has(offerId(seat)), selling, prices(true), prices(false)) };
+  };
+  const order = day.orders[seat];
+  if (order) return onSide(order.action, order.price);
+  // Who stayed out is shown the better of the chances that were there.
+  const chance = (r: OrderResult) => (r.points === null || r.limit === null ? 0 : Math.abs(r.limit - r.own));
+  const missed = (['less', 'more'] as const).filter((a) => canOrder(s, dayId, seat, a)).map((a) => onSide(a, null));
+  return missed.sort((a, b) => chance(b) - chance(a))[0] ?? null;
 }
 
 /** Average delivered part over the hours of one day, or null for a day without any. */

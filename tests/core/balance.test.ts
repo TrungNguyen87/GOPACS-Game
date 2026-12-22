@@ -35,19 +35,19 @@ function market(players: number, seed: number) {
     openAuction(s, season);
     // Equal prices: first come, first served. So people have to come in a random order.
     for (const seat of order()) placeContractBid(s, season, seat, margin(seat), true);
-    closeAuction(s, season);
+    closeAuction(s, season, () => true);
     for (let seat = 0; seat < players; seat++) note(seat, contractResult(s, season, seat));
     for (const day of DAY_IDS.filter((d) => DAYS[d].season === season)) {
       prepareDay(s, day);
-      openOrders(s, day);
+      openOrders(s, day, () => false);
       for (const seat of order()) {
-        const { less, more } = tanks(s.days[day]!);
+        const { less, more } = tanks(s, day);
         // Like people who watch the two tanks: help the side that is short.
         const wanted = less <= more ? 'less' : 'more';
         const action = canOrder(s, day, seat, wanted) ? wanted : wanted === 'less' ? 'more' : 'less';
         placeOrder(s, day, seat, action, margin(seat), true);
       }
-      closeOrders(s, day);
+      closeOrders(s, day, () => true);
       for (let seat = 0; seat < players; seat++) {
         note(seat, orderResult(s, day, seat));
         if (ticketsOf(s, day, seat).length > 0) busy[seat]!++;

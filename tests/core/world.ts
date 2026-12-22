@@ -1,7 +1,6 @@
-import { HOUR_MS } from '../../src/core/engine';
+import { actsFor, type Style } from '../../src/core/bots';
 import type { ClientMsg, ServerMsg } from '../../src/core/protocol';
-import { QUESTIONS } from '../../src/core/questions';
-import { Random } from '../../src/core/random';
+import type { Random } from '../../src/core/random';
 import { Room } from '../../src/core/room';
 import { RoomRunner, type Actor } from '../../src/core/runner';
 import type { State } from '../../src/core/state';
@@ -132,60 +131,14 @@ export class World {
   }
 }
 
-export interface Style {
-  /** Chance of a right answer. */
-  knows: number;
-  /** Margin asked in the auction and for orders. */
-  margin: (random: Random) => number;
-  /** Chance of doing nothing in a step. */
-  idle: number;
-  /** Part of each own hour that the button is held. */
-  holds: number;
-}
-
-export const CAREFUL: Style = { knows: 0.7, margin: (r) => r.int(2, 8) * 10, idle: 0, holds: 1 };
-export const RANDOM: Style = { knows: 0.4, margin: (r) => r.int(0, 15) * 10, idle: 0.1, holds: 0.9 };
-export const SILENT: Style = { knows: 0, margin: () => 30, idle: 1, holds: 0 };
-
-/** Plays by itself: reacts to every new view like a person with a phone would. */
+/** Plays by itself: reacts to every new moment like a person with a phone would. */
 export function autoplay(screen: Screen<PlayerView>, random: Random, style: Style): void {
   let done = '';
   const { world } = screen;
   screen.onView = (view) => {
-    const key = `${view.at}`;
-    if (done === key) return;
-    done = key;
-    if (view.hold) {
-      for (const hour of view.hold.hours.filter((h) => h.mine)) {
-        const start = hour.startsAt - world.now + random.int(-600, 300);
-        world.at(Math.max(0, start), () => screen.send({ t: 'hold', down: true }));
-        world.at(Math.max(1, start) + (HOUR_MS + 500) * style.holds, () => screen.send({ t: 'hold', down: false }));
-      }
-      return;
-    }
-    if (random.next() < style.idle) return;
-    const wait = random.int(1500, 9000);
-    world.at(wait, () => {
-      const v = screen.view!;
-      if (v.at !== key) return;
-      const at = key;
-      if (v.ask && v.ask.right === null) {
-        const { right } = QUESTIONS[v.ask.q];
-        const wrong = v.ask.options.filter((o) => o !== right);
-        screen.send({ t: 'answer', at, pick: random.next() < style.knows ? right : random.pick(wrong) });
-      } else if (v.kind === 'who' && v.stage === 'open') {
-        const first = random.next() < style.knows ? v.tapped!.right : v.tapped!.right === 'less' ? 'more' : 'less';
-        screen.send({ t: 'answer', at, pick: first === 'less' ? 0 : 1 });
-        if (first !== v.tapped!.right) world.at(1500, () => screen.send({ t: 'answer', at, pick: v.tapped!.right === 'less' ? 0 : 1 }));
-      } else if (v.bid && v.stage === 'open') {
-        const free = v.bid.choices.filter((c) => !c.busy);
-        const action = v.bid.mode === 'contract' ? (v.season === 'winter' ? 'less' : 'more') : v.bid.now.action ?? random.pick(free).action;
-        const margin = style.margin(random);
-        screen.send({ t: 'bid', at, action, margin: Math.max(0, margin - 10), final: false });
-        screen.send({ t: 'bid', at, action, margin, final: true });
-      } else if (v.ringing) screen.send({ t: 'accept', at });
-      else if (v.kind === 'explain') screen.send({ t: 'heard', items: [0, random.int(1, 3)] });
-    });
+    if (done === view.at) return;
+    done = view.at;
+    for (const { after, msg } of actsFor(view, random, style, world.now)) world.at(after, () => screen.send(msg));
   };
   if (screen.view) screen.onView(screen.view);
 }
