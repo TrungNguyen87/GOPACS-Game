@@ -80,8 +80,8 @@
 .meet q { padding: 0.1rem 0.8rem 0; font-size: 0.95rem; color: var(--ink-2); }
 
 /* bidding */
-/* On a short screen the last step stays in reach of the thumb. */
-.phone main > .btn.contract, .phone main > .btn.redispatch { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 0.5rem var(--ground); }
+/* On a short screen the last step stays in reach of the thumb. It goes so far into the padding of main that its white edge ends with the screen. */
+.phone main > .btn.contract, .phone main > .btn.redispatch { position: sticky; bottom: -0.75rem; z-index: 1; box-shadow: 0 0 0 0.5rem var(--ground); }
 .sum { display: grid; justify-items: center; gap: 0.15rem; text-align: center; }
 .sum p { display: flex; align-items: baseline; gap: 0.5rem; }
 .sum p span { font-size: 1rem; color: var(--ink-2); }
