@@ -1,0 +1,34 @@
+# Only on the branch `devices`: tries the game on computers that are not at hand. Macs are dear, so not on every change.
+name: Devices
+
+on:
+  push:
+    branches: [devices]
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install
+      - name: A complete game, with the big screen in Safari on this Mac and a phone in Safari on an iPhone simulator
+        run: |
+          sudo safaridriver --enable || true
+          nohup npm run play > game.log 2>&1 &
+          for i in $(seq 1 120); do curl -sf http://localhost:8787/api/info > info.json && break; sleep 0.5; done
+          cat info.json; echo
+          HOST_ORIGIN=http://localhost:8787 CLIENT=./safari.cjs IOS=26.5 POINTER=touch node devices/play.cjs "$(node -p "require('./info.json').joinOrigin")" out nl 12
+      - name: What was found
+        if: always()
+        run: |
+          cat out/issues.txt || true
+          tail -3 out/crowd.log || true
+          tail -30 game.log
+          for f in out/*.jpg; do echo "::group::photo $(basename "$f") $(stat -f%z "$f")"; base64 -b 900 -i "$f" | sed 's/^/PHOTO /'; echo "::endgroup::"; done
