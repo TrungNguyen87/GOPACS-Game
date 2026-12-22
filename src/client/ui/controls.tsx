@@ -28,54 +28,88 @@ export function Choice<T extends string | number>({ name, legend, options, value
   );
 }
 
-/**
- * A price between 0 and `max`. The mark on the track is the player's own break-even
- * point; the hatched side of it is where a deal would lose money.
- */
-export function Price({ value, onChange, max, step, breakEven, lossBelow, costLabel, label, unit, tone }: {
+/** From safe to greedy: how much profit to ask on top of the costs. */
+export function Margin({ value, onChange, max, step, label, from, to, tone }: {
   value: number;
   onChange: (value: number) => void;
   max: number;
   step: number;
-  breakEven: number;
-  /** True when a low price loses money (selling), false when a high one does (buying). */
-  lossBelow: boolean;
-  costLabel: string;
   label: string;
-  unit: string;
+  /** Words at both ends. */
+  from: string;
+  to: string;
   tone: Tone;
 }) {
   const set = (v: number) => onChange(Math.min(max, Math.max(0, v)));
-  // The thumb is 2.4rem wide and stays inside the track, so marks move by the same rule.
-  const at = (v: number) => `calc(1.2rem + (100% - 2.4rem) * ${Math.min(1, v / max)})`;
-  const share = breakEven / max;
   return (
-    <div class={`price ${tone}`}>
-      <div class="figure">
-        <button type="button" onClick={() => set(value - step)} aria-label={`− €${step}`}>−</button>
-        <output>€{value}<small>{unit}</small></output>
-        <button type="button" onClick={() => set(value + step)} aria-label={`+ €${step}`}>+</button>
-      </div>
-      <div class="track">
-        <div class="zones"><i style={lossBelow ? { left: 0, width: at(breakEven) } : { left: at(breakEven), right: 0 }} /></div>
-        <div class={`cost ${share < 0.22 ? 'start' : share > 0.78 ? 'end' : ''}`} style={{ left: at(breakEven) }}><b>{costLabel}</b></div>
+    <div class={`margin ${tone}`} style={{ '--part': value / max }}>
+      <button type="button" onClick={() => set(value - step)} disabled={value <= 0} aria-label={`− €${step}`}>−</button>
+      <div>
         <input type="range" min="0" max={max} step={step} value={value} aria-label={label} onInput={(e) => set(Number(e.currentTarget.value))} />
+        <p aria-hidden="true"><span>{from}</span><span>{to}</span></p>
       </div>
+      <button type="button" onClick={() => set(value + step)} disabled={value >= max} aria-label={`+ €${step}`}>+</button>
     </div>
   );
 }
 
-/** Press and hold. Reports every press and release once; `done` fills the ring (0 to 1 per quarter). */
-export function Hold({ onHold, done, tone, children }: {
+const SIGN_MS = 1000;
+
+/** A signature: hold for a second. Prevents accidents, because it cannot be undone. */
+export function HoldToSign({ onSign, label, busy, tone }: { onSign: () => void; label: string; busy: string; tone: Tone }) {
+  const [down, setDown] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stop = () => {
+    clearTimeout(timer.current);
+    setDown(false);
+  };
+  const start = () => {
+    clearTimeout(timer.current);
+    setDown(true);
+    timer.current = setTimeout(() => {
+      navigator.vibrate?.(40);
+      onSign();
+    }, SIGN_MS);
+  };
+  useEffect(() => stop, []);
+  const isKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';
+  return (
+    <button
+      type="button"
+      class={`btn sign-btn ${tone} ${down ? 'down' : ''}`}
+      onPointerDown={start}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onPointerLeave={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => isKey(e) && (e.preventDefault(), e.repeat || start())}
+      onKeyUp={(e) => isKey(e) && stop()}
+      // A screen reader cannot hold; its click has no pointer behind it.
+      onClick={(e) => e.detail === 0 && !down && onSign()}
+    >
+      <span>{down ? busy : label}</span>
+    </button>
+  );
+}
+
+/**
+ * Press and hold. Reports every press and release once; `done` fills the ring (0 to 1 per
+ * quarter). With `lock` a tap presses and the next tap releases, for who cannot hold.
+ */
+export function Hold({ onHold, done, tone, lock = false, disabled = false, children }: {
   onHold: (down: boolean) => void;
   done: readonly number[];
   tone: Tone;
+  lock?: boolean;
+  disabled?: boolean;
   children: (down: boolean) => ComponentChildren;
 }) {
   const [down, setDown] = useState(false);
   const isDown = useRef(false);
   const report = useRef(onHold);
   report.current = onHold;
+  const locked = useRef(lock);
+  locked.current = lock;
   const change = (next: boolean) => {
     if (isDown.current === next) return;
     isDown.current = next;
@@ -85,16 +119,22 @@ export function Hold({ onHold, done, tone, children }: {
   };
   useEffect(() => {
     // Finger slid off the screen, a call came in, the tab was hidden: that is letting go.
-    const release = () => change(false);
+    const release = () => locked.current || change(false);
     const hidden = () => document.hidden && change(false);
     window.addEventListener('blur', release);
     document.addEventListener('visibilitychange', hidden);
     return () => {
       window.removeEventListener('blur', release);
       document.removeEventListener('visibilitychange', hidden);
-      release();
+      change(false);
     };
   }, []);
+  useEffect(() => {
+    if (disabled) change(false);
+  }, [disabled]);
+  const press = () => change(lock ? !isDown.current : true);
+  const release = () => lock || change(false);
+  const isKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';
   const n = done.length;
   const gap = 0.012;
   return (
@@ -102,16 +142,19 @@ export function Hold({ onHold, done, tone, children }: {
       type="button"
       class={`hold ${tone} ${down ? 'down' : ''}`}
       aria-pressed={down}
+      disabled={disabled}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
-        change(true);
+        press();
       }}
-      onPointerUp={() => change(false)}
-      onPointerCancel={() => change(false)}
-      onLostPointerCapture={() => change(false)}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
       onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.preventDefault(), change(true))}
-      onKeyUp={(e) => (e.key === ' ' || e.key === 'Enter') && change(false)}
+      onKeyDown={(e) => isKey(e) && (e.preventDefault(), e.repeat || press())}
+      onKeyUp={(e) => isKey(e) && release()}
+      // A screen reader has no way to hold; its click has no pointer behind it.
+      onClick={(e) => e.detail === 0 && change(!isDown.current)}
     >
       <svg viewBox="0 0 200 200" aria-hidden="true">
         {done.map((share, i) => {

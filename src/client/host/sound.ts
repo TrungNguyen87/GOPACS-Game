@@ -43,6 +43,19 @@ export class Sound {
     this.note(880, 0.05, 0.12, 'square');
   }
 
+  /** An old telephone: two bursts of a bell that is really two bells. */
+  ring(): void {
+    for (const start of [0, 0.5]) {
+      for (let i = 0; i < 8; i++) this.note(i % 2 ? 1175 : 1397, 0.09, 0.09, 'triangle', start + i * 0.048);
+    }
+  }
+
+  /** The door of the day-ahead market falls shut. */
+  slam(): void {
+    this.note(98, 0.5, 0.35, 'triangle');
+    this.note(62, 0.8, 0.35, 'sine', 0.03);
+  }
+
   /** Something arrived or was accepted. */
   chime(): void {
     this.note(659, 0.22, 0.14, 'sine');

@@ -1,4 +1,6 @@
 import type { ComponentChildren } from 'preact';
+import { LOOK } from '../areas';
+import './city.css';
 
 /**
  * The city: four districts of 480 units wide behind one quay, each with its own
@@ -331,7 +333,7 @@ function Eagles() {
   );
 }
 
-export type Scene = 'dusk' | 'sun' | 'storm';
+export type Scene = 'dusk' | 'night' | 'sun' | 'storm';
 
 export interface CityState {
   scene: Scene;
@@ -341,22 +343,22 @@ export interface CityState {
   dark?: readonly number[];
   /** Wind turbines stand still, and why. */
   eagles?: boolean;
-  /** Colour of each district, west to east. */
-  marks: readonly string[];
 }
 
+const MARKS = Object.values(LOOK).sort((a, b) => a.index - b.index).map((l) => l.mark);
+
 /**
- * The whole picture, or one district when `only` is given (phone header).
- * `id` keeps gradients of two pictures on one page apart.
+ * The whole picture, or one district when `only` is given. `sky` adds room above the
+ * roofs for a headline. `id` keeps gradients of two pictures on one page apart.
  */
-export function City({ scene, hot = [], dark = [], eagles = false, marks, only, id = 'city' }: CityState & { only?: number; id?: string }) {
+export function City({ scene, hot = [], dark = [], eagles = false, only, sky = 0, id = 'city' }: CityState & { only?: number; sky?: number; id?: string }) {
   const shown = only === undefined ? [0, 1, 2, 3] : [only];
   const x0 = (only ?? 0) * DISTRICT_WIDTH;
   const width = only === undefined ? PICTURE.width : DISTRICT_WIDTH;
   return (
     <svg
       class={`city ${scene}${eagles ? ' calm' : ''}`}
-      viewBox={`${x0} 0 ${width} ${PICTURE.height}`}
+      viewBox={`${x0} ${-sky} ${width} ${PICTURE.height + sky}`}
       preserveAspectRatio="xMidYMax slice"
       aria-hidden="true"
     >
@@ -370,8 +372,9 @@ export function City({ scene, hot = [], dark = [], eagles = false, marks, only, 
           <stop offset="1" class="water-low" />
         </linearGradient>
       </defs>
-      <rect width={PICTURE.width} height={QUAY + 6} fill={`url(#${id}-sky)`} />
-      <circle class="sun" cx={scene === 'dusk' ? 1236 : 1420} cy={scene === 'dusk' ? 330 : 96} r={scene === 'dusk' ? 62 : 44} />
+      <rect y={-sky} width={PICTURE.width} height={QUAY + 6 + sky} fill={`url(#${id}-sky)`} />
+      {scene === 'night' && <Stars sky={sky} />}
+      <circle class="sun" cx={scene === 'dusk' ? 1236 : 1420} cy={scene === 'dusk' ? 330 : 96 - sky * 0.4} r={scene === 'dusk' ? 62 : 44} />
       <Clouds />
       {/* far shore */}
       <path class="far" d="M0 420V352h60v-22h34v22h70v-40h22v40h120l24 -26l24 26h96v-34h40v34h90v-58h16v58h110l20 -20l20 20h100v-30h64v30h80v-48h28v48h130v-24h52v24h96l22 -28l22 28h110v-44h20v44h84v-26h60v26h92v-36h30v36h90V420z" />
@@ -394,7 +397,7 @@ export function City({ scene, hot = [], dark = [], eagles = false, marks, only, 
         })}
       </g>
       {/* evening or storm light over everything drawn so far */}
-      <rect width={PICTURE.width} height={PICTURE.height} class="tint" />
+      <rect y={-sky} width={PICTURE.width} height={PICTURE.height + sky} class="tint" />
       <rect y={QUAY - 2} width={PICTURE.width} height="16" class="quay" />
       <rect y={QUAY + 14} width={PICTURE.width} height={PICTURE.height - QUAY} fill={`url(#${id}-water)`} />
       <use href={`#${id}-land`} class="mirror" transform={`matrix(1 0 0 -.42 0 ${QUAY * 1.42 + 14})`} />
@@ -405,13 +408,24 @@ export function City({ scene, hot = [], dark = [], eagles = false, marks, only, 
         return (
           <g key={i} class={`district${state}`} transform={`translate(${i * DISTRICT_WIDTH} 0)`}>
             <Lights />
-            <Substation x={SUBSTATION_X[i]!} mark={marks[i]!} />
+            <Substation x={SUBSTATION_X[i]!} mark={MARKS[i]!} />
           </g>
         );
       })}
       {only === undefined && <Ferry />}
       {eagles && <Eagles />}
     </svg>
+  );
+}
+
+/** Fixed places, so that the sky looks the same on every visit. */
+function Stars({ sky }: { sky: number }) {
+  return (
+    <g class="stars">
+      {Array.from({ length: 46 }, (_, i) => (
+        <circle key={i} cx={(i * 397 + 60) % PICTURE.width} cy={-sky + ((i * 211) % (sky + 230)) + 14} r={i % 5 === 0 ? 2.6 : 1.5} />
+      ))}
+    </g>
   );
 }
 

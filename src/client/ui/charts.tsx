@@ -1,3 +1,8 @@
+import type { Chart } from '../../core/engine';
+import type { Action } from '../../core/scenario';
+import type { BoardBid } from '../../core/view';
+import { Glyph } from '../art/icons';
+import { useT } from '../text/lang';
 import './charts.css';
 
 /**
@@ -5,113 +10,171 @@ import './charts.css';
  * red; what flexibility took away stays visible as a ghost in the colour of the product
  * that did it, so the audience can see who solved the problem.
  */
-export function LoadChart({ hours, limit, now, byContract = 0, byRedispatch = 0, limitLabel, unit = 'MW', width = 900, height = 420 }: {
-  hours: readonly number[];
-  limit: number;
-  /** The hour the game is about. */
-  now: number;
-  /** MW taken away in that hour, per product. */
-  byContract?: number;
-  byRedispatch?: number;
-  limitLabel: string;
-  unit?: string;
+export function LoadChart({ chart, width = 1100, height = 560 }: { chart: Chart; width?: number; height?: number }) {
+  const t = useT();
+  const { from, hours, limit, byContract, byRedispatch } = chart;
+  const top = 70;
+  const bottom = 48;
+  const peak = Math.max(limit, ...hours);
+  const step = width / hours.length;
+  const y = (mw: number) => top + (height - top - bottom) * (1 - mw / peak);
+  const base = y(0);
+  const loads = hours.map((mw, i) => mw - byContract[i]! - byRedispatch[i]!);
+  const special = hours.map((mw, i) => mw > limit || loads[i]! < mw);
+  const products = [byContract.some(Boolean) && 'contract', byRedispatch.some(Boolean) && 'redispatch'].filter((p) => p !== false);
+  return (
+    <figure class="chart-box">
+      <svg class="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${t.host.warmup.limit(limit)}. ${hours.flatMap((_, i) => (special[i] ? [`${t.f.clock(from + i)}: ${t.mw(loads[i]!)}`] : [])).join(', ')}`}>
+        {hours.map((mw, i) => {
+          const load = loads[i]!;
+          const x = i * step + 2;
+          const w = step - 4;
+          const under = Math.min(load, limit);
+          const contract = y(mw - byContract[i]!) - y(mw);
+          const redispatch = y(mw - byRedispatch[i]!) - y(mw);
+          const ghost = contract + redispatch;
+          return (
+            <g key={i}>
+              <rect x={x} y={y(under)} width={w} height={base - y(under)} rx={load > limit ? 0 : 4} class={special[i] ? 'load now' : 'load'} />
+              <rect x={x} y={y(Math.max(load, limit))} width={w} height={Math.max(0, y(limit) - y(Math.max(load, limit)) - 2)} rx="4" class="over" />
+              {contract > 0 && <rect x={x + 1.5} y={y(mw) + 1.5} width={w - 3} height={contract - 4} rx="4" class="removed by-contract" />}
+              {redispatch > 0 && <rect x={x + 1.5} y={y(mw) + 1.5} width={w - 3} height={redispatch - 4} rx="4" class="removed by-redispatch" />}
+              {ghost >= 34 && <text x={x + w / 2} y={y(mw) + ghost / 2 + 9} font-size="26" text-anchor="middle" class="strong">−{t.f.num(mw - load)}</text>}
+              {special[i] && <text x={x + w / 2} y={y(mw) - 14} font-size="34" text-anchor="middle" class="strong">{t.f.num(mw)}</text>}
+              <text x={x + w / 2} y={height - 12} font-size="25" text-anchor="middle" class={special[i] ? 'strong' : ''}>{step >= 84 || i % 2 === 0 ? t.f.clock(from + i) : ''}</text>
+            </g>
+          );
+        })}
+        <line class="axis" x1="0" x2={width} y1={base} y2={base} />
+        <line class="limit" x1="0" x2={width} y1={y(limit)} y2={y(limit)} />
+        <text x="4" y={y(limit) - 14} font-size="30" class="strong">{t.host.warmup.limit(limit)}</text>
+      </svg>
+      {products.length > 0 && (
+        <figcaption class="key">
+          {products.map((p) => <span key={p}><i class={p} />{p === 'contract' ? t.host.result.calls : t.host.result.redispatch}</span>)}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+/** Lowest and highest price of several lists, always including zero. */
+export function priceRange(...lists: readonly (readonly { price: number }[])[]): [number, number] {
+  const prices = lists.flat().map((b) => b.price);
+  return [Math.min(0, ...prices), Math.max(1, ...prices)];
+}
+
+export const sumMw = (bids: readonly { mw: number }[]): number => bids.reduce((sum, b) => sum + b.mw, 0);
+
+/**
+ * All bids of one side in order of price: every bid is a block, as wide as its MW and as
+ * high as its price, best bid first. Bids that do not fit stand apart on the left and do
+ * not count. Colour marks what was taken; the last one in and the first one out are named.
+ */
+export function MeritChart({ bids, need, needText, tone, range, mw, width = 860, height = 470 }: {
+  bids: readonly BoardBid[];
+  need: number;
+  needText: string;
+  tone: 'contract' | 'redispatch';
+  /** Prices and MW that fit in the picture; shared by two charts that are compared. */
+  range: [number, number];
+  mw: number;
   width?: number;
   height?: number;
 }) {
-  const left = 8;
-  const right = 8;
-  const top = 56;
-  const bottom = 40;
-  const peak = Math.max(limit, ...hours);
-  const step = (width - left - right) / hours.length;
-  const y = (mw: number) => top + (height - top - bottom) * (1 - mw / (peak * 1.02));
-  const base = y(0);
-  const bars = hours.map((mw, h) => {
-    const removed = h === now ? byContract + byRedispatch : 0;
-    const load = mw - removed;
-    const x = left + h * step + 1.5;
-    const w = step - 3;
-    const under = Math.min(load, limit);
+  const t = useT();
+  const out = bids.filter((b) => b.misfit || b.blocked);
+  const inside = bids.filter((b) => !b.misfit && !b.blocked);
+  const gap = out.length > 0 ? 36 : 0;
+  const top = 96;
+  const bottom = 44;
+  const unit = (width - gap - 8) / mw;
+  const [lo, hi] = range;
+  const y = (price: number) => top + ((height - top - bottom) * (hi - price)) / (hi - lo);
+  const zero = y(0);
+  const start = sumMw(out) * unit + gap;
+  const lastIn = inside.findLast((b) => b.taken > 0);
+  const firstOut = lastIn && inside.find((b) => b.taken === 0);
+
+  const block = (b: BoardBid, x: number, named: string | null) => {
+    const w = b.mw * unit;
+    const tall = Math.max(6, Math.abs(y(b.price) - zero));
+    const from = Math.min(zero, y(b.price));
+    const label = t.f.eur(b.price);
+    const size = Math.min(30, (w - 6) / (label.length * 0.5));
+    const icon = Math.min(56, w - 12, tall - 12);
+    const refused = b.misfit !== null || b.blocked !== null;
+    const above = (b.price < 0 ? zero : y(b.price)) - 12;
+    const show = size >= 17 || named !== null;
     return (
-      <g key={h}>
-        <rect x={x} y={y(under)} width={w} height={base - y(under)} rx={load > limit ? 0 : 3} class={h === now ? 'load now' : 'load'} />
-        {load > limit && <rect x={x} y={y(load)} width={w} height={y(limit) - y(load) - 1.5} rx="3" class="over" />}
-        {h === now && byContract > 0 && <rect x={x} y={y(mw - byRedispatch)} width={w} height={y(load) - y(mw - byRedispatch) - 2} rx="3" class="removed by-contract" />}
-        {h === now && byRedispatch > 0 && <rect x={x} y={y(mw)} width={w} height={y(mw - byRedispatch) - y(mw) - 2} rx="3" class="removed by-redispatch" />}
+      <g key={b.id}>
+        <rect x={x + 1.5} y={from} width={w - 3} height={tall} rx="4" class={refused ? 'bid refused' : 'bid'} />
+        {b.taken > 0 && <rect x={x + 1.5} y={from} width={Math.max(1, (w * b.taken) / b.mw - 3)} height={tall} rx="4" class={`bid taken ${tone}`} />}
+        {icon >= 26 && b.kind && <Glyph kind={b.kind} x={x + (w - icon) / 2} y={from + tall - icon - 6} size={icon} color={b.taken === b.mw ? '#fff' : '#4a525d'} tile={b.taken === b.mw ? `var(--${tone})` : '#dfe4e8'} />}
+        {show && <text x={x + w / 2} y={above} font-size={named ? Math.max(24, size) : size} text-anchor="middle" class="strong">{label}</text>}
+      </g>
+    );
+  };
+
+  let at = 0;
+  const outBlocks = out.map((b) => {
+    const x = at * unit;
+    at += b.mw;
+    return (
+      <g key={b.id}>
+        {block(b, x, 'refused')}
+        <text x={x} y={Math.min(zero, y(b.price)) - 46} font-size="26" class="strong">{b.misfit ? t.host.board.tooShort(30) : t.host.board.full}</text>
       </g>
     );
   });
-  const load = hours[now]! - byContract - byRedispatch;
-  const xNow = left + (now + 0.5) * step;
+  at = 0;
+  const blocks = inside.map((b) => {
+    const x = start + at * unit;
+    at += b.mw;
+    return block(b, x, b === lastIn ? 'in' : b === firstOut ? 'out' : null);
+  });
+  const edge = lastIn ? start + sumMw(inside.slice(0, inside.indexOf(lastIn) + 1)) * unit : 0;
+  const needX = start + need * unit;
+  const flag = needX > width * 0.7;
   return (
-    <svg class="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${limitLabel}: ${limit} ${unit}. ${now}:00: ${load} ${unit}`}>
-      <line class="axis" x1={left} x2={width - right} y1={base} y2={base} />
-      {bars}
-      <line class="limit" x1={left} x2={width - right} y1={y(limit)} y2={y(limit)} />
-      <text x={left} y={y(limit) - 12} font-size="26" class="strong">{limitLabel} {limit} {unit}</text>
-      <text x={xNow} y={y(Math.max(load + byContract + byRedispatch, limit)) - 12} font-size="34" text-anchor={now > 18 ? 'end' : 'middle'} class="strong" dx={now > 18 ? step / 2 : 0}>{load} {unit}</text>
-      {[0, 6, 12, 18].map((h) => (
-        <text key={h} x={left + h * step + 2} y={height - 10} font-size="22">{`${String(h).padStart(2, '0')}:00`}</text>
-      ))}
-      <text x={width - right} y={height - 10} font-size="22" text-anchor="end">24:00</text>
+    <svg class="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${needText}. ${lastIn ? `${t.host.board.lastIn}: ${t.f.eur(lastIn.price)}` : ''}`}>
+      {outBlocks}
+      {blocks}
+      <line class="axis" x1="0" x2={width} y1={zero} y2={zero} />
+      <line class="need" x1={needX} x2={needX} y1="34" y2={height - bottom + 8} />
+      <text x={needX + (flag ? -12 : 12)} y="28" font-size="30" class="strong" text-anchor={flag ? 'end' : 'start'}>{needText}</text>
+      {lastIn && <text x={edge - 6} y={height - 10} font-size="26" class="strong" text-anchor="end">{t.host.board.lastIn}</text>}
+      {firstOut && <text x={edge + 10} y={height - 10} font-size="26" text-anchor="start">{t.host.board.firstOut}</text>}
     </svg>
   );
 }
 
-export interface MeritBid {
-  id: string;
-  mw: number;
-  price: number;
-  taken: number;
-  blocked?: boolean;
-}
-
 /**
- * Merit order of one side of the market: every bid is a block, as wide as its MW and as
- * high as its price, best bid first. Colour marks what the system operator took.
+ * The country as a see-saw. MW less on one side need as many MW more on the other,
+ * otherwise it tips over. `null` is a side nobody has filled in yet.
  */
-export function MeritChart({ bids, need, needLabel, maxPrice, maxMw, tone = 'redispatch', width = 640, height = 400 }: {
-  bids: readonly MeritBid[];
-  need: number;
-  needLabel: string;
-  /** Shared by the two sides, so that heights can be compared. */
-  maxPrice: number;
-  maxMw: number;
-  tone?: 'redispatch' | 'contract';
-  width?: number;
-  height?: number;
-}) {
-  const left = 6;
-  const top = 64;
-  const bottom = 38;
-  const x = (mw: number) => left + ((width - left - 6) * mw) / maxMw;
-  const y = (price: number) => top + (height - top - bottom) * (1 - price / maxPrice);
-  const base = y(0);
-  let at = 0;
-  const blocks = bids.map((b) => {
-    const from = at;
-    at += b.mw;
-    const px = x(b.mw) - x(0);
-    const h = base - y(b.price);
-    const label = `${b.price}`;
-    const size = Math.min(30, px / (label.length * 0.52));
-    return (
-      <g key={b.id}>
-        <rect x={x(from) + 1.5} y={y(b.price)} width={px - 3} height={h} rx="4" class="bid" />
-        {b.taken > 0 && <rect x={x(from) + 1.5} y={y(b.price)} width={(px * b.taken) / b.mw - 3} height={h} rx="4" class={`bid taken ${tone}`} />}
-        {b.blocked && <path d={`M${x(from) + 8} ${y(b.price) + 8}L${x(at) - 8} ${base - 6}M${x(at) - 8} ${y(b.price) + 8}L${x(from) + 8} ${base - 6}`} class="axis" style={{ stroke: 'var(--over)', strokeWidth: 3 }} />}
-        {size >= 13 && <text x={x(from) + px / 2} y={y(b.price) - 8} font-size={size} text-anchor="middle" class="strong">{label}</text>}
-      </g>
-    );
-  });
+export function Beam({ less, more, width = 760 }: { less: number; more: number | null; width?: number }) {
+  const t = useT();
+  const level = more !== null && Math.abs(less - more) < 0.05;
+  const tilt = level || more === null ? 0 : Math.sign(less - more) * -9;
+  const side = (x: number, action: Action, mw: number | null) => (
+    <g transform={`translate(${x} 0) rotate(${-tilt})`}>
+      <rect x="-118" y="-116" width="236" height="104" rx="14" class={mw === 0 ? 'weight empty' : 'weight'} />
+      <text y="-54" font-size="54" text-anchor="middle" class={mw === 0 ? 'strong' : 'strong on'}>{mw === null ? '?' : t.mw(mw)}</text>
+      <text y="-24" font-size="26" text-anchor="middle" class={mw === 0 ? '' : 'on'}>{t.less[action]}</text>
+    </g>
+  );
   return (
-    <svg class="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${needLabel}: ${need} MW`}>
-      <line class="axis" x1={left} x2={width - 6} y1={base} y2={base} />
-      {blocks}
-      <line class="need" x1={x(need)} x2={x(need)} y1={top - 26} y2={base + 6} />
-      <text x={x(need) - 8} y={top - 34} font-size="24" class="strong" text-anchor={need > maxMw * 0.75 ? 'end' : 'middle'}>{needLabel}</text>
-      <text x={left} y={height - 8} font-size="22">0 MW</text>
-      <text x={width - 6} y={height - 8} font-size="22" text-anchor="end">{maxMw} MW</text>
+    <svg class="chart beam" viewBox={`0 0 ${width} 300`} role="img" aria-label={`${t.mw(less)} ${t.less.less}, ${more === null ? '?' : t.mw(more)} ${t.less.more}. ${level ? t.host.beam.country : t.host.beam.off}`}>
+      <g class="arm" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${width / 2}px 176px` }}>
+        <g transform={`translate(${width / 2} 176)`}>
+          <rect x={-width / 2 + 20} y="-10" width={width - 40} height="18" rx="9" class="plank" />
+          {side(-width / 2 + 150, 'less', less)}
+          {side(width / 2 - 150, 'more', more)}
+        </g>
+      </g>
+      <path d={`M${width / 2} 182L${width / 2 - 44} 252H${width / 2 + 44}z`} class="plank" />
+      {more !== null && <text x={width / 2} y="288" font-size="30" text-anchor="middle" class="strong">{level ? t.host.beam.country : t.host.beam.off}</text>}
     </svg>
   );
 }

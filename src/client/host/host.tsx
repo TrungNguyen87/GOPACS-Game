@@ -1,0 +1,182 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { HostView } from '../../core/view';
+import { useAwake, type Session } from '../session';
+import { isLang, TextContext, TEXTS } from '../text/lang';
+import { Auction, Award, Called, Debate, Debrief, Example, HoldBoard, Match, Orders, Partners, Question, Result, Who } from './boards';
+import { ControlBar, JoinWindow, otherLang, PeopleWindow, SkipWindow, Strip } from './frame';
+import { Explain, Final, Gate, Lobby, Meet, RealWorld, Ring, Story, Warmup, warmupLoad } from './pictures';
+import { Sound } from './sound';
+import { Stage } from './stage';
+import './host.css';
+
+type Window = 'people' | 'join' | 'skip' | null;
+
+export interface HostProps {
+  session: Session<HostView>;
+  /** Where phones go; the code is added to it. */
+  joinOrigin: string;
+  /** False for the demo, which has no server. */
+  online: boolean;
+}
+
+/** The central screen: a scene, the time strip above it, and the facilitator's bar below. */
+export function HostScreen({ session, joinOrigin, online }: HostProps) {
+  const { send, serverNow } = session;
+  const view = session.view!;
+  const t = TEXTS[isLang(view.lang) ? view.lang : 'en'];
+  const [open, setOpen] = useState<Window>(null);
+  const [answer, setAnswer] = useState('');
+  const [sound, setSound] = useState(false);
+  const player = useRef<Sound | null>(null);
+  player.current ??= new Sound();
+  useAwake();
+  useSounds(view, serverNow, player.current);
+
+  const joinUrl = `${joinOrigin}/${view.code}`;
+  const joinAt = joinOrigin.replace(/^https?:\/\//, '');
+  const toggleSound = () => {
+    if (sound) player.current!.switchOff();
+    else player.current!.switchOn();
+    setSound(!sound);
+  };
+  const fullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  };
+  const next = () => send({ t: 'next', at: view.at });
+  const showAnswer = () => setAnswer(view.at);
+
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  keys.current = (e) => {
+    const on = e.target instanceof Element ? e.target : null;
+    if (e.ctrlKey || e.metaKey || e.altKey || on?.closest('.phone, input, textarea')) return;
+    const forward = e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown' || e.key === 'ArrowRight';
+    // A focused button already reacts to these two itself.
+    if ((e.key === ' ' || e.key === 'Enter') && on?.closest('button')) return;
+    const key = forward ? 'next' : e.key.toLowerCase();
+    if (key === 'escape') setOpen(null);
+    else if (key === 'next') {
+      // The presenter's clicker repeats when it is held down.
+      if (!open && !e.repeat && !(view.kind === 'lobby' && view.people.length === 0)) next();
+    } else if (key === 'p') send({ t: view.pausedLeft !== null ? 'resume' : 'pause' });
+    else if (key === '+' || key === '=') send({ t: 'longer' });
+    else if (key === 's') toggleSound();
+    else if (key === 'f') fullscreen();
+    else if (key === 'l') send({ t: 'setup', lang: otherLang(view.lang) });
+    else if (key === 'n') setOpen(open === 'people' ? null : 'people');
+    else if (key === 'j') setOpen(open === 'join' ? null : 'join');
+    else if (key === 'k' && view.chapter !== 'winter' && view.chapter !== 'end' && view.kind !== 'lobby') setOpen('skip');
+    else if (key === 'a') showAnswer();
+    else return;
+    e.preventDefault();
+  };
+  useEffect(() => {
+    const listen = (e: KeyboardEvent) => keys.current(e);
+    window.addEventListener('keydown', listen);
+    return () => {
+      window.removeEventListener('keydown', listen);
+      player.current!.switchOff();
+    };
+  }, []);
+
+  const scene = { view, serverNow };
+  return (
+    <TextContext.Provider value={t}>
+      <Stage at={view.at}>
+        <div class="host" lang={view.lang}>
+          <Strip view={view} />
+          <main key={`${view.beat}`}>{sceneFor(view, scene, { send, joinAt, joinUrl, online, answer: answer === view.at, onAnswer: showAnswer })}</main>
+          <ControlBar
+            view={view} joinAt={joinAt} send={send} serverNow={serverNow}
+            sound={sound} onSound={toggleSound}
+            onPeople={() => setOpen('people')} onJoin={() => setOpen('join')} onSkip={() => setOpen('skip')} onFull={fullscreen}
+          />
+          {open === 'people' && <PeopleWindow view={view} send={send} onClose={() => setOpen(null)} />}
+          {open === 'join' && <JoinWindow url={joinUrl} joinAt={joinAt} code={view.code} onClose={() => setOpen(null)} />}
+          {open === 'skip' && <SkipWindow onClose={() => setOpen(null)} onYes={() => { send({ t: 'skip', at: view.at }); setOpen(null); }} />}
+          {session.status === 'lost' && <p class="lost" role="alert">{t.lost}</p>}
+        </div>
+      </Stage>
+    </TextContext.Provider>
+  );
+}
+
+type SceneExtras = Pick<Parameters<typeof Lobby>[0], 'send' | 'joinAt' | 'joinUrl'> & { online: boolean; answer: boolean; onAnswer: () => void };
+
+function sceneFor(view: HostView, scene: { view: HostView; serverNow: () => number }, extra: SceneExtras) {
+  switch (view.kind) {
+    case 'lobby': return <Lobby {...scene} send={extra.send} joinAt={extra.joinAt} joinUrl={extra.joinUrl} />;
+    case 'warmup': return <Warmup {...scene} />;
+    case 'meet': return <Meet {...scene} />;
+    case 'who': return <Who {...scene} />;
+    case 'auction': return <Auction {...scene} />;
+    case 'award': return <Award {...scene} />;
+    case 'call': return view.stage === 'shown' ? <Called {...scene} /> : <Ring {...scene} />;
+    case 'question': case 'again': return <Question {...scene} />;
+    case 'debate': return <Debate {...scene} />;
+    case 'gate': return <Gate {...scene} />;
+    case 'order': return view.stage === 'example' ? <Example {...scene} /> : <Orders {...scene} />;
+    case 'match': return <Match {...scene} />;
+    case 'hold': return view.stage === 'partners' ? <Partners {...scene} /> : <HoldBoard {...scene} />;
+    case 'result': return <Result {...scene} />;
+    case 'story': return <Story {...scene} />;
+    case 'explain': return <Explain {...scene} />;
+    case 'final': return <Final {...scene} />;
+    case 'debrief': return <Debrief {...scene} answer={extra.answer} onAnswer={extra.onAnswer} />;
+    case 'reality': return <RealWorld {...scene} live={extra.online} />;
+  }
+}
+
+// ---------------------------------------------------------------- what the room hears
+
+/** One sound when a moment begins; none for most of them. */
+function opening(view: HostView, sound: Sound): void {
+  switch (view.at) {
+    case 'warmup/dark': sound.blackout(); return;
+    case 'gate:winter1/gate': sound.slam(); return;
+  }
+  if (view.kind === 'gate') sound.alarm();
+  else if (view.kind === 'award' || (view.kind === 'match' && view.stage === 'both')) sound.chime();
+  else if (view.kind === 'result') {
+    if (view.outcome?.ok) sound.success();
+    else sound.alarm();
+  } else if (view.kind === 'final' && view.stage === 'names') sound.success();
+}
+
+function useSounds(view: HostView, serverNow: () => number, sound: Sound): void {
+  const latest = useRef(view);
+  latest.current = view;
+  const greeted = useRef(false);
+  useEffect(() => {
+    // Not for the moment that was already going on when this screen was opened.
+    if (greeted.current) opening(latest.current, sound);
+    greeted.current = true;
+    let second = -1;
+    let rang = 0;
+    const id = setInterval(() => {
+      const v = latest.current;
+      const now = serverNow();
+      if (v.kind === 'call' && v.call && v.call.ringing > 0 && v.stage !== 'shown' && now - rang > 2200) {
+        rang = now;
+        sound.ring();
+      }
+      sound.setHum(humOf(v, now));
+      const until = v.kind === 'hold' && v.hold && v.stage === 'run' ? v.hold[0]!.startsAt : v.endsAt;
+      if (until === null || v.kind === 'call') return;
+      const left = Math.ceil((until - now) / 1000);
+      if (left !== second && left > 0 && left <= (v.kind === 'hold' ? 3 : 5)) sound.tick();
+      second = left;
+    }, 100);
+    return () => {
+      clearInterval(id);
+      sound.setHum(0);
+    };
+  }, [view.at]);
+}
+
+/** The transformer hums louder when the cable is too full; 1 is exactly full. */
+function humOf(view: HostView, now: number): number {
+  if (view.kind === 'warmup' && (view.stage === 'cook' || view.stage === 'letgo')) return 0.6 + Math.max(0, warmupLoad(view.people) - 36) / 9;
+  const hour = view.kind === 'hold' && view.stage === 'run' ? view.hold?.find((h) => now >= h.startsAt - 1500 && now < h.startsAt + 4000) : undefined;
+  return hour ? 1 + (hour.need > 0 ? Math.max(0, hour.need - hour.relief) / hour.need : 0) * 0.9 : 0;
+}

@@ -13,7 +13,8 @@
     "play": "npm run build && node scripts/play.mjs",
     "deploy": "npm run build && wrangler deploy",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "crowd": "node scripts/crowd.mjs"
   },
   "dependencies": {
     "preact": "^11.3.0",

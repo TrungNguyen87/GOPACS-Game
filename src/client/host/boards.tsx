@@ -1,0 +1,603 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { HOLD, HOUR_MS } from '../../core/engine';
+import { MOVES, placeFor, type Action, type Place } from '../../core/scenario';
+import type { Facts, HoldHour, HostView } from '../../core/view';
+import { KADIJK, LOOK, PLACES } from '../areas';
+import { City } from '../art/city';
+import { CompanyTile, Sign } from '../art/icons';
+import { useT } from '../text/lang';
+import { Beam, LoadChart, MeritChart, priceRange, sumMw } from '../ui/charts';
+import { Head, type SceneProps } from './stage';
+
+/** Scenes for reading and deciding: white, one headline, one big picture of the numbers. */
+function Work({ children, class: extra = '' }: { children: ComponentChildren; class?: string }) {
+  return <section class={`work ${extra}`}>{children}</section>;
+}
+
+/** A district as the header of whatever happens there. */
+export function District({ place, name, scene, hot = false }: { place: Place; name: string; scene: 'dusk' | 'sun' | 'storm'; hot?: boolean }) {
+  const { mark, ink, index } = LOOK[place];
+  return (
+    <div class="district-head">
+      <City scene={scene} only={index} hot={hot ? [index] : []} id={`head-${place}`} />
+      <b style={{ background: mark, color: ink }}>{name}</b>
+    </div>
+  );
+}
+
+const sceneOf = (view: HostView) => (view.season === 'summer' ? 'sun' : 'dusk') as 'sun' | 'dusk';
+
+// ---------------------------------------------------------------- which button helps?
+
+/** The four buttons of the phone, with how many people pressed each of them first. */
+function MovesBoard({ view, counts, right }: { view: HostView; counts: number[] | null; right: number | null }) {
+  const t = useT();
+  return (
+    <div class="moves">
+      {PLACES.map((place) => (
+        <div key={place} class="moves-place">
+          <District place={place} name={t.area[place]} scene={sceneOf(view)} hot={place === 'kadijk'} />
+          <div class="moves-row">
+            {MOVES.map((m, i) => m.place === place && (
+              <div key={i} class={`move${right === i ? ' right' : right !== null ? ' other' : ''}`}>
+                <Sign name={m.action === 'less' ? 'down' : 'up'} />
+                <b>{t.LESS[m.action]}</b>
+                {counts && <span class="num">{counts[i]}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const total = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
+const HELPS = { winter: 0, summer: 1 } as const;
+
+/** "71%" of the first taps on the button that helps; null when nobody tapped. */
+const tapShare = (view: HostView, index: number): number | null => (view.taps && total(view.taps) > 0 ? view.taps[index]! / total(view.taps) : null);
+
+export function Who({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const { cable, call } = view.facts!;
+  const share = tapShare(view, HELPS.winter);
+  return (
+    <Work class="split">
+      <Head h={t.host.who.h(cable + call, cable)} s={view.stage === 'open' ? t.host.who.s : share === null ? null : t.host.who.shown(t.f.pct(share))} view={view} serverNow={serverNow} />
+      <LoadChart chart={view.chart!} width={1040} height={620} />
+      <MovesBoard view={view} counts={view.taps} right={view.taps ? HELPS.winter : null} />
+    </Work>
+  );
+}
+
+// ---------------------------------------------------------------- the auction
+
+export function Auction({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const A = t.host.auction;
+  const season = view.season!;
+  const { request, minHours } = view.facts!;
+  const rows = [
+    [A.where, t.area.kadijk],
+    [A.why, A.whyText[season]],
+    [A.when, A.whenText[season]],
+    [A.what, A.whatText(request, season === 'winter' ? 'less' : 'more')],
+    [A.least, A.leastText(minHours)],
+  ] as const;
+  return (
+    <Work class="split auction">
+      <Head h={A.h[season]} s={A.since} view={view} serverNow={serverNow} />
+      <div class="poster">
+        <h2>{A.poster}</h2>
+        <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      </div>
+      <div class="promise">
+        <p>{A.promise[season]}</p>
+        <Stamps n={view.done?.n ?? 0} of={view.done?.of ?? 0} />
+        <small>{A.final}</small>
+      </div>
+    </Work>
+  );
+}
+
+/** One signature line per person that still has to decide. */
+function Stamps({ n, of }: { n: number; of: number }) {
+  const t = useT();
+  return (
+    <div class={`stamps ${of > 40 ? 'many' : of > 16 ? 'some' : ''}`} role="img" aria-label={t.controls.done(n, of)}>
+      {Array.from({ length: of }, (_, i) => <i key={i} class={i < n ? 'on' : ''}>{i < n && <Sign name="yes" />}</i>)}
+    </div>
+  );
+}
+
+export function Award({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const bids = view.bids!;
+  const { request } = view.facts!;
+  const share = tapShare(view, HELPS.summer);
+  return (
+    <Work class="tall">
+      <Head h={t.host.award.h} s={t.host.award.s(bids.filter((b) => b.taken > 0).length)} view={view} serverNow={serverNow}>
+        {share !== null && <p class="sub note">{t.host.award.same(t.f.pct(tapShare(view, HELPS.winter) ?? 0))}</p>}
+      </Head>
+      <MeritChart bids={bids} need={request} needText={t.host.board.asked(request)} tone="contract" range={priceRange(bids)} mw={Math.max(sumMw(bids), request * 1.3)} width={1792} height={580} />
+    </Work>
+  );
+}
+
+// ---------------------------------------------------------------- the call, after everybody picked up
+
+export function Called({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const { call } = view.facts!;
+  const { byContract, from } = view.chart!;
+  const action: Action = view.season === 'winter' ? 'less' : 'more';
+  return (
+    <Work class="split">
+      <Head h={t.host.call.h} s={t.host.call.s(view.call!.companies, call, action, from + byContract.findIndex(Boolean))} view={view} serverNow={serverNow} />
+      <LoadChart chart={view.chart!} width={1040} height={600} />
+      <div class="side">
+        <Contracts />
+        <p class="big-note">{t.host.money.nobody}</p>
+      </div>
+    </Work>
+  );
+}
+
+// ---------------------------------------------------------------- money
+
+function Party({ name, sum, note, class: extra = '' }: { name: string; sum?: string; note?: string; class?: string }) {
+  return <div class={`party ${extra}`}><b>{name}</b>{sum !== undefined && <span class="num">{sum}</span>}{note && <small>{note}</small>}</div>;
+}
+
+function Flow({ sum, back = false, tone }: { sum?: string; back?: boolean; tone: 'contract' | 'redispatch' }) {
+  return <div class={`flow ${tone}${back ? ' back' : ''}`}><b class="num">{sum}</b><Sign name="arrow" /></div>;
+}
+
+function Contracts({ sum }: { sum?: string }) {
+  const t = useT();
+  return (
+    <div class="money contract">
+      <Party name={t.host.money.operator} class="operator" />
+      <Flow sum={sum} tone="contract" />
+      <Party name={t.host.money.companies} />
+    </div>
+  );
+}
+
+/** Buyers pay in, sellers are paid out, and the operator adds what is missing. */
+export function Money({ sells, buys, secret = false }: { sells: number; buys: number; secret?: boolean }) {
+  const t = useT();
+  const M = t.host.money;
+  return (
+    <div class="money three">
+      <Party name={M.buyers} />
+      <Flow sum={t.f.eur(Math.abs(buys))} back={buys < 0} tone="redispatch" />
+      <Party name={M.operator} class="operator" sum={secret ? '?' : t.f.eur(sells - buys)} note={t.host.order.pays} />
+      <Flow sum={t.f.eur(sells)} tone="redispatch" />
+      <Party name={M.sellers} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- questions
+
+const LETTERS = 'ABCD';
+
+function Options({ view, facts }: { view: HostView; facts: Facts }) {
+  const t = useT();
+  const ask = view.ask!;
+  const names = t.q[ask.q].options(facts);
+  const all = ask.counts ? total(ask.counts) : 0;
+  return (
+    <ol class={`options${ask.right !== null ? ' shown' : ''}`}>
+      {ask.options.map((option, i) => (
+        <li key={option} class={ask.right === null ? '' : option === ask.right ? 'right' : 'wrong'}>
+          {ask.counts && all > 0 && <i style={{ width: `${(ask.counts[option]! / all) * 100}%` }} />}
+          <b>{ask.right === option ? <Sign name="yes" /> : LETTERS[i]}</b>
+          <span>{names[option]}</span>
+          {ask.counts && all > 0 && <em class="num">{ask.counts[option]}</em>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const NO_FACTS: Facts = { companies: 0, cable: 0, power: 0, request: 0, minHours: 1, call: 0, need: 0, sells: 0, buys: 0, blockedPrice: 0, decoyPrice: 0, decoyHours: 0 };
+
+/** What people look at while they think. It never gives the answer away. */
+function Evidence({ view, facts }: { view: HostView; facts: Facts }) {
+  const t = useT();
+  const revealed = view.ask!.right !== null;
+  switch (view.ask!.q) {
+    case 'cheapest': {
+      const bids = view.bids!;
+      return <MeritChart bids={bids} need={facts.request} needText={t.host.board.asked(facts.request)} tone="contract" range={priceRange(bids)} mw={Math.max(sumMw(bids), facts.request * 1.3)} width={860} height={560} />;
+    }
+    case 'noord': {
+      const bids = view.buys!;
+      return (
+        <figure class="titled">
+          <figcaption>{t.host.match.buys}</figcaption>
+          <MeritChart bids={bids} need={facts.need} needText={t.host.board.needed(facts.need)} tone="redispatch" range={priceRange(bids)} mw={Math.max(sumMw(bids), facts.need * 1.3)} width={860} height={500} />
+        </figure>
+      );
+    }
+    case 'early':
+      return revealed ? <LoadChart chart={view.chart!} width={860} height={520} /> : <Beam less={facts.call} more={null} width={860} />;
+    case 'spread':
+      return <Money sells={facts.sells} buys={facts.buys} secret={!revealed} />;
+    case 'latest':
+      return <Messages view={view} revealed={revealed} />;
+    default:
+      return null;
+  }
+}
+
+/** The two calls for one day. The second one contains everything. */
+function Messages({ revealed }: { view: HostView; revealed: boolean }) {
+  const t = useT();
+  const { tennet, again } = t.host.call;
+  const message = (from: string, time: string, when: string, hours: readonly number[], class_: string, stamp?: string) => (
+    <div class={`message ${class_}`}>
+      <header><b>{from}</b><span class="num">{time}</span><small>{when}</small></header>
+      <p>{hours.map((h) => <b key={h} class="num">{t.span(h)}</b>)}</p>
+      {revealed && stamp && <strong>{stamp}</strong>}
+    </div>
+  );
+  return (
+    <div class="messages">
+      {message(t.phone.call.tennet, tennet.time, tennet.when, [18], `tennet${revealed ? ' gone' : ''}`, t.host.messages.replaced)}
+      {message(t.phone.call.operator, again.time, again.when, [18, 20], 'operator', t.host.messages.complete)}
+    </div>
+  );
+}
+
+export function Question({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const { q, right, before, counts } = view.ask!;
+  const facts = view.facts ?? NO_FACTS;
+  const again = view.kind === 'again';
+  const all = counts ? total(counts) : 0;
+  return (
+    <Work class={`question${again ? ' alone' : ''}`}>
+      <Head h={t.q[q].ask(facts)} s={again ? t.host.again.h : null} view={view} serverNow={serverNow} />
+      <div class="question-left">
+        <Options view={view} facts={facts} />
+        {right !== null && <p class="why">{t.q[q].why(facts)}</p>}
+        {again && right !== null && before !== null && all > 0 && <BeforeNow before={before} now={counts![right]! / all} />}
+      </div>
+      {!again && <div class="evidence"><Evidence view={view} facts={facts} /></div>}
+    </Work>
+  );
+}
+
+function BeforeNow({ before, now }: { before: number; now: number }) {
+  const t = useT();
+  const row = (label: string, part: number, class_: string) => (
+    <div class={class_}><span>{label}</span><i><em style={{ width: `${part * 100}%` }} /></i><b class="num">{t.f.pct(part)}</b></div>
+  );
+  return <div class="before-now">{row(t.host.again.before, before, 'before')}{row(t.host.again.now, now, 'now')}</div>;
+}
+
+/** The same question as at 06:52, eight hours after the market closed. */
+export function Debate({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const D = t.host.debate;
+  const facts = view.facts!;
+  const { early, late } = t.q;
+  if (view.stage === 'talk') {
+    return (
+      <Work class="talk">
+        <Head h={D.talk} s={late.ask(facts)} view={view} serverNow={serverNow} />
+        <Beam less={facts.need} more={null} width={1000} />
+        <Hint text={D.hint} key={view.at} />
+      </Work>
+    );
+  }
+  if (view.stage === 'shown') {
+    const row = (time: string, answer: string, why: string, class_: string) => (
+      <div class={`twice ${class_}`}><b class="num">{time}</b><h2>{answer}</h2><p>{why}</p></div>
+    );
+    return (
+      <Work class="shown-twice">
+        <Head h={D.shown} s={view.ask!.before !== null ? D.before(t.f.pct(view.ask!.before)) : null} view={view} serverNow={serverNow} />
+        <div class="two">
+          {row(t.host.call.ring.time, early.options(facts)[1]!, early.why(facts), 'early')}
+          {row(t.host.gate.winter1.time, late.options(facts)[0]!, late.why(facts), 'late')}
+        </div>
+        <Options view={view} facts={facts} />
+      </Work>
+    );
+  }
+  return (
+    <Work class="question">
+      <Head h={late.ask(facts)} s={view.stage === 'again' ? D.again : null} view={view} serverNow={serverNow} />
+      <div class="question-left"><Options view={view} facts={facts} /></div>
+      <div class="evidence"><Beam less={facts.need} more={null} width={860} /></div>
+    </Work>
+  );
+}
+
+/** Help that comes only when the talking has gone on for a while. */
+function Hint({ text }: { text: string }) {
+  const [shown, show] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => show(true), 15_000);
+    return () => clearTimeout(timer);
+  }, []);
+  return <p class={`hint-line${shown ? ' on' : ''}`}>{text}</p>;
+}
+
+// ---------------------------------------------------------------- redispatch: what is wanted, and who offers
+
+/** The worked example with the numbers of the game: a bakery that sells and a greenhouse that buys. */
+export function Example({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const O = t.host.order;
+  const { power } = view.facts!;
+  const sell = power + 60 + 30;
+  const buy = power - 40 - 30;
+  const customer = (kind: 'bakery' | 'greenhouse', place: Place, action: Action, sum: number) => (
+    <div class="card example">
+      <District place={place} name={t.area[place]} scene={sceneOf(view)} hot={place === 'kadijk'} />
+      <header><CompanyTile kind={kind} area={place} /><div><h2>{t.customer[kind].name}</h2><p>{t.customer[kind][action]}</p></div></header>
+      <p class="example-sum"><b class="move-tag">{t.LESS[action]}</b> 1 MW<br />{action === 'less' ? O.gets : O.pays} <b class="num">{t.f.eur(sum)}</b></p>
+    </div>
+  );
+  return (
+    <Work class="example-work">
+      <Head h={O.example} view={view} serverNow={serverNow} />
+      <div class="example-row">
+        {customer('bakery', 'kadijk', 'less', sell)}
+        <div class="example-mid">
+          <Beam less={1} more={1} width={620} />
+          <p>{O.exampleOut}</p>
+          <b class="num">{t.f.eur(sell)} − {t.f.eur(buy)} = {t.f.eur(sell - buy)}</b>
+        </div>
+        {customer('greenhouse', 'hemweg', 'more', buy)}
+      </div>
+    </Work>
+  );
+}
+
+/** Two tanks that have to be equally full. The side that is short shouts for help. */
+export function Orders({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const O = t.host.order;
+  const { need } = view.facts!;
+  const tanks = view.tanks!;
+  const inside: Action = view.season === 'winter' ? 'less' : 'more';
+  const lacks = (a: Action) => tanks[a] < need;
+  const both = lacks('less') && lacks('more') && tanks.less === tanks.more;
+  const worst: Action | null = both ? null : tanks.less < tanks.more ? (lacks('less') ? 'less' : null) : lacks('more') ? 'more' : null;
+  const call = both ? O.both : worst ? O.short[worst] : O.enough;
+  const top = Math.max(need * 1.6, tanks.less, tanks.more);
+  const hour = view.day === 'summer' ? 14 : 19;
+  return (
+    <Work class="orders">
+      <Head h={O.h(need, hour, inside)} s={O.s} view={view} serverNow={serverNow} />
+      <div class="tanks">
+        {[inside, inside === 'less' ? 'more' as const : 'less' as const].map((a) => {
+          const place = placeFor(view.season!, a);
+          return (
+            <div key={a} class={`tank ${lacks(a) ? 'short' : 'full'}${worst === a ? ' worst' : ''}`} style={{ '--mark': LOOK[place].mark }}>
+              <District place={place} name={place === 'kadijk' ? t.area.kadijk : t.area.hemweg} scene={sceneOf(view)} hot={place === 'kadijk'} />
+              <div class="tank-body">
+                <i class="level" style={{ height: `${(tanks[a] / top) * 100}%` }} />
+                <span class="need" style={{ bottom: `${(need / top) * 100}%` }}>{t.host.board.needed(need)}</span>
+                <p><Sign name={a === 'less' ? 'down' : 'up'} /><b>{t.LESS[a]}</b> {O.tank[place]}</p>
+                <strong class="num">{t.f.num(tanks[a])} MW{!lacks(a) && <Sign name="yes" />}</strong>
+              </div>
+            </div>
+          );
+        })}
+        <div class={`shout ${worst ? '' : both ? '' : 'calm'}`} aria-live="polite"><b>{call}</b>{worst && <span>{O.shortSub[worst]}</span>}</div>
+      </div>
+    </Work>
+  );
+}
+
+export function Match({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const M = t.host.match;
+  const { need, sells: sellValue, buys: buyValue } = view.facts!;
+  const sells = view.sells!;
+  const buys = view.buys!;
+  const inside: Action = view.season === 'winter' ? 'less' : 'more';
+  const half = view.stage === 'inside';
+  const mw = Math.max(sumMw(sells), sumMw(buys), need * 1.3);
+  const range = priceRange(sells, buys);
+  const taken = sells.reduce((sum, b) => sum + b.taken, 0);
+  const share = tapShare(view, HELPS.winter);
+  const blocked = buys.some((b) => b.blocked);
+  const side = (a: Action) => {
+    const place = placeFor(view.season!, a);
+    return (
+      <div key={a} class="board">
+        <District place={place} name={place === 'kadijk' ? t.area.kadijk : t.host.order.tank.hemweg} scene={sceneOf(view)} />
+        <h2>{a === 'less' ? M.sells : M.buys}</h2>
+        <MeritChart bids={a === 'less' ? sells : buys} need={need} needText={t.host.board.needed(need)} tone="redispatch" range={range} mw={mw} width={860} height={430} />
+      </div>
+    );
+  };
+  return (
+    <Work class="match">
+      <Head h={half ? M.inside[view.day!] : M.both[view.day!]} s={taken < need ? M.left(need - taken) : null} view={view} serverNow={serverNow} />
+      <div class="two">
+        {side(inside)}
+        {half
+          ? <div class="board verdict not"><Beam less={taken} more={0} width={860} /><p>{M.insideS}</p></div>
+          : side(inside === 'less' ? 'more' : 'less')}
+      </div>
+      {!half && (
+        <div class="match-foot">
+          <p class={taken > 0 ? 'ok' : ''}>{taken > 0 ? <><Sign name="yes" /> {M.bothS}</> : null}</p>
+          {taken > 0 && <p>{t.host.order.exampleOut}: <b class="num">{t.f.eur(sellValue - buyValue)}</b></p>}
+          {blocked ? <p>{M.outsider}</p> : share !== null && view.day === 'summer' ? <p>{M.same(t.f.pct(share))}</p> : null}
+        </div>
+      )}
+    </Work>
+  );
+}
+
+// ---------------------------------------------------------------- hold the line
+
+const MAX_PAIRS = 12;
+
+export function Partners({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const H = t.host.hold;
+  const pairs = view.pairs!.filter((p) => p.less !== null || p.more !== null);
+  return (
+    <Work class="partners">
+      <Head h={H.partners} s={H.s} view={view} serverNow={serverNow} />
+      <ul class={pairs.length > 6 ? 'many' : ''}>
+        {pairs.slice(0, MAX_PAIRS).map((p, i) => (
+          <li key={i}>
+            <span class={p.less ? '' : 'nobody'}><small>{t.LESS.less}</small>{p.less ?? H.computer}</span>
+            <b class="num">{t.mw(p.mw)}</b>
+            <span class={p.more ? '' : 'nobody'}><small>{t.LESS.more}</small>{p.more ?? H.computer}</span>
+          </li>
+        ))}
+      </ul>
+      {pairs.length > MAX_PAIRS && <p class="sub">{H.more(pairs.length - MAX_PAIRS)}</p>}
+    </Work>
+  );
+}
+
+/** Re-renders often enough for a clock that runs a quarter-hour per second. */
+function useNow(serverNow: () => number): number {
+  const [now, setNow] = useState(serverNow);
+  useEffect(() => {
+    const id = setInterval(() => setNow(serverNow()), 100);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+export function HoldBoard({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const H = t.host.hold;
+  const now = useNow(serverNow);
+  const hours = view.hold!;
+  const kept = useRef<Record<string, { relief: number; counter: number }>>({});
+  const first = hours[0]!.startsAt;
+  const last = hours.at(-1)!.startsAt + HOUR_MS;
+  const before = now < first;
+
+  const panel = (h: HoldHour) => {
+    const key = `${view.at}:${h.hour}`;
+    const running = now >= h.startsAt && now < h.startsAt + HOUR_MS;
+    // When the hour is over people let go; the board keeps what was there at the end.
+    if (running || now < h.startsAt) kept.current[key] = { relief: h.relief, counter: h.counter };
+    const { relief, counter } = kept.current[key] ?? { relief: h.relief, counter: h.counter };
+    const left = Math.max(0, h.need - relief);
+    const quarter = Math.min(HOLD.quarters, Math.max(0, Math.floor((now - h.startsAt) / HOLD.quarter)));
+    const state = running ? 'now' : now < h.startsAt ? 'later' : 'past';
+    const ok = left <= h.need * 0.1;
+    const span = h.need * 1.15;
+    return (
+      <div key={h.hour} class={`hour ${state} ${ok ? 'ok' : 'over'} ${h.why === 'redispatch' ? 'redispatch' : 'contract'}`}>
+        <header><b class="num">{t.span(h.hour)}</b><span>{h.why === 'redispatch' ? t.host.result.redispatch : t.host.result.calls}</span></header>
+        <div class="column">
+          <i class="excess" style={{ height: `${(left / span) * 62}%` }} />
+          <span class="column-text">{state === 'later' ? '' : ok ? <><Sign name="yes" /> {H.ok}</> : `+${t.f.num(left)} MW`}</span>
+          <i class="cable" />
+          <em>{t.host.warmup.limit(h.limit)}</em>
+        </div>
+        {h.why === 'redispatch' && <p class="counter">{t.area.hemweg}: +{t.f.num(counter)} MW</p>}
+        <ol class="quarters">{Array.from({ length: HOLD.quarters }, (_, q) => <li key={q} class={state === 'past' || quarter > q ? 'done' : running && quarter === q ? 'now' : ''} />)}</ol>
+      </div>
+    );
+  };
+
+  return (
+    <section class="hold-stage">
+      <City scene={view.season === 'summer' ? 'sun' : 'dusk'} sky={460} hot={hours.some((h) => now >= h.startsAt && now < h.startsAt + HOUR_MS && h.need - h.relief > h.need * 0.1) ? [KADIJK] : []} />
+      <div class="hold-head">
+        <h1>{before ? H.ready : now < last ? H.run : ''}</h1>
+        {before && <b class="num countdown">{Math.max(1, Math.ceil((first - now) / 1000))}</b>}
+      </div>
+      <div class="hours">{hours.map(panel)}</div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- the meter
+
+export function Result({ view, serverNow }: SceneProps) {
+  const t = useT();
+  const R = t.host.result;
+  const o = view.outcome!;
+  const widest = Math.max(1, ...o.hours.map((h) => h.need));
+  const redispatched = o.hours.filter((h) => h.why === 'redispatch').reduce((sum, h) => sum + h.relief, 0);
+  const called = o.hours.filter((h) => h.why !== 'redispatch').reduce((sum, h) => sum + h.relief, 0);
+  return (
+    <Work class={`result ${o.ok ? 'ok' : 'not'}`}>
+      <Head h={<><Sign name={o.ok ? 'yes' : 'no'} /> {o.ok ? R.ok : R.notOk}</>} s={o.ok ? t.lessons[3]!.text : o.unsolved > 0 ? `${t.host.match.left(o.unsolved)} ${R.forced}` : R.forced} view={view} serverNow={serverNow} />
+      <div class="meters">
+        {o.hours.map((h) => (
+          <div key={h.hour} class={h.why === 'redispatch' ? 'redispatch' : 'contract'}>
+            <b class="num">{t.span(h.hour)}</b>
+            <span class="meter-bar" style={{ width: `${(h.need / widest) * 100}%` }}><i style={{ width: `${Math.min(1, h.need === 0 ? 1 : h.relief / h.need) * 100}%` }} /></span>
+            <span class="meter-text"><b class="num">{t.f.num(h.relief)}</b> / {t.mw(h.need)}</span>
+          </div>
+        ))}
+      </div>
+      <div class="result-foot">
+        <div class="card fact"><span>{R.promised}</span><b class="num">{t.mwh(o.promised)}</b></div>
+        <div class="card fact"><span>{R.metered}</span><b class="num">{t.mwh(o.metered)}</b></div>
+        <div class="card fact contract"><span>{R.calls}</span><b class="num">{t.f.eur(o.contractBill)}</b>{called > 0 && <small>{R.perMwh(o.contractBill / called)}</small>}</div>
+        <div class="card fact redispatch"><span>{R.redispatch}</span><b class="num">{t.f.eur(o.redispatchBill)}</b>{redispatched > 0 && <small>{R.perMwh(o.redispatchBill / redispatched)}</small>}</div>
+      </div>
+    </Work>
+  );
+}
+
+// ---------------------------------------------------------------- talking about it
+
+export function Debrief({ view, serverNow, answer, onAnswer }: SceneProps & { answer: boolean; onAnswer: () => void }) {
+  const t = useT();
+  const M = t.host.debriefMore;
+  const card = view.stage as keyof typeof t.host.debrief;
+  const { h, a } = t.host.debrief[card];
+  const r = view.review!;
+  let body: ComponentChildren = null;
+  if (card === 'clocks') {
+    const vote = (time: string, answerText: string, part: number | null) => (
+      <div class="twice"><b class="num">{time}</b><h2>{answerText}</h2>{part !== null && <p class="num">{t.f.pct(part)} <Sign name="yes" /></p>}</div>
+    );
+    body = <div class="two">{vote(M.vote.early, t.q.early.options(NO_FACTS)[1]!, r.early)}{vote(M.vote.late, t.q.late.options(NO_FACTS)[0]!, r.late)}</div>;
+  } else if (card === 'money') {
+    const last = r.days.findLast((d) => d.outcome.redispatchBill !== 0);
+    body = <div class="money-both"><Contracts sum={t.f.eur(r.contractBill)} /><div class="money three">
+      <Party name={t.host.money.buyers} /><Flow tone="redispatch" /><Party name={t.host.money.operator} class="operator" sum={last ? t.f.eur(r.redispatchBill) : undefined} /><Flow tone="redispatch" /><Party name={t.host.money.sellers} />
+    </div></div>;
+  } else if (card === 'choice') {
+    const list = (title: string, items: readonly string[], tone: string) => <div class={`card choice-card ${tone}`}><h2>{title}</h2><ul>{items.map((x) => <li key={x}>{x}</li>)}</ul></div>;
+    body = <div class="two">{list(t.phone.ticket.contract, M.choice.contract, 'contract')}{list(t.phone.ticket.redispatch, M.choice.redispatch, 'redispatch')}</div>;
+  } else if (card === 'bill') {
+    const rows = [
+      { name: M.early, sum: r.contractBill, tone: 'contract' },
+      { name: M.waited, sum: r.withoutContracts, tone: 'ghost contract' },
+      { name: M.lateBill, sum: r.redispatchBill, tone: 'redispatch' },
+      { name: M.atCost, sum: r.redispatchAtCost, tone: 'ghost redispatch' },
+    ];
+    const most = Math.max(1, ...rows.map((x) => x.sum));
+    body = <div class="bill">{rows.map((x) => <div key={x.name} class={x.tone}><span>{x.name}</span><i><em style={{ width: `${(Math.max(0, x.sum) / most) * 100}%` }} /></i><b class="num">{t.f.eur(x.sum)}</b></div>)}</div>;
+  } else if (card === 'left') {
+    body = <ul class="left-out">{M.left.map((x) => <li key={x}>{x}</li>)}</ul>;
+  }
+  return (
+    <Work class={`debrief ${card}`}>
+      <Head h={h} view={view} serverNow={serverNow} />
+      <div class="debrief-body">{body}</div>
+      {a && (answer
+        ? <p class="our-answer">{a}</p>
+        : <button type="button" class="big-btn quiet show-answer" onClick={onAnswer}>{M.show} (A)</button>)}
+    </Work>
+  );
+}

@@ -44,6 +44,21 @@
   --leaf: #4d7350;
   --sun: transparent;
 }
+.city.night {
+  --sky-top: #0d1430;
+  --sky-low: #3d4a7c;
+  --cloud: #2b3763;
+  --far: #232d55;
+  --water-top: #2d3a68;
+  --water-low: #0c1330;
+  --tint: rgb(10 14 46 / 0.55);
+  --win: #1b2140;
+  --win-lit: #ffd27a;
+  --quay: #2a2a3d;
+  --leaf: #32504a;
+  --sun: #f6efd2;
+}
+.city .stars { fill: #fff; fill-opacity: 0.8; }
 .city .sky-top { stop-color: var(--sky-top); }
 .city .sky-low { stop-color: var(--sky-low); }
 .city .water-top { stop-color: var(--water-top); }
@@ -94,3 +109,4 @@
 .tile { display: block; width: 3rem; height: 3rem; flex: none; }
 .tile .cut { fill: var(--tile); }
 .tile .cut-line { stroke: var(--tile); }
+.sign { display: inline-block; width: 1em; height: 1em; flex: none; vertical-align: -0.12em; }

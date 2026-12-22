@@ -1,0 +1,191 @@
+import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import type { ClientMsg, Lang } from '../../core/protocol';
+import type { HostView } from '../../core/view';
+import { LOOK } from '../areas';
+import { Sign, type SignName } from '../art/icons';
+import { useT, type Texts } from '../text/lang';
+import { Qr } from '../ui/bits';
+import { useSecondsLeft } from '../ui/controls';
+
+type Send = (msg: ClientMsg) => void;
+
+// ---------------------------------------------------------------- where are we in time?
+
+/** Station of the time strip for the current step; null when the strip is not shown. */
+function stationOf(view: HostView): number | null {
+  if (!view.season || view.kind === 'who' || view.kind === 'story') return null;
+  if (view.kind === 'auction' || view.kind === 'award' || view.beat === 'question:cheapest') return 0;
+  if (view.kind === 'call' || view.beat === 'question:early' || view.beat === 'question:latest') return 1;
+  if (view.kind === 'gate') return view.stage === 'gate' ? 2 : 3;
+  if (view.kind === 'hold') return 4;
+  if (view.kind === 'result') return 5;
+  return 3;
+}
+
+function clockOf(view: HostView, station: number, t: Texts): { time: string; when: string } | null {
+  if (view.day === null) return null;
+  if (station === 1) return view.stage === 'tennet' ? t.host.call.tennet : t.host.call.ring;
+  if (station === 2) return t.host.gate.gate;
+  if (station === 3) return t.host.gate[view.day];
+  return null;
+}
+
+/** One line of time for the whole season: contracts left of the door, redispatch right of it. */
+export function Strip({ view }: { view: HostView }) {
+  const t = useT();
+  const station = stationOf(view);
+  if (station === null) return null;
+  const clock = clockOf(view, station, t);
+  const { mark, ink } = LOOK.kadijk;
+  return (
+    <div class="strip">
+      <div class="strip-day">
+        <b>{view.day ? t.day[view.day] : t.season[view.season!]}</b>
+        <span class="pill" style={{ background: mark, color: ink }}>{t.strip.full(t.area.kadijk, view.season!)}</span>
+      </div>
+      <ol>
+        {t.strip.stations.map((s, i) => (
+          <li key={i} class={`${i < 2 ? 'before' : i === 2 ? 'door' : 'after'}${i === station ? ' now' : i < station ? ' past' : ''}`} aria-current={i === station ? 'step' : undefined}>
+            <i>{i < station ? <Sign name="yes" /> : null}</i>
+            <b>{s.name}</b>
+            <span>{s.sub}</span>
+          </li>
+        ))}
+      </ol>
+      <div class="strip-clock">{clock && <><b class="num">{clock.time}</b><span>{clock.when}</span></>}</div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- the facilitator's bar
+
+function Key({ sign, label, onClick, pressed, class: extra = '', disabled, children }: {
+  sign?: SignName;
+  label: string;
+  onClick: () => void;
+  pressed?: boolean;
+  class?: string;
+  disabled?: boolean;
+  children?: ComponentChildren;
+}) {
+  return (
+    <button type="button" class={`key-btn ${extra}`} onClick={onClick} aria-label={label} title={label} aria-pressed={pressed} disabled={disabled}>
+      {children}
+      {sign && <Sign name={sign} />}
+    </button>
+  );
+}
+
+export function ControlBar({ view, joinAt, send, sound, onSound, onPeople, onJoin, onFull, onSkip, serverNow }: {
+  view: HostView;
+  joinAt: string;
+  send: Send;
+  sound: boolean;
+  onSound: () => void;
+  onPeople: () => void;
+  onJoin: () => void;
+  onFull: () => void;
+  onSkip: () => void;
+  serverNow: () => number;
+}) {
+  const t = useT();
+  const { endsAt, pausedLeft, done, kind, stage } = view;
+  const holding = kind === 'hold' && stage === 'run';
+  const clock = endsAt !== null || pausedLeft !== null;
+  const lobby = kind === 'lobby';
+  useSecondsLeft(endsAt, serverNow);
+  return (
+    <footer class="bar">
+      <button type="button" class="bar-join" onClick={onJoin} title={t.host.lobby.h}>
+        <span>{joinAt}</span>
+        <b>{view.code}</b>
+      </button>
+      <div class="bar-done">
+        {done && !lobby && (
+          <>
+            <progress max={Math.max(1, done.of)} value={done.n} aria-hidden="true" />
+            <span>{(view.ask ? t.controls.answered : t.controls.done)(done.n, done.of)}</span>
+          </>
+        )}
+      </div>
+      <span class="bar-left">{!lobby && kind !== 'reality' && t.controls.left(view.minutes)}</span>
+      <div class="bar-keys">
+        <Key sign="people" label={`${t.controls.people} (N)`} onClick={onPeople}>{view.people.length}</Key>
+        <Key sign={sound ? 'sound' : 'mute'} label={`${sound ? t.controls.sound.on : t.controls.sound.off} (S)`} pressed={sound} onClick={onSound} />
+        <Key sign="full" label={`${t.controls.fullscreen} (F)`} onClick={onFull} />
+        {!lobby && view.chapter !== 'winter' && kind !== 'reality' && <Key sign="skip" label={`${t.controls.skip} (K)`} onClick={onSkip} />}
+        {clock && !holding && <Key label={`${t.controls.longer} (+)`} onClick={() => send({ t: 'longer' })}>{t.controls.longer}</Key>}
+        {clock && !holding && (
+          <Key sign={pausedLeft !== null ? 'play' : 'pause'} label={`${pausedLeft !== null ? t.controls.resume : t.controls.pause} (P)`} onClick={() => send({ t: pausedLeft !== null ? 'resume' : 'pause' })} />
+        )}
+        {kind !== 'reality' && (
+          <Key class="next" sign="arrow" label={t.controls.next} disabled={holding || (lobby && view.people.length === 0)} onClick={() => send({ t: 'next', at: view.at })}>
+            {lobby ? t.controls.startGame : t.controls.next}
+          </Key>
+        )}
+      </div>
+    </footer>
+  );
+}
+
+// ---------------------------------------------------------------- windows over the stage
+
+export function Overlay({ title, onClose, children }: { title: string; onClose: () => void; children: ComponentChildren }) {
+  const t = useT();
+  return (
+    <div class="overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div class="window" role="dialog" aria-label={title}>
+        <header><h2>{title}</h2><Key sign="no" label={t.controls.close} onClick={onClose} /></header>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function JoinWindow({ url, joinAt, code, onClose }: { url: string; joinAt: string; code: string; onClose: () => void }) {
+  const t = useT();
+  return (
+    <Overlay title={t.host.lobby.h} onClose={onClose}>
+      <div class="join-window">
+        <Qr url={url} label={url} />
+        <p>{t.host.lobby.or} <b>{joinAt}</b><br />{t.host.lobby.code} <strong class="code">{code}</strong></p>
+      </div>
+    </Overlay>
+  );
+}
+
+export function PeopleWindow({ view, send, onClose }: { view: HostView; send: Send; onClose: () => void }) {
+  const t = useT();
+  const [sure, setSure] = useState<string | null>(null);
+  return (
+    <Overlay title={`${t.controls.people} (${view.people.length})`} onClose={onClose}>
+      <ul class="people-list">
+        {view.people.map((p) => (
+          <li key={p.id} class={p.online ? '' : 'off'}>
+            <span>{p.name}{p.online ? '' : ` (${t.controls.offline})`}</span>
+            {sure === p.id
+              ? <button type="button" class="sure" onClick={() => { send({ t: 'remove', id: p.id }); setSure(null); }}>{t.controls.remove(p.name)}</button>
+              : <button type="button" onClick={() => setSure(p.id)} aria-label={t.controls.remove(p.name)}><Sign name="no" /></button>}
+          </li>
+        ))}
+      </ul>
+      {view.computers > 0 && <p class="small">{t.controls.computers(view.computers)}</p>}
+      <p class="small">{t.controls.keys}</p>
+    </Overlay>
+  );
+}
+
+export function SkipWindow({ onYes, onClose }: { onYes: () => void; onClose: () => void }) {
+  const t = useT();
+  return (
+    <Overlay title={t.controls.skipSure} onClose={onClose}>
+      <div class="two-buttons">
+        <button type="button" class="big-btn quiet" onClick={onClose}>{t.controls.cancel}</button>
+        <button type="button" class="big-btn" onClick={onYes}>{t.controls.skip}</button>
+      </div>
+    </Overlay>
+  );
+}
+
+export const otherLang = (lang: Lang): Lang => (lang === 'en' ? 'nl' : 'en');

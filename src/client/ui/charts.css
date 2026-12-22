@@ -1,18 +1,27 @@
+.chart-box { margin: 0; display: grid; gap: 10px; }
 .chart { display: block; width: 100%; height: 100%; overflow: visible; }
 .chart text { font-family: var(--text); font-weight: 500; fill: var(--ink-2); }
 .chart .strong { font-family: var(--display); font-weight: 800; fill: var(--ink); }
-.chart .axis { stroke: var(--rule); stroke-width: 1; }
-.chart .limit { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 10 7; }
-.chart .load { fill: var(--bar); }
-.chart .load.now { fill: #5f7484; }
+.chart text.on { fill: #fff; }
+.chart .axis { stroke: #8b96a0; stroke-width: 2; }
+.chart .limit, .chart .need { stroke: var(--ink); stroke-width: 4; stroke-dasharray: 14 9; }
+.chart .load { fill: #c3cdd5; }
+.chart .load.now { fill: #6d8191; }
 .chart .over { fill: var(--over); }
-.chart .by-contract { fill: var(--contract); }
-.chart .by-redispatch { fill: var(--redispatch); }
-.chart .removed { fill-opacity: 0.22; stroke-width: 2; }
-.chart .removed.by-contract { stroke: var(--contract); }
-.chart .removed.by-redispatch { stroke: var(--redispatch); }
-.chart .bid { fill: var(--soft); stroke: #8b96a0; stroke-width: 1.5; }
-.chart .bid.taken { fill: var(--redispatch); stroke: none; }
+.chart .removed { fill-opacity: 0.2; stroke-width: 3; }
+.chart .removed.by-contract { fill: var(--contract); stroke: var(--contract); }
+.chart .removed.by-redispatch { fill: var(--redispatch); stroke: var(--redispatch); }
+.chart .bid { fill: #dfe4e8; }
+.chart .bid.taken.redispatch { fill: var(--redispatch); }
 .chart .bid.taken.contract { fill: var(--contract); }
-.chart .need { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 10 7; }
-.chart rect { transition: y 0.6s ease, height 0.6s ease, fill 0.3s; }
+.chart .bid.refused { fill: none; stroke: #6b7580; stroke-width: 3; stroke-dasharray: 9 7; }
+.chart rect { transition: x 0.7s ease, y 0.7s ease, height 0.7s ease, width 0.7s ease, fill 0.3s; }
+.beam .arm { transition: transform 1s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.beam .plank { fill: var(--ink); }
+.beam .weight { fill: var(--redispatch); }
+.beam .weight.empty { fill: #fff; stroke: #8b96a0; stroke-width: 3; stroke-dasharray: 9 7; }
+.key { display: flex; gap: 32px; font: 500 28px/1.2 var(--text); color: var(--ink); }
+.key span { display: inline-flex; align-items: center; gap: 12px; }
+.key i { width: 26px; height: 26px; border-radius: 6px; border: 3px solid; }
+.key i.contract { border-color: var(--contract); background: var(--contract-soft); }
+.key i.redispatch { border-color: var(--redispatch); background: var(--redispatch-soft); }

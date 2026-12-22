@@ -1,7 +1,16 @@
+import { createContext } from 'preact';
+import { useContext } from 'preact/hooks';
+import type { Lang } from '../../core/protocol';
 import { recall, remember } from '../storage';
+import { en, type Texts } from './en';
+import { nl } from './nl';
 
-export type Lang = 'en' | 'nl';
-export const LANGS: readonly Lang[] = ['en', 'nl'];
+export type { Lang, Texts };
+export const TEXTS: Record<Lang, Texts> = { en, nl };
+
+/** The texts of this screen. Every phone has its own language. */
+export const TextContext = createContext<Texts>(en);
+export const useT = (): Texts => useContext(TextContext);
 
 export function isLang(value: unknown): value is Lang {
   return value === 'en' || value === 'nl';

@@ -1,4 +1,7 @@
 import type { ComponentChildren } from 'preact';
+import type { CustomerKind } from '../../core/customers';
+import type { Area } from '../../core/scenario';
+import { LOOK } from '../areas';
 
 /**
  * One glyph per company, 48 x 48, in the text colour of its tile. `cut` shapes show the
@@ -115,16 +118,56 @@ const GLYPHS = {
       <path d="M4 33q5 -4.500 10 0t10 0t10 0t10 0M4 41.500q5 -4.500 10 0t10 0t10 0t10 0" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" />
     </g>
   ),
-} satisfies Record<string, ComponentChildren>;
+} satisfies Record<CustomerKind, ComponentChildren>;
 
-export type GlyphName = keyof typeof GLYPHS;
 
 /** A company on a tile in the colour of its district. */
-export function CompanyTile({ kind, mark, ink, size }: { kind: GlyphName; mark: string; ink: string; size?: string }) {
+export function CompanyTile({ kind, area }: { kind: CustomerKind; area: Area }) {
+  const { mark, ink } = LOOK[area];
   return (
-    <svg class="tile" viewBox="-8 -8 64 64" style={{ color: ink, '--tile': mark, ...(size ? { width: size, height: size } : {}) }} aria-hidden="true">
+    <svg class="tile" viewBox="-8 -8 64 64" style={{ color: ink, '--tile': mark }} aria-hidden="true">
       <rect x="-8" y="-8" width="64" height="64" rx="12" fill={mark} />
       {GLYPHS[kind]}
+    </svg>
+  );
+}
+
+/** The bare glyph inside another drawing. `tile` is the colour behind it. */
+export function Glyph({ kind, x, y, size, color, tile }: { kind: CustomerKind; x: number; y: number; size: number; color: string; tile: string }) {
+  return (
+    <svg x={x} y={y} width={size} height={size} viewBox="0 0 48 48" style={{ color, '--tile': tile }} aria-hidden="true">
+      {GLYPHS[kind]}
+    </svg>
+  );
+}
+
+/** Marks that carry meaning wherever colour alone would not do. */
+const SIGNS = {
+  yes: 'M6 25L18 37L42 11',
+  no: 'M10 10L38 38M38 10L10 38',
+  phone: 'M14 5L20 5L24 16L18 20C20 26 23 29 29 31L33 25L43 29V36C43 40 40 43 36 43C20 42 6 28 5 12C5 8 8 5 12 5z',
+  bolt: 'M27 4L11 27H22L19 44L37 20H25z',
+  clock: 'M24 4a20 20 0 1 0 .01 0M24 13V25L32 30',
+  people: 'M16 22a8 8 0 1 0 -.01 0M3 42c0 -9 6 -14 13 -14s13 5 13 14M33 21a7 7 0 1 0 -4 -12M34 28c6 0 11 5 11 13',
+  arrow: 'M5 24H42M29 11L42 24L29 37',
+  down: 'M24 5V42M11 29L24 42L37 29',
+  up: 'M24 43V6M11 19L24 6L37 19',
+  pause: 'M16 9V39M32 9V39',
+  play: 'M14 8L38 24L14 40z',
+  sound: 'M5 18H13L24 8V40L13 30H5zM31 17a10 10 0 0 1 0 14M36 11a19 19 0 0 1 0 26',
+  mute: 'M5 18H13L24 8V40L13 30H5zM31 18L43 30M43 18L31 30',
+  full: 'M6 17V6H17M31 6H42V17M42 31V42H31M17 42H6V31',
+  skip: 'M8 9L27 24L8 39zM36 9V39',
+  qr: 'M6 6H20V20H6zM28 6H42V20H28zM6 28H20V42H6zM28 28H34V34H28zM42 28V42H36',
+} as const;
+export type SignName = keyof typeof SIGNS;
+const FILLED: readonly SignName[] = ['bolt', 'play', 'phone'];
+
+export function Sign({ name, label }: { name: SignName; label?: string }) {
+  const filled = FILLED.includes(name);
+  return (
+    <svg class="sign" viewBox="0 0 48 48" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
+      <path d={SIGNS[name]} fill={filled ? 'currentColor' : 'none'} stroke="currentColor" stroke-width={filled ? 2 : 5} stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   );
 }
