@@ -12,8 +12,8 @@ import './charts.css';
  */
 export function LoadChart({ chart, width = 1100, height = 560 }: { chart: Chart; width?: number; height?: number }) {
   const t = useT();
-  const { from, hours, limit, byContract, byRedispatch } = chart;
-  const top = 70;
+  const { from, hours, limit, byContract, byRedispatch, tennet } = chart;
+  const top = 112;
   const bottom = 48;
   const peak = Math.max(limit, ...hours);
   const step = width / hours.length;
@@ -45,13 +45,14 @@ export function LoadChart({ chart, width = 1100, height = 560 }: { chart: Chart;
             </g>
           );
         })}
+        <text x="0" y="28" font-size="29">{t.host.chart.title[chart.season]}</text>
         <line class="axis" x1="0" x2={width} y1={base} y2={base} />
         <line class="limit" x1="0" x2={width} y1={y(limit)} y2={y(limit)} />
         <text x="4" y={y(limit) - 14} font-size="30" class="strong">{t.host.warmup.limit(limit)}</text>
       </svg>
       {products.length > 0 && (
         <figcaption class="key">
-          {products.map((p) => <span key={p}><i class={p} />{p === 'contract' ? t.host.result.calls : t.host.result.redispatch}</span>)}
+          {products.map((p) => <span key={p}><i class={p} />{p === 'redispatch' ? t.host.result.redispatch : `${t.host.result.calls}${tennet === null ? '' : ` (${t.host.chart.forTennet(t.f.clock(from + tennet))})`}`}</span>)}
         </figcaption>
       )}
     </figure>
@@ -187,7 +188,7 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
       {/* On top of the dashed line. */}
       {labels.map((l) => <text key={`${l.text} ${l.x}`} x={l.x} y={l.y} font-size={l.size} text-anchor={l.anchor} class="strong halo">{l.text}</text>)}
       {lastIn && <text x={edge - 6} y={height - 10} font-size="26" class="strong" text-anchor="end">{t.host.board.lastIn}</text>}
-      {firstOut && <text x={edge + 10} y={height - 10} font-size="26" text-anchor="start">{t.host.board.firstOut}</text>}
+      {firstOut && <text x={edge + 10} y={height - 10} font-size="26" text-anchor="start">{firstOut.price === lastIn!.price ? t.host.board.sameLater : t.host.board.firstOut}</text>}
     </svg>
   );
 }
@@ -208,7 +209,7 @@ export function Beam({ less, more, width = 760 }: { less: number; more: number |
     </g>
   );
   return (
-    <svg class="chart beam" viewBox={`0 0 ${width} 300`} role="img" aria-label={`${t.mw(less)} ${t.less.less}, ${more === null ? '?' : t.mw(more)} ${t.less.more}. ${level ? t.host.beam.country : t.host.beam.off}`}>
+    <svg class="chart beam" viewBox={`0 0 ${width} ${more === null ? 262 : 300}`} role="img" aria-label={`${t.mw(less)} ${t.less.less}, ${more === null ? '?' : t.mw(more)} ${t.less.more}. ${level ? t.host.beam.country : t.host.beam.off}`}>
       <g class="arm" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${width / 2}px 176px` }}>
         <g transform={`translate(${width / 2} 176)`}>
           <rect x={-width / 2 + 20} y="-10" width={width - 40} height="18" rx="9" class="plank" />

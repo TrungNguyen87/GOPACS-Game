@@ -25,7 +25,7 @@ function Picture({ children, ...city }: CityState & { children: ComponentChildre
 }
 
 /** Names shrink when the room fills up, so that everybody stays on the screen. */
-const crowd = (n: number): string => (n <= 16 ? 'few' : n <= 45 ? 'some' : 'many');
+const crowd = (n: number): string => (n <= 8 ? 'few' : n <= 45 ? 'some' : 'many');
 
 function Names({ people, only }: { people: readonly Person[]; only?: 'lit' }) {
   const size = crowd(people.length);
@@ -68,7 +68,7 @@ export function Lobby({ view, send, joinAt, joinUrl }: SceneProps & { send: (msg
         <div class={`lobby-side${compact ? ' compact' : ''}`}>
           <h1 class="title">{t.title}</h1>
           {!compact && <p class="subtitle">{t.subtitle}</p>}
-          {view.people.length === 0 ? <p class="waiting">{L.waiting}</p> : <p class="hint">{L.practise}</p>}
+          {view.people.length === 0 ? <p class="waiting">{L.waiting}</p> : <p class="hint">{L.practise(view.parts.check)}</p>}
           <Names people={view.people} />
         </div>
         <div class={`card settings${compact ? ' small' : ''}`}>
@@ -104,7 +104,8 @@ export function Warmup({ view, serverNow }: SceneProps) {
   const over = Math.round(load) > CABLE_MW;
   // The same cable as in the rest of the game: it grows with the group.
   const scale = scaleFor(view.people.length + view.computers);
-  const says = stage === 'story' ? W.story.s(CABLE_MW * scale, PEAK_MW * scale) : stage === 'cook' && !over ? W.cook.ok : W[stage].s;
+  const limit = CABLE_MW * scale;
+  const says = stage === 'story' ? W.story.s(limit, PEAK_MW * scale) : stage === 'cook' ? (over ? W.cook.s : W.cook.ok)(limit) : W[stage].s;
   return (
     <Picture scene={stage === 'dark' ? 'night' : 'dusk'} hot={over ? [KADIJK] : []} dark={stage === 'dark' ? [KADIJK] : []}>
       <Head h={W[stage].h} s={says} view={view} serverNow={serverNow} />
@@ -114,7 +115,7 @@ export function Warmup({ view, serverNow }: SceneProps) {
           <div class="gauge-bar">
             <i style={{ width: `${(Math.min(load, CABLE_MW) / SCALE_MW) * 100}%` }} />
             <em style={{ left: `${(CABLE_MW / SCALE_MW) * 100}%`, width: `${(Math.max(0, load - CABLE_MW) / SCALE_MW) * 100}%` }} />
-            <span style={{ left: `${(CABLE_MW / SCALE_MW) * 100}%` }}>{W.limit(CABLE_MW * scale)}</span>
+            <span style={{ left: `${(CABLE_MW / SCALE_MW) * 100}%` }}>{W.limit(limit)}</span>
           </div>
         </div>
       )}
@@ -136,7 +137,7 @@ export function Meet({ view, serverNow }: SceneProps) {
   );
   return (
     <Picture scene="dusk">
-      <Head h={M.h} s={M.s} view={view} serverNow={serverNow}><p class="sub">{M.job}</p></Head>
+      <Head h={M.h} s={M.s} view={view} serverNow={serverNow}><p class="sub">{M.job}</p><p class="sub units">{M.units}</p></Head>
       {example('greenhouse', 'hemweg')}
       {example('icerink', 'kadijk')}
     </Picture>

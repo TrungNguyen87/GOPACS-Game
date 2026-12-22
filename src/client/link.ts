@@ -21,13 +21,18 @@ export interface LinkHandlers {
 const PING_EVERY_MS = 15_000;
 const PONG_WITHIN_MS = 6_000;
 const MAX_WAIT_MS = 5_000;
+/** These name the step they belong to, or simply set something, so hearing them twice does no harm. The big button repeats itself. */
+const REPEATABLE: ReadonlySet<ClientMsg['t']> = new Set(['answer', 'bid', 'out', 'accept', 'heard', 'next', 'skip', 'setup', 'remove']);
+/** Below what the server accepts in one go. */
+const MAX_KEPT = 30;
 /** The server uses this close code when coming back is pointless (removed, room gone). */
 export const CLOSE_FOR_GOOD = 4000;
 
 /**
  * WebSocket that repairs itself. Phones drop the connection every time the screen locks
  * or the Wi-Fi hiccups, so losing it is normal and must cost the player nothing: we
- * reconnect with growing pauses, and at once when the page becomes visible again.
+ * reconnect with growing pauses, and at once when the page becomes visible again. What
+ * was tapped on a connection that turns out to be dead is sent again over the next one.
  */
 export function openSocket(url: string, handlers: LinkHandlers): Link {
   let socket: WebSocket | null = null;
@@ -36,6 +41,10 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
   let retry: ReturnType<typeof setTimeout> | undefined;
   let ping: ReturnType<typeof setInterval> | undefined;
   let pongDue: ReturnType<typeof setTimeout> | undefined;
+  /** Sent, but without any proof that it arrived. */
+  const unsure: string[] = [];
+  /** How many of those went before the ping that is under way: its answer is their proof. */
+  let proving = 0;
 
   const stopTimers = () => {
     clearTimeout(retry);
@@ -47,6 +56,7 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
   const lost = () => {
     stopTimers();
     socket = null;
+    proving = 0;
     if (closed) return;
     handlers.onStatus('lost');
     const wait = Math.min(MAX_WAIT_MS, 300 * 2 ** attempt) * (0.7 + Math.random() * 0.6);
@@ -54,16 +64,22 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
     retry = setTimeout(connect, wait);
   };
 
-  const checkAlive = () => {
-    if (socket?.readyState !== WebSocket.OPEN || pongDue) return;
-    socket.send('ping');
-    // A phone can hold a dead socket for minutes without noticing.
+  // A phone can hold a dead socket for minutes without noticing.
+  const waitForPong = () => {
+    clearTimeout(pongDue);
     pongDue = setTimeout(() => {
       const dead = socket;
       if (dead) dead.onclose = dead.onmessage = dead.onerror = null;
       dead?.close();
       lost();
     }, PONG_WITHIN_MS);
+  };
+
+  const checkAlive = () => {
+    if (socket?.readyState !== WebSocket.OPEN || pongDue) return;
+    socket.send('ping');
+    proving = unsure.length;
+    waitForPong();
   };
 
   function connect(): void {
@@ -74,17 +90,28 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
     ws.onopen = () => {
       const hello = handlers.hello();
       if (hello) ws.send(JSON.stringify(hello));
+      for (const data of unsure) ws.send(data);
       ping = setInterval(checkAlive, PING_EVERY_MS);
       handlers.onStatus('open');
+      if (unsure.length > 0) checkAlive();
     };
     ws.onmessage = (event) => {
-      clearTimeout(pongDue);
-      pongDue = undefined;
       attempt = 0;
-      if (event.data === 'pong') return;
+      if (event.data === 'pong') {
+        clearTimeout(pongDue);
+        pongDue = undefined;
+        unsure.splice(0, proving);
+        proving = 0;
+        if (unsure.length > 0) checkAlive();
+        return;
+      }
+      // The other side is alive, but only a pong proves that it has heard us.
+      if (pongDue) waitForPong();
       handlers.onMessage(JSON.parse(event.data as string) as ServerMsg);
     };
     ws.onclose = (event) => {
+      // An old one that was replaced has nothing to say any more.
+      if (socket !== ws) return;
       if (event.code === CLOSE_FOR_GOOD) closed = true;
       lost();
     };
@@ -107,7 +134,18 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
 
   return {
     send(msg) {
-      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg));
+      const data = JSON.stringify(msg);
+      if (REPEATABLE.has(msg.t)) {
+        unsure.push(data);
+        if (unsure.length > MAX_KEPT) {
+          unsure.shift();
+          proving = Math.max(0, proving - 1);
+        }
+      }
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(data);
+        checkAlive();
+      } else wake();
     },
     close() {
       closed = true;

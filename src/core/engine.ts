@@ -1,13 +1,13 @@
 import { pairOfSeat, type Customer } from './customers';
 import {
-  awardAuction, fillInOrder, linkPartners, matchRedispatch, meritOrder,
-  type ContractBid, type FlexRequest, type Offer,
+  awardAuction, fillInOrder, linkPartners, matchRedispatch, meritOrder, misfit,
+  type ContractBid, type FlexRequest, type Offer, type Side,
 } from './market';
 import {
   CABLE_MW, DAYS, placeFor, POWER_PRICE, PROFILE, REDISPATCH_SHARE, round, scaleFor, SEASONS,
   type Action, type Area, type DayId, type HourWhy, type Season,
 } from './scenario';
-import { MARGIN, type BySeat, type DayState, type SeasonState, type SeatBid, type State } from './state';
+import { MARGIN, type BestPrices, type DayState, type SeasonState, type State } from './state';
 
 /** The rules of the game on top of the market maths. Changes the state it is given; knows nothing about time or screens. */
 
@@ -41,7 +41,9 @@ const startMargin = (s: State, seat: number): number => (isComputer(s, seat) ? M
 
 export function prepareSeason(s: State, season: Season): SeasonState {
   const companies = s.seats.length;
-  return (s.seasons[season] = { scale: scaleFor(companies), mw: companies, bids: {}, out: [], won: [], contracted: 0, limit: null });
+  // It is the same cable in summer, also when more people have come in since.
+  const scale = s.seasons.winter?.scale ?? scaleFor(companies);
+  return (s.seasons[season] = { scale, mw: companies, bids: {}, out: [], won: [], contracted: 0, limit: null, best: {} });
 }
 
 export const cableOf = (season: SeasonState): number => CABLE_MW * season.scale;
@@ -83,6 +85,24 @@ export function contractBids(season: Season, state: SeasonState): ContractBid[] 
 }
 
 /**
+ * A winner keeps winning up to the offer with which the others would cover the need on
+ * their own. `offers` are only the ones that can be used.
+ */
+export function bestPrices(offers: readonly Offer[], side: Side, need: number, won: ReadonlySet<string>): BestPrices {
+  const order = meritOrder(offers, side);
+  const best: BestPrices = {};
+  for (const mine of order) {
+    if (!won.has(mine.id)) continue;
+    let mw = 0;
+    const rival = order.find((o) => o !== mine && (mw += o.mw) >= need);
+    // At the same price the one who came first goes first.
+    const step = rival && rival.seq < mine.seq ? MARGIN.step : 0;
+    best[seatOf(mine.id)!] = rival ? rival.price + (side === 'sell' ? -step : step) : null;
+  }
+  return best;
+}
+
+/**
  * The clock stopped. A price somebody chose counts, also when the button was not pressed
  * yet; who did nothing has no bid. Only for a lost phone (`absent`) the computer bids.
  */
@@ -91,10 +111,13 @@ export function closeAuction(s: State, season: Season, absent: (seat: number) =>
   s.seats.forEach((_, seat) => {
     if (!state.bids[seat] && !state.out.includes(seat) && absent(seat)) placeContractBid(s, season, seat, startMargin(s, seat), true, true);
   });
-  const result = awardAuction(requestOf(season, state), contractBids(season, state));
+  const request = requestOf(season, state);
+  const bids = contractBids(season, state).filter((b) => misfit(request, b) === null);
+  const result = awardAuction(request, bids);
   state.won = result.won.map((id) => seatOf(id)!);
   state.contracted = result.mw;
   state.limit = result.limit;
+  state.best = bestPrices(bids, 'sell', request.mw, new Set(result.won));
 }
 
 // ---------------------------------------------------------------- day: call, orders, match
@@ -125,6 +148,7 @@ export function prepareDay(s: State, day: DayId): DayState {
     out: [],
     advice: {},
     match: null,
+    best: {},
     links: [],
     startsAt: null,
     held: {},
@@ -185,6 +209,13 @@ export function openOrders(s: State, day: DayId, coached: (seat: number) => bool
   }
 }
 
+/** A latecomer decides instead of the computer that sat here, and hears which side is short. */
+export function freeOrder(s: State, day: DayId, seat: number): void {
+  const state = s.days[day]!;
+  delete state.orders[seat];
+  state.advice[seat] = shortSide(s, day, seat, tanks(s, day));
+}
+
 export function orderOffers(s: State, day: DayId): { sells: Offer[]; buys: Offer[] } {
   const plan = DAYS[day];
   const state = s.days[day]!;
@@ -210,8 +241,13 @@ export function closeOrders(s: State, day: DayId, absent: (seat: number) => bool
     if (!state.orders[seat] && !state.out.includes(seat) && absent(seat)) placeOrder(s, day, seat, shortSide(s, day, seat, tanks(s, day)), startMargin(s, seat), true, true);
   });
   const { sells, buys } = orderOffers(s, day);
-  state.match = matchRedispatch(problemOf(day, state.needMw), sells, buys);
-  state.links = linkPartners(state.match);
+  const match = matchRedispatch(problemOf(day, state.needMw), sells, buys);
+  state.match = match;
+  state.links = linkPartners(match);
+  const won = (fills: readonly { offerId: string }[]) => new Set(fills.map((f) => f.offerId));
+  // Nobody wins with an order from an area that is full itself.
+  const usable = buys.filter((o) => seatOf(o.id) !== null);
+  state.best = { ...bestPrices(sells, 'sell', match.mw, won(match.sells)), ...bestPrices(usable, 'buy', match.mw, won(match.buys)) };
 }
 
 export function problemOf(day: DayId, mw: number) {
@@ -319,6 +355,8 @@ export interface HourOutcome {
   /** MW that had to go, and what really went. */
   need: number;
   relief: number;
+  /** The other half of redispatch: as many MW the other way, elsewhere. */
+  counter: { need: number; done: number } | null;
 }
 
 export interface DayOutcome {
@@ -341,14 +379,19 @@ export function outcomeOf(s: State, dayId: DayId): DayOutcome | null {
   const day = s.days[dayId];
   if (!day?.meter || !day.match) return null;
   const { action } = SEASONS[DAYS[dayId].season];
-  const hours: HourOutcome[] = DAYS[dayId].hours.map(({ hour, why }) => ({ hour, why, need: why === 'redispatch' ? day.needMw : day.callMw, relief: 0 }));
-  const out: DayOutcome = { promised: 0, metered: 0, hours, unsolved: day.match.unsolvedMw, ok: false, contractMwh: 0, contractBill: 0, redispatchBill: day.match.spread };
+  const { mw, unsolvedMw } = day.match;
+  const hours: HourOutcome[] = DAYS[dayId].hours.map(({ hour, why }) => (why === 'redispatch'
+    ? { hour, why, need: day.needMw, relief: 0, counter: { need: mw, done: 0 } }
+    : { hour, why, need: day.callMw, relief: 0, counter: null }));
+  const out: DayOutcome = { promised: 0, metered: 0, hours, unsolved: unsolvedMw, ok: false, contractMwh: 0, contractBill: 0, redispatchBill: day.match.spread };
   s.seats.forEach((_, seat) => {
     for (const t of ticketsOf(s, dayId, seat)) {
       const mwh = t.mw * shareOf(day, seat, t.i);
       out.promised += t.mw;
       out.metered += mwh;
-      if (t.action === action) hours[t.i]!.relief += mwh;
+      const hour = hours[t.i]!;
+      if (t.action === action) hour.relief += mwh;
+      else hour.counter!.done += mwh;
       if (t.why !== 'redispatch') {
         out.contractMwh += mwh;
         out.contractBill += mwh * t.price;
@@ -401,6 +444,8 @@ export interface Chart {
   /** MW taken away per hour. */
   byContract: number[];
   byRedispatch: number[];
+  /** Which of the bars TenneT called for: that is not about this cable. */
+  tennet: number | null;
 }
 
 export interface ChartMoment {
@@ -422,17 +467,20 @@ export function chartOf(s: State, season: Season, dayId: DayId | null, moment: C
   const byContract = hours.map(() => 0);
   const byRedispatch = hours.map(() => 0);
   const callMw = day?.callMw ?? round(plan.callShare * state.mw);
+  let tennet: number | null = null;
   for (const { hour, why } of plan.hours) {
     const i = hour - from;
     if (why === 'contract') {
       hours[i] = limit + callMw;
       if (moment.called) byContract[i] = callMw;
     } else if (why === 'tennet') {
-      if (moment.called) byContract[i] = callMw;
+      if (!moment.called) continue;
+      byContract[i] = callMw;
+      tennet = i;
     } else if (moment.surprise && day) {
       hours[i] = limit + day.needMw;
       byRedispatch[i] = moment.redispatch ?? 0;
     }
   }
-  return { area: SEASONS[season].area, season, from, hours, limit, byContract, byRedispatch };
+  return { area: SEASONS[season].area, season, from, hours, limit, byContract, byRedispatch, tennet };
 }

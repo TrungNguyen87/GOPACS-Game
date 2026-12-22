@@ -1,0 +1,144 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CLOSE_FOR_GOOD, openSocket, type Link, type LinkStatus } from '../../src/client/link';
+
+/** A socket whose other side we play ourselves. */
+class FakeSocket {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  static all: FakeSocket[] = [];
+  readyState = FakeSocket.CONNECTING;
+  sent: string[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((e: { data: string }) => void) | null = null;
+  onclose: ((e: { code: number }) => void) | null = null;
+  onerror: (() => void) | null = null;
+
+  constructor(readonly url: string) {
+    FakeSocket.all.push(this);
+  }
+  send(data: string): void {
+    this.sent.push(data);
+  }
+  close(): void {
+    this.readyState = FakeSocket.CLOSED;
+  }
+  opens(): void {
+    this.readyState = FakeSocket.OPEN;
+    this.onopen?.();
+  }
+  drops(code = 1006): void {
+    this.readyState = FakeSocket.CLOSED;
+    this.onclose?.({ code });
+  }
+  says(data: string): void {
+    this.onmessage?.({ data });
+  }
+  /** What a player did, so without the greeting and the pings. */
+  get taps(): string[] {
+    return this.sent.filter((x) => x !== 'ping').slice(1).map((x) => (JSON.parse(x) as { at?: string; t: string }).at ?? (JSON.parse(x) as { t: string }).t);
+  }
+}
+
+const page = { visibilityState: 'visible', wake: () => undefined as void };
+const newest = () => FakeSocket.all.at(-1)!;
+let link: Link;
+let seen: LinkStatus[];
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  FakeSocket.all = [];
+  seen = [];
+  const listeners = { addEventListener: (type: string, run: () => void) => { if (type === 'visibilitychange') page.wake = run; }, removeEventListener: () => undefined };
+  vi.stubGlobal('WebSocket', FakeSocket);
+  vi.stubGlobal('document', { ...listeners, get visibilityState() { return page.visibilityState; } });
+  vi.stubGlobal('window', listeners);
+  page.visibilityState = 'visible';
+  link = openSocket('ws://game/ws/KVTM', { hello: () => ({ t: 'join', token: 'a' }), onMessage: () => undefined, onStatus: (s) => seen.push(s) });
+  newest().opens();
+});
+afterEach(() => {
+  link.close();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+const answer = (at: string) => ({ t: 'answer', at, pick: 1 }) as const;
+
+describe('the connection of a phone', () => {
+  it('sends a tap again when nothing proves that it arrived', () => {
+    link.send(answer('one'));
+    link.send(answer('two'));
+    expect(newest().taps).toEqual(['one', 'two']);
+    // The phone was asleep, and the socket is dead without having noticed.
+    vi.advanceTimersByTime(6_100);
+    expect(seen.at(-1)).toBe('lost');
+    link.send(answer('three'));
+    expect(FakeSocket.all).toHaveLength(2);
+    newest().opens();
+    expect(newest().sent[0]).toContain('"t":"join"');
+    expect(newest().taps).toEqual(['one', 'two', 'three']);
+    expect(seen.at(-1)).toBe('open');
+  });
+
+  it('forgets what has arrived', () => {
+    link.send(answer('one'));
+    // Sent after the ping, so its answer says nothing about this one.
+    link.send(answer('two'));
+    newest().says('pong');
+    newest().drops();
+    vi.advanceTimersByTime(1_000);
+    newest().opens();
+    expect(newest().taps).toEqual(['two']);
+    newest().says('pong');
+    newest().drops();
+    vi.advanceTimersByTime(1_000);
+    newest().opens();
+    expect(newest().taps).toEqual([]);
+  });
+
+  it('stays open while the other side is talking, and closes when it is silent', () => {
+    link.send(answer('one'));
+    for (let i = 0; i < 5; i++) {
+      vi.advanceTimersByTime(4_000);
+      newest().says('{"t":"view","now":1,"view":{}}');
+    }
+    expect(FakeSocket.all).toHaveLength(1);
+    vi.advanceTimersByTime(8_000);
+    expect(FakeSocket.all.length).toBeGreaterThan(1);
+  });
+
+  it('does not repeat the big button, or a mountain of old taps', () => {
+    link.send({ t: 'hold', down: true });
+    for (let i = 0; i < 50; i++) link.send(answer(`${i}`));
+    newest().drops();
+    vi.advanceTimersByTime(1_000);
+    newest().opens();
+    expect(newest().taps).toHaveLength(30);
+    expect(newest().taps.at(-1)).toBe('49');
+    expect(newest().taps).not.toContain('hold');
+  });
+
+  it('comes back at once when somebody looks at the phone again, with one socket', () => {
+    const old = newest();
+    page.visibilityState = 'hidden';
+    old.readyState = FakeSocket.CLOSED;
+    page.visibilityState = 'visible';
+    page.wake();
+    expect(FakeSocket.all).toHaveLength(2);
+    newest().opens();
+    // The old one reports its end only now.
+    old.onclose?.({ code: 1006 });
+    vi.advanceTimersByTime(3_000);
+    expect(FakeSocket.all).toHaveLength(2);
+    expect(seen.at(-1)).toBe('open');
+  });
+
+  it('stays away after being closed for good', () => {
+    newest().drops(CLOSE_FOR_GOOD);
+    link.send(answer('one'));
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.all).toHaveLength(1);
+  });
+});

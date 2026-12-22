@@ -1,6 +1,6 @@
 import {
-  addHeld, canOrder, closeAuction, closeOrders, holdLength, isComputer, openAuction, openOrders, placeContractBid,
-  placeOrder, prepareDay, prepareSeason, readMeters, ring, HOLD,
+  addHeld, canOrder, closeAuction, closeOrders, freeOrder, holdLength, isComputer, openAuction, openOrders,
+  placeContractBid, placeOrder, prepareDay, prepareSeason, readMeters, ring, HOLD,
 } from './engine';
 import { cleanName } from './ids';
 import type { ClientMsg, Lang, Refusal } from './protocol';
@@ -121,6 +121,12 @@ export class Room {
     const player: Player = { id: `p${++s.count}`, token, name: unique, seat, since: s.beat === 0 || open ? s.beat : s.beat + 1 };
     s.seats[seat] = player.id;
     s.players.push(player);
+    if (open) {
+      // While there is time to bid, a latecomer decides, and not the computer that sat here.
+      const { kind, season, day } = this.beat;
+      if (kind === 'auction') delete s.seasons[season!]!.bids[seat];
+      else if (kind === 'order') freeOrder(s, day!, seat);
+    }
     this.touchAll();
     return player;
   }
@@ -362,12 +368,17 @@ export class Room {
     }
   }
 
-  /** Jumps to the next chapter. The first winter day cannot be left out: everything builds on it. */
+  /**
+   * Jumps to the next chapter; in the last one to the next kind of step, because time runs
+   * out there. The auction cannot be left out: everything builds on it.
+   */
   private skipChapter(now: number): void {
-    const { chapter } = this.beat;
-    if (chapter === 'winter' || this.beat.kind === 'lobby') return;
-    const next = this.script.findIndex((b, i) => i > this.s.beat && b.chapter !== chapter);
+    const { s, beat } = this;
+    if (beat.chapter === 'winter' || beat.kind === 'lobby') return;
+    const next = this.script.findIndex((b, i) => i > s.beat && (beat.chapter === 'end' ? b.kind !== beat.kind : b.chapter !== beat.chapter));
     if (next < 0) return;
+    // A question that was cut off has no answer, for nobody.
+    if (beat.q && s.stage < beat.stages.length - 1) delete s.answers[answerKey(beat)];
     this.down.clear();
     this.enter(next, 0, now);
   }

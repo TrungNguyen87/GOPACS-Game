@@ -141,7 +141,8 @@ export function Called({ view, serverNow }: SceneProps) {
       <LoadChart chart={view.chart!} width={1040} height={600} />
       <div class="side">
         <Contracts />
-        <p class="big-note">{t.host.money.nobody}</p>
+        {/* In winter this is the very next question. */}
+        {view.season === 'summer' && <p class="big-note">{t.host.money.nobody}</p>}
       </div>
     </Work>
   );
@@ -185,6 +186,12 @@ export function Money({ sells, buys, secret = false }: { sells: number; buys: nu
 
 // ---------------------------------------------------------------- questions
 
+/** The see-saw with one side still open, and the law of nature that makes it a question. */
+function Balance({ mw, width }: { mw: number; width: number }) {
+  const t = useT();
+  return <figure class="titled balance"><Beam less={mw} more={null} width={width} /><figcaption>{t.host.beam.rule}</figcaption></figure>;
+}
+
 const LETTERS = 'ABCD';
 
 function Options({ view, facts }: { view: HostView; facts: Facts }) {
@@ -227,7 +234,7 @@ function Evidence({ view, facts }: { view: HostView; facts: Facts }) {
       );
     }
     case 'early':
-      return revealed ? <LoadChart chart={view.chart!} width={860} height={520} /> : <Beam less={facts.call} more={null} width={860} />;
+      return revealed ? <LoadChart chart={view.chart!} width={860} height={560} /> : <Balance mw={facts.call} width={860} />;
     case 'spread':
       return <Money sells={facts.sells} buys={facts.buys} secret={!revealed} />;
     case 'latest':
@@ -258,10 +265,9 @@ function Messages({ revealed }: { view: HostView; revealed: boolean }) {
 
 export function Question({ view, serverNow }: SceneProps) {
   const t = useT();
-  const { q, right, before, counts } = view.ask!;
+  const { q, right, before, after } = view.ask!;
   const facts = view.facts ?? NO_FACTS;
   const again = view.kind === 'again';
-  const all = counts ? total(counts) : 0;
   return (
     <Work class={`question${again ? ' alone' : ''}${t.q[q].ask(facts).length > 110 ? ' long' : ''}`}>
       <Head h={t.q[q].ask(facts)} s={again ? t.host.again.h : null} view={view} serverNow={serverNow} />
@@ -270,7 +276,7 @@ export function Question({ view, serverNow }: SceneProps) {
         {right !== null && <p class="why">{t.q[q].why(facts)}</p>}
       </div>
       {!again && <div class="evidence"><Evidence view={view} facts={facts} /></div>}
-      {again && right !== null && before !== null && all > 0 && <BeforeNow before={before} now={counts![right]! / all} />}
+      {again && before !== null && after !== null && <BeforeNow before={before} now={after} />}
     </Work>
   );
 }
@@ -280,7 +286,13 @@ function BeforeNow({ before, now }: { before: number; now: number }) {
   const column = (label: string, part: number, class_: string) => (
     <div class={class_}><i style={{ height: `${part * 78}%` }}><b class="num">{t.f.pct(part)}</b></i><span>{label}</span></div>
   );
-  return <figure class="before-now">{column(t.host.again.before, before, 'before')}{column(t.host.again.now, now, 'now')}</figure>;
+  return (
+    <figure class="before-now">
+      {column(t.host.again.before, before, 'before')}
+      {column(t.host.again.now, now, 'now')}
+      <figcaption>{t.host.again.who}</figcaption>
+    </figure>
+  );
 }
 
 /** The same question as at 06:52, eight hours after the market closed. */
@@ -293,7 +305,7 @@ export function Debate({ view, serverNow }: SceneProps) {
     return (
       <Work class="talk">
         <Head h={D.talk} s={late.ask(facts)} view={view} serverNow={serverNow} />
-        <Beam less={facts.need} more={null} width={1000} />
+        <Balance mw={facts.need} width={1000} />
         <Hint text={D.hint} key={view.at} />
       </Work>
     );
@@ -317,7 +329,7 @@ export function Debate({ view, serverNow }: SceneProps) {
     <Work class="question">
       <Head h={late.ask(facts)} s={view.stage === 'again' ? D.again : null} view={view} serverNow={serverNow} />
       <div class="question-left"><Options view={view} facts={facts} /></div>
-      <div class="evidence"><Beam less={facts.need} more={null} width={860} /></div>
+      <div class="evidence"><Balance mw={facts.need} width={860} /></div>
     </Work>
   );
 }
@@ -341,24 +353,24 @@ export function Example({ view, serverNow }: SceneProps) {
   const { power } = view.facts!;
   const sell = power + 60 + 30;
   const buy = power - 40 - 30;
-  const customer = (kind: 'bakery' | 'greenhouse', place: Place, action: Action, sum: number) => (
+  const customer = (kind: 'bakery' | 'greenhouse', place: Place, action: Action, sum: number, normal: string) => (
     <div class="card example">
       <District place={place} name={t.area[place]} scene={sceneOf(view)} hot={place === 'kadijk'} />
       <header><CompanyTile kind={kind} area={place} /><div><h2>{t.customer[kind].name}</h2><p>{t.customer[kind][action]}</p></div></header>
-      <p class="example-sum"><b class="move-tag">{t.LESS[action]}</b> 1 MW<br />{action === 'less' ? O.gets : O.pays} <b class="num">{t.f.eur(sum)}</b></p>
+      <p class="example-sum"><b class="move-tag">{t.LESS[action]}</b> 1 MW<br />{action === 'less' ? O.gets : O.pays} <b class="num">{t.f.eur(sum)}</b><small>{normal}</small></p>
     </div>
   );
   return (
     <Work class="example-work">
       <Head h={O.example} view={view} serverNow={serverNow} />
       <div class="example-row">
-        {customer('bakery', 'kadijk', 'less', sell)}
+        {customer('bakery', 'kadijk', 'less', sell, O.bought(t.f.eur(power)))}
         <div class="example-mid">
           <Beam less={1} more={1} width={620} />
           <p>{O.exampleOut}</p>
           <b class="num">{t.f.eur(sell)} − {t.f.eur(buy)} = {t.f.eur(sell - buy)}</b>
         </div>
-        {customer('greenhouse', 'hemweg', 'more', buy)}
+        {customer('greenhouse', 'hemweg', 'more', buy, O.normally(t.f.eur(power)))}
       </div>
     </Work>
   );
@@ -413,6 +425,7 @@ export function Match({ view, serverNow }: SceneProps) {
   const mw = Math.max(sumMw(sells), sumMw(buys), need * 1.3);
   const range = priceRange(sells, buys);
   const taken = sells.reduce((sum, b) => sum + b.taken, 0);
+  const solved = taken >= need;
   const share = tapShare(view, HELPS.winter);
   const blocked = buys.some((b) => b.blocked);
   const side = (a: Action) => {
@@ -427,17 +440,18 @@ export function Match({ view, serverNow }: SceneProps) {
   };
   return (
     <Work class="match">
-      <Head h={half ? M.inside[view.day!] : M.both[view.day!]} s={taken < need ? M.left(need - taken) : null} view={view} serverNow={serverNow} />
+      <Head h={half ? M.inside[view.day!] : M.both[view.day!]} s={solved ? null : M.left(need - taken)} view={view} serverNow={serverNow} />
       <div class="two">
         {side(inside)}
         {half
-          ? <div class="board outcome not"><Beam less={taken} more={0} width={860} /><p>{M.insideS}</p></div>
+          ? <div class="board outcome not"><Beam less={taken} more={0} width={860} /><p>{solved ? M.insideS : M.insideNot}</p></div>
           : side(inside === 'less' ? 'more' : 'less')}
       </div>
       {!half && (
         <div class="match-foot">
-          <p class={taken > 0 ? 'ok' : ''}>{taken > 0 ? <><Sign name="yes" /> {M.bothS}</> : null}</p>
-          {taken > 0 && <p>{t.host.order.exampleOut}: <b class="num">{t.f.eur(sellValue - buyValue)}</b></p>}
+          <p class={solved ? 'ok' : ''}>{solved ? <><Sign name="yes" /> {M.bothS}</> : M.bothNot}</p>
+          {/* On the first day this is the question that follows. */}
+          {taken > 0 && view.day !== 'winter1' && <p>{t.host.order.exampleOut}: <b class="num">{t.f.eur(sellValue - buyValue)}</b></p>}
           {blocked ? <p>{M.outsider}</p> : share !== null && view.day === 'summer' ? <p>{M.same(t.f.pct(share))}</p> : null}
         </div>
       )}
@@ -505,14 +519,15 @@ export function HoldBoard({ view, serverNow }: SceneProps) {
     const state = running ? 'now' : now < h.startsAt ? 'later' : 'past';
     const ok = left <= h.need * 0.1;
     const span = h.need * 1.15;
+    const tennet = h.why === 'tennet';
     return (
-      <div key={h.hour} class={`hour ${state} ${ok ? 'ok' : 'over'} ${h.why === 'redispatch' ? 'redispatch' : 'contract'}`}>
-        <header><b class="num">{t.span(h.hour)}</b><span>{h.why === 'redispatch' ? t.host.result.redispatch : t.host.result.calls}</span></header>
+      <div key={h.hour} class={`hour ${state} ${ok ? 'ok' : 'over'} ${h.why}`}>
+        <header><b class="num">{t.span(h.hour)}</b><span>{tennet ? t.phone.call.tennet : h.why === 'redispatch' ? t.host.result.redispatch : t.host.result.calls}</span></header>
         <div class="column">
           <i class="excess" style={{ height: `${ok ? 0 : (left / span) * 62}%` }} />
-          <span class="column-text">{state === 'later' ? '' : ok ? <><Sign name="yes" /> {H.ok}</> : `+${t.mw(left)}`}</span>
+          <span class="column-text">{state === 'later' ? '' : ok ? <><Sign name="yes" /> {H.ok}</> : tennet ? H.toGo(t.mw(left)) : `+${t.mw(left)}`}</span>
           <i class="cable" />
-          <em>{t.host.warmup.limit(h.limit)}</em>
+          <em>{tennet ? H.tennet : t.host.warmup.limit(h.limit)}</em>
         </div>
         {h.why === 'redispatch' && (
           <p class="counter"><i style={{ width: `${Math.min(1, counter / h.need) * 100}%` }} /><span>{t.area.hemweg}: {t.f.num(counter)} / {t.mw(h.need)} {t.less[view.season === 'summer' ? 'less' : 'more']}</span></p>
@@ -524,7 +539,7 @@ export function HoldBoard({ view, serverNow }: SceneProps) {
 
   return (
     <section class="hold-stage">
-      <City scene={view.season === 'summer' ? 'sun' : 'dusk'} sky={460} hot={hours.some((h) => now >= h.startsAt && now < h.startsAt + HOUR_MS && h.need - h.relief > h.need * 0.1) ? [KADIJK] : []} />
+      <City scene={view.season === 'summer' ? 'sun' : 'dusk'} sky={460} hot={hours.some((h) => h.why !== 'tennet' && now >= h.startsAt && now < h.startsAt + HOUR_MS && h.need - h.relief > h.need * 0.1) ? [KADIJK] : []} />
       <div class="hold-head">
         <h1>{before ? H.ready : now < last ? H.run : ''}</h1>
         {before && <b class="num countdown">{Math.max(1, Math.ceil((first - now) / 1000))}</b>}
@@ -540,17 +555,24 @@ export function Result({ view, serverNow }: SceneProps) {
   const t = useT();
   const R = t.host.result;
   const o = view.outcome!;
-  const widest = Math.max(1, ...o.hours.map((h) => h.need));
+  const [inside, outside]: Action[] = view.season === 'summer' ? ['more', 'less'] : ['less', 'more'];
+  // Every MWh that was promised is in one of these rows, also the other half of redispatch.
+  const rows = o.hours.flatMap(({ hour, why, need, relief, counter }) => {
+    if (why !== 'redispatch') return [{ hour, tone: 'contract', name: why === 'tennet' ? t.phone.call.tennet : R.calls, got: relief, of: need }];
+    const half = (place: Place, action: Action, got: number, of: number) => ({ hour, tone: 'redispatch', name: `${R.redispatch}, ${t.area[place]}: ${t.LESS[action]}`, got, of });
+    return [half('kadijk', inside!, relief, need), ...(counter && counter.need > 0 ? [half('hemweg', outside!, counter.done, counter.need)] : [])];
+  });
+  const widest = Math.max(1, ...rows.map((r) => r.of));
   const redispatched = o.hours.filter((h) => h.why === 'redispatch').reduce((sum, h) => sum + h.relief, 0);
   return (
     <Work class={`result ${o.ok ? 'ok' : 'not'}`}>
       <Head h={<><Sign name={o.ok ? 'yes' : 'no'} /> {o.ok ? R.ok : R.notOk}</>} s={o.ok ? t.lessons[3]!.text : o.unsolved > 0 ? `${t.host.match.left(o.unsolved)} ${R.forced}` : R.forced} view={view} serverNow={serverNow} />
       <div class="meters">
-        {o.hours.map((h) => (
-          <div key={h.hour} class={h.why === 'redispatch' ? 'redispatch' : 'contract'}>
-            <b class="num">{t.span(h.hour)}</b>
-            <span class="meter-bar" style={{ width: `${(h.need / widest) * 100}%` }}><i style={{ width: `${Math.min(1, h.need === 0 ? 1 : h.relief / h.need) * 100}%` }} /></span>
-            <span class="meter-text"><b class="num">{t.f.num(h.relief)}</b> / {t.mw(h.need)}</span>
+        {rows.map((r) => (
+          <div key={r.name} class={r.tone}>
+            <p><b class="num">{t.span(r.hour)}</b>{r.name}</p>
+            <span class="meter-bar" style={{ width: `${(r.of / widest) * 100}%` }}><i style={{ width: `${Math.min(1, r.of === 0 ? 1 : r.got / r.of) * 100}%` }} /></span>
+            <span class="meter-text"><b class="num">{t.f.num(r.got)}</b> / {t.mw(r.of)}</span>
           </div>
         ))}
       </div>
@@ -602,7 +624,7 @@ export function Debrief({ view, serverNow, answer, onAnswer }: SceneProps & { an
   }
   return (
     <Work class={`debrief card-${card}`}>
-      <Head h={h} view={view} serverNow={serverNow} />
+      <Head h={h} s={card === 'clocks' ? M.question : null} view={view} serverNow={serverNow} />
       <div class="debrief-body">{body}</div>
       {a && (answer
         ? <p class="our-answer">{a}</p>

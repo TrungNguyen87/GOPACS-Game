@@ -73,6 +73,8 @@ export interface HostAsk extends Ask {
   counts: number[] | null;
   /** Part of the answers that was right the first time, for questions that are asked twice. */
   before: number | null;
+  /** The same part now, for the questions from before the game: of the people who answered both times. */
+  after: number | null;
 }
 
 export interface BoardBid {
@@ -154,6 +156,8 @@ export interface HostView extends Moment {
 
 export interface PhoneAsk extends Ask {
   pick: number | null;
+  /** Has answered now; in a second vote the first answer stands until then. */
+  given: boolean;
   points: number | null;
 }
 
@@ -287,10 +291,10 @@ export function hostView(s: State, live: Live, extra: Pick<HostView, 'done' | 'm
   if (base) {
     const counts = Array.from({ length: base.options.length }, () => 0);
     for (const pick of Object.values(s.answers[answerKey(beat)] ?? {})) counts[pick]!++;
-    let before: number | null = null;
-    if (revealed && kind === 'again') before = checkShift(s, beat.q as CheckId).before;
-    else if (revealed && kind === 'debate') before = partRight(s, 'late1', QUESTIONS.late.right);
-    ask = { ...base, counts: revealed ? counts : null, before };
+    let shift: ReturnType<typeof checkShift> = { before: null, after: null };
+    if (revealed && kind === 'again') shift = checkShift(s, beat.q as CheckId);
+    else if (revealed && kind === 'debate') shift.before = partRight(s, 'late1', QUESTIONS.late.right);
+    ask = { ...base, counts: revealed ? counts : null, ...shift };
   }
 
   const auctionBoard = kind === 'award' || beat.q === 'cheapest';
@@ -497,8 +501,11 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     name: player.name,
     pair: pairOfSeat(seat, place ?? 'winter'),
     facts: factsOf(s, live, beat),
-    ask: base ? { ...base, pick, points: base.right === null ? null : answerPoints(beat.q!, pick ?? undefined) } : null,
-    checks: kind === 'lobby' && s.parts.check ? CHECKS.map((q) => ({ q, options: QUESTIONS[q].first, right: null, pick: s.answers[q]?.[player.id] ?? null, points: null })) : null,
+    ask: base ? { ...base, pick, given: stage === 'again' ? s.answers.lateAgain?.[player.id] !== undefined : pick !== null, points: base.right === null ? null : answerPoints(beat.q!, pick ?? undefined) } : null,
+    checks: kind === 'lobby' && s.parts.check ? CHECKS.map((q) => {
+      const chosen = s.answers[q]?.[player.id] ?? null;
+      return { q, options: QUESTIONS[q].first, right: null, pick: chosen, given: chosen !== null, points: null };
+    }) : null,
     tapped: kind === 'who' ? {
       first: s.answers[tapKey(beat.id)]?.[player.id] ?? null,
       last: s.answers.whoNow?.[player.id] ?? null,

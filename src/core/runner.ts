@@ -66,8 +66,10 @@ export class RoomRunner<Conn> {
     const msg = parseClientMsg(raw);
     if (!msg) return;
     this.room.tick(now);
-    if (msg.t === 'host' || msg.t === 'join') this.onHello(conn, line, msg, now);
-    else if (line.actor !== null) this.room.handle(line.actor, msg, now);
+    if (msg.t === 'host' || msg.t === 'join') {
+      // One connection is one screen: it cannot fill the room with players.
+      if (line.actor === null) this.onHello(conn, line, msg, now);
+    } else if (line.actor !== null) this.room.handle(line.actor, msg, now);
     this.afterChange();
   }
 

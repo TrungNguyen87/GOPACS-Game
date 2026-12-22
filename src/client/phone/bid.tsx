@@ -160,7 +160,7 @@ export function OrderPanel(props: PanelProps) {
       <Title>{t.phone.moves.order}</Title>
       <MoveGrid view={view} selected={move} busy={busy} onPick={pick} />
       {move !== null && !(advice && action === advice) && <Effect view={view} move={move} />}
-      {advice && action === advice && <p class="effect good"><Sign name="yes" />{B.advice}</p>}
+      {advice && action === advice && <p class="effect good"><Sign name="yes" />{B.advice(MOVES[move!]!.place === 'kadijk' ? t.phone.moves.effect.solves : t.phone.moves.effect.balances)}</p>}
       {sayBusy && move === null && <p class="note">{B.busy}</p>}
       {action && (
         <>

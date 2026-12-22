@@ -42,18 +42,17 @@ export function Points({ n, tried = false }: { n: number | null | undefined; tri
   return n ? <b class="points">{(tried ? t.phone.ask.tried : t.phone.judge.points)(n)}</b> : null;
 }
 
-export function TicketCard({ ticket, stamp }: { ticket: Ticket; stamp?: string }) {
+export function TicketCard({ ticket }: { ticket: Ticket }) {
   const t = useT();
   const W = t.phone.ticket;
   const { why, action, mw, price, hour } = ticket;
   const contract = why !== 'redispatch';
   const pays = !contract && action === 'more' && price >= 0;
   return (
-    <div class={`ticket ${contract ? 'contract' : 'redispatch'}${stamp ? ' gone' : ''}`}>
+    <div class={`ticket ${contract ? 'contract' : 'redispatch'}`}>
       <span>{contract ? W.contract : W.redispatch}</span>
       <b class="num">{t.span(hour)}</b>
       <p><strong>{t.mw(mw)} {t.LESS[action]}</strong> {pays ? W.pay(t.f.eur(price)) : W.get(t.f.eur(Math.abs(price)))}</p>
-      {stamp && <em>{stamp}</em>}
     </div>
   );
 }
@@ -62,13 +61,15 @@ export function TicketCard({ ticket, stamp }: { ticket: Ticket; stamp?: string }
 
 export type CustomerState = keyof Texts['phone']['state'];
 
-/** Can this customer still be sold? A megawatt can be sold only once. */
+/** Can this customer still shift? Once a day is all it can do. */
 export function stateOf(view: PlayerView, place: Place): CustomerState {
   if (!view.season) return 'free';
   const mine = view.tickets.filter((x) => placeFor(view.season!, x.action) === place);
   if (mine.some((x) => x.why !== 'redispatch')) return 'called';
-  if (mine.length > 0) return 'sold';
-  return place === 'kadijk' && view.contract?.chosen ? 'promised' : 'free';
+  if (mine.length > 0) return mine[0]!.action === 'more' ? 'bought' : 'sold';
+  if (place !== 'kadijk' || !view.contract?.chosen) return 'free';
+  // Before the phones have rung nobody knows whether this contract is needed.
+  return view.day && view.kind !== 'call' ? 'idle' : 'promised';
 }
 
 export function CustomerRow({ customer, place, state, children }: { customer: Customer; place: Place; state?: CustomerState; children?: ComponentChildren }) {

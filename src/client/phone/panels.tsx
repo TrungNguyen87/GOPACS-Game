@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { HOLD, HOUR_MS } from '../../core/engine';
 import { MOVES } from '../../core/scenario';
+import type { DebriefCard } from '../../core/script';
 import type { PhoneAsk, PlayerView } from '../../core/view';
 import { ACTIONS, LOOK, PLACES } from '../areas';
 import { City } from '../art/city';
@@ -9,7 +10,7 @@ import { recall, remember } from '../storage';
 import { useT } from '../text/lang';
 import { Choice, Hold } from '../ui/controls';
 import { AuctionPanel, OrderPanel } from './bid';
-import { Effect, LookUp, MoveGrid, Points, TicketCard, Title, useHolding, type PanelProps } from './parts';
+import { Effect, LookUp, MoveGrid, Points, TicketCard, Title, useHolding, type PanelProps, type Send } from './parts';
 
 // ---------------------------------------------------------------- a phone that rings
 
@@ -42,12 +43,16 @@ function CallPanel({ view, send }: PanelProps) {
     return <Ringing key={view.at} who={view.ringing === 'tennet' ? C.tennet : C.operator} note={C.must} onAccept={() => send({ t: 'accept', at: view.at })} />;
   }
   if (view.tickets.length > 0) {
-    const second = view.day === 'winter2' && view.stage !== 'tennet';
+    const message = (from: string, tickets: PlayerView['tickets']) => (
+      <section class="message-box"><h2>{from}</h2>{tickets.map((x) => <TicketCard key={x.i} ticket={x} />)}</section>
+    );
+    // Two messages for one day: which one counts is the question that follows.
+    const both = view.day === 'winter2' && view.stage !== 'tennet';
     return (
       <>
-        <Title sub={second ? C.complete : undefined}>{C.accepted}</Title>
-        {second && <TicketCard ticket={view.tickets[0]!} stamp={t.host.messages.replaced} />}
-        <div class="message-box">{view.tickets.map((x) => <TicketCard key={x.i} ticket={x} />)}</div>
+        <Title sub={both ? C.two : undefined}>{C.accepted}</Title>
+        {view.day === 'winter2' && message(C.tennet, view.tickets.slice(0, 1))}
+        {view.stage !== 'tennet' && message(C.operator, view.tickets)}
       </>
     );
   }
@@ -166,11 +171,12 @@ function Answers({ view, ask, onPick }: { view: PlayerView; ask: PhoneAsk; onPic
   // The view follows a moment later; the finger should see its choice at once.
   const [mine, setMine] = useState<number | null>(null);
   const names = t.q[ask.q].options(view.facts ?? NOTHING);
+  const chosen = mine ?? (ask.given ? ask.pick : null);
   return (
     <>
       <p class="question-text">{t.q[ask.q].ask(view.facts ?? NOTHING)}</p>
       <Choice
-        name={ask.q} legend={t.q[ask.q].ask(view.facts ?? NOTHING)} list value={mine ?? ask.pick} onPick={(pick) => { setMine(pick); onPick(pick); }}
+        name={ask.q} legend={t.q[ask.q].ask(view.facts ?? NOTHING)} list value={chosen} onPick={(pick) => { setMine(pick); onPick(pick); }}
         options={ask.options.map((o, i) => ({ value: o, label: <><b>{LETTERS[i]}</b>{names[o]}</> }))}
       />
     </>
@@ -182,7 +188,7 @@ function AskPanel({ view, send }: PanelProps) {
   const t = useT();
   const A = t.phone.ask;
   const ask = view.ask!;
-  const { q, right, pick, options, points } = ask;
+  const { q, right, pick, given, options, points } = ask;
   const facts = view.facts ?? NOTHING;
   const names = t.q[q].options(facts);
   if (right !== null) {
@@ -205,9 +211,9 @@ function AskPanel({ view, send }: PanelProps) {
   }
   return (
     <>
-      {view.stage === 'again' && <Title>{A.again}</Title>}
+      {view.stage === 'again' && <Title sub={pick === null ? undefined : A.before(LETTERS[options.indexOf(pick)]!)}>{A.again}</Title>}
       <Answers key={view.at} view={view} ask={ask} onPick={(p) => send({ t: 'answer', at: view.at, pick: p })} />
-      {pick !== null && <p class="note">{A.saved}</p>}
+      {given && <p class="note">{A.saved}</p>}
     </>
   );
 }
@@ -219,9 +225,10 @@ function useJudge(): (r: NonNullable<PlayerView['contract']>, buying: boolean) =
   const t = useT();
   const J = t.phone.judge;
   const { eur } = t.f;
-  return ({ price, limit, chosen, tied, points }, buying) => {
+  return ({ price, limit, chosen, free, tied, points }, buying) => {
     if (limit === null) return J.empty;
     if (price === null) return points === null ? J.stayedRight : J.stayed(eur(limit));
+    if (free && price === limit) return J.free;
     if (chosen && price === limit) return buying ? J.exactBuy : J.exact;
     if (chosen) return (buying ? J.couldBuy : J.could)(eur(limit));
     if (tied) return J.tied;
@@ -284,6 +291,7 @@ function PartnerPanel({ view }: PanelProps) {
           {partner.name && <b>{H.wave}</b>}
         </div>
       )}
+      {!partner && <p class="note">{H.alone}</p>}
     </>
   );
 }
@@ -333,7 +341,7 @@ function HoldPanel({ view, send, serverNow }: PanelProps) {
   return (
     <div class={`hold-panel${running && since === null ? ' go' : ''}`}>
       <ol class="hour-line">
-        {hours.map((h) => <li key={h.hour} class={`${h.mine ? 'mine' : ''}${now >= h.startsAt && now < h.startsAt + HOUR_MS ? ' now' : ''}`}>{t.f.clock(h.hour)}</li>)}
+        {hours.map((h) => <li key={h.hour} class={`${h.mine ? 'mine' : ''}${now >= h.startsAt && now < h.startsAt + HOUR_MS ? ' now' : ''}`}>{t.f.clock(h.hour)}{h.mine && <small>{H.you}</small>}</li>)}
       </ol>
       <Hold tone={tone} done={done} lock={lock} onHold={(down) => { setSince(down ? serverNow() : null); holding(down); }}>{text}</Hold>
       <button type="button" class="link" aria-pressed={lock} onClick={() => setLock(!lock)}>{lock ? H.tapOn : H.tap}</button>
@@ -386,21 +394,39 @@ function FaceDown() {
   );
 }
 
-function ExplainPanel({ view, send }: PanelProps) {
+function ExplainPanel(props: PanelProps) {
+  const t = useT();
+  const { stage, heard } = props.view;
+  if (stage !== 'swap' && stage !== 'last') return stage === 'shown' ? <LookUp /> : <FaceDown />;
+  if (heard !== null) return <div class="done-card"><Sign name="yes" /><h1>{t.phone.explain.thanks}</h1></div>;
+  return <Forgotten send={props.send} />;
+}
+
+/** The listener marks what was not said, and sends it in one go. */
+function Forgotten({ send }: { send: Send }) {
   const t = useT();
   const E = t.phone.explain;
-  if (view.stage !== 'swap' && view.stage !== 'last') {
-    return view.stage === 'shown' ? <LookUp /> : <FaceDown />;
-  }
-  if (view.heard !== null) return <div class="done-card"><Sign name="yes" /><h1>{E.thanks}</h1></div>;
-  const items = t.heard.map((_, i) => i);
+  const [missed, setMissed] = useState<readonly number[]>([]);
+  const marked = useRef(missed);
+  marked.current = missed;
+  const sent = useRef(false);
+  const report = () => {
+    sent.current = true;
+    send({ t: 'heard', items: t.heard.map((_, i) => i).filter((i) => !marked.current.includes(i)) });
+  };
+  // Whoever was still marking when the clock stopped has been listening too.
+  useEffect(() => () => { if (!sent.current && marked.current.length > 0) report(); }, []);
   return (
     <>
       <Title sub={E.only}>{E.forgot}</Title>
       <div class="forgot">
-        {items.map((i) => <button key={i} type="button" onClick={() => send({ t: 'heard', items: items.filter((x) => x !== i) })}>{t.heard[i]}</button>)}
-        <button type="button" class="nothing" onClick={() => send({ t: 'heard', items })}>{E.nothing}</button>
+        {t.heard.map((line, i) => (
+          <button key={i} type="button" aria-pressed={missed.includes(i)} onClick={() => setMissed(missed.includes(i) ? missed.filter((x) => x !== i) : [...missed, i])}>
+            {missed.includes(i) && <Sign name="no" />}{line}
+          </button>
+        ))}
       </div>
+      <button type="button" class="btn" onClick={report}>{missed.length > 0 ? E.done : E.nothing}</button>
     </>
   );
 }
@@ -416,16 +442,39 @@ function EndPanel({ view }: PanelProps) {
     <>
       <Title>{F.h(view.name)}</Title>
       <div class="final-score"><p><span>{F.score} <small>{F.scoreOf}</small></span><b class="num">{t.f.pct(score / 100)}</b></p><ul>{part(F.market, market)}{part(F.know, know)}{part(F.deliver, deliver)}</ul></div>
-      <h2>{F.keep}</h2>
-      <ol class="keep">{t.lessons.map((l) => <li key={l.key}><b>{l.key}</b> {l.text}</li>)}</ol>
-      <p class="note">{F.week}</p>
+      {/* Not before the last screen: these lines answer the questions that the room is talking about. */}
+      {view.kind === 'reality' && (
+        <>
+          <h2>{F.keep}</h2>
+          <ol class="keep">{t.lessons.map((l) => <li key={l.key}><b>{l.key}</b> {l.text}</li>)}</ol>
+          <p class="note">{F.week}</p>
+        </>
+      )}
     </>
   );
 }
 
+/** The question on the big screen, in the language of this phone. */
+function CardPanel({ view }: PanelProps) {
+  const t = useT();
+  return <LookUp><p>{t.host.debrief[view.stage as DebriefCard].h}</p></LookUp>;
+}
+
 function GatePanel({ view }: PanelProps) {
   const t = useT();
-  return <LookUp><p>{view.stage === 'gate' ? t.phone.gate.fixed : t.phone.gate.surprise}</p></LookUp>;
+  const G = t.host.gate[view.day!];
+  // The phone tells the story too: the big screen speaks only one language.
+  return <LookUp>{view.stage === 'gate' ? <p>{t.phone.gate}</p> : <p><strong>{G.h}</strong> {G.s(view.facts!.need)}</p>}</LookUp>;
+}
+
+function ExamplePanel() {
+  const { example, exampleOut } = useT().host.order;
+  return <LookUp><p>{example}. {exampleOut}.</p></LookUp>;
+}
+
+function StoryPanel() {
+  const { h, s } = useT().host.story;
+  return <LookUp><p><strong>{h}.</strong> {s}</p></LookUp>;
 }
 
 export function Panel(props: PanelProps) {
@@ -440,12 +489,13 @@ export function Panel(props: PanelProps) {
     case 'award': return <AwardPanel {...props} />;
     case 'call': return <CallPanel {...props} />;
     case 'gate': return <GatePanel {...props} />;
-    case 'order': return view.bid ? <OrderPanel {...props} /> : <LookUp />;
+    case 'order': return view.bid ? <OrderPanel {...props} /> : <ExamplePanel />;
     case 'match': return <MatchPanel {...props} />;
     case 'hold': return view.hold ? <HoldPanel {...props} /> : <PartnerPanel {...props} />;
     case 'result': return <ResultPanel {...props} />;
-    case 'story': return <LookUp />;
+    case 'story': return <StoryPanel />;
     case 'explain': return <ExplainPanel {...props} />;
+    case 'debrief': return <CardPanel {...props} />;
     default: return <EndPanel {...props} />;
   }
 }

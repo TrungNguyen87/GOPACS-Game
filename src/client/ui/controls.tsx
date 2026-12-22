@@ -20,7 +20,8 @@ export function Choice<T extends string | number>({ name, legend, options, value
       <legend class="hide">{legend}</legend>
       {options.map((o) => (
         <label key={o.value} class={o.class}>
-          <input type="radio" name={name} checked={o.value === value} onChange={() => onPick(o.value)} />
+          {/* Tapping what is already chosen is an answer too, but gives no change event. */}
+          <input type="radio" name={name} checked={o.value === value} onChange={() => onPick(o.value)} onClick={() => o.value === value && onPick(o.value)} />
           <span class="box">{o.label}</span>
         </label>
       ))}

@@ -1,4 +1,4 @@
-import { canOrder, contractCost, offerId, orderCost, shareOf, ticketsOf } from './engine';
+import { canOrder, contractCost, orderCost, shareOf, ticketsOf } from './engine';
 import { QUESTIONS, type QuestionId } from './questions';
 import { DAYS, type Action, type DayId, type Season } from './scenario';
 import type { Beat } from './script';
@@ -43,25 +43,29 @@ export interface BidResult {
   price: number | null;
   own: number;
   /**
-   * The best price that would have won. For a winner that is just below the first one out;
-   * for the others it is the last one in. Null when nobody won, because the other side was empty.
+   * The best price that would have won: for a winner until somebody else takes the place,
+   * for the others the last one in. Null when nobody won, because the other side was empty.
    */
   limit: number | null;
   chosen: boolean;
+  /** A winner without whom there was too little: any price would have won. */
+  free: boolean;
   /** Same price as the last one in, but that bid came first. No deal, yet judged as well as the winner's. */
   tied: boolean;
   /** Null when nothing could be won with this customer. */
   points: number | null;
 }
 
-function judge(price: number | null, own: number, chosen: boolean, selling: boolean, won: number[], lost: number[]): BidResult {
-  if (won.length === 0) return { price, own, limit: null, chosen, tied: false, points: null };
-  const [last, best] = selling ? [Math.max(...won), Math.min(...lost) - MARGIN.step] : [Math.min(...won), Math.max(...lost) + MARGIN.step];
+/** `won` are the prices that won on this side; `best` is what this winner could have asked (see BestPrices). */
+function judge(price: number | null, own: number, chosen: boolean, selling: boolean, won: readonly number[], best: number | null | undefined): BidResult {
+  if (won.length === 0) return { price, own, limit: null, chosen, free: false, tied: false, points: null };
+  const last = selling ? Math.max(...won) : Math.min(...won);
   let limit = last;
-  if (chosen && lost.length > 0) limit = selling ? Math.max(last, best) : Math.min(last, best);
+  // Nobody can ask more than the slider allows.
+  if (chosen && best != null) limit = selling ? Math.min(best, own + MARGIN.max) : Math.max(best, own - MARGIN.max);
   // There are no points for speed, so being later with the same price costs none.
   const tied = !chosen && price === last;
-  return { price, own, limit, chosen, tied, points: bidPoints(price ?? own, limit, own, chosen || tied, selling) };
+  return { price, own, limit, chosen, free: chosen && best == null, tied, points: bidPoints(price ?? own, limit, own, chosen || tied, selling) };
 }
 
 export function contractResult(s: State, season: Season, seat: number): BidResult | null {
@@ -69,9 +73,7 @@ export function contractResult(s: State, season: Season, seat: number): BidResul
   const bid = state?.bids[seat];
   // No limit means that the auction has not closed, or that nobody bid at all.
   if (!state || state.limit === null) return null;
-  const prices = (chosen: boolean) =>
-    Object.entries(state.bids).flatMap(([other, b]) => (state.won.includes(Number(other)) === chosen ? [b.price] : []));
-  return judge(bid?.price ?? null, contractCost(season, seat), state.won.includes(seat), true, prices(true), prices(false));
+  return judge(bid?.price ?? null, contractCost(season, seat), state.won.includes(seat), true, state.won.map((x) => state.bids[x]!.price), state.best[seat]);
 }
 
 export type OrderResult = BidResult & { action: Action };
@@ -81,11 +83,8 @@ export function orderResult(s: State, dayId: DayId, seat: number): OrderResult |
   if (!day?.match) return null;
   const { sells, buys } = day.match;
   const onSide = (action: Action, price: number | null): OrderResult => {
-    const selling = action === 'less';
-    const fills = new Set((selling ? sells : buys).map((f) => f.offerId));
-    const prices = (chosen: boolean) =>
-      Object.entries(day.orders).flatMap(([other, o]) => (o.action === action && fills.has(offerId(Number(other))) === chosen ? [o.price] : []));
-    return { action, ...judge(price, orderCost(DAYS[dayId].season, seat, action), fills.has(offerId(seat)), selling, prices(true), prices(false)) };
+    const fills = action === 'less' ? sells : buys;
+    return { action, ...judge(price, orderCost(DAYS[dayId].season, seat, action), seat in day.best, action === 'less', fills.map((f) => f.price), day.best[seat]) };
   };
   const order = day.orders[seat];
   if (order) return onSide(order.action, order.price);
@@ -137,7 +136,9 @@ export function tallyOf(s: State, script: readonly Beat[], player: Player, shown
     } else if (beat.kind === 'match') {
       addBid(orderResult(s, beat.day!, player.seat), decidedAt(`order:${beat.day}`));
     } else if (beat.kind === 'question' || beat.kind === 'debate' || beat.kind === 'again') {
-      add(tally.know, index, answerPoints(beat.q!, s.answers[answerKey(beat)]?.[player.id]), POINTS.right);
+      // In a part that was skipped nobody has been asked anything.
+      const picks = s.answers[answerKey(beat)] ?? {};
+      if (Object.keys(picks).length > 0) add(tally.know, index, answerPoints(beat.q!, picks[player.id]), POINTS.right);
     } else if (beat.kind === 'hold') {
       const share = deliveredShare(s, beat.day!, player.seat);
       if (share !== null) add(tally.deliver, index, POINTS.deliver * share, POINTS.deliver);

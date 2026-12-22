@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { actsFor, CAREFUL } from '../core/bots';
 import { makeRoomCode } from '../core/ids';
 import type { ClientMsg, Lang, ServerMsg } from '../core/protocol';
@@ -114,7 +114,13 @@ export function Demo() {
   const phone = useSession<PlayerView>(theatre.connect, () => ({ t: 'join', token: 'me', name: lang === 'nl' ? 'Jij' : 'You' }));
   const [tab, setTab] = useState<'big' | 'phone'>('big');
   usePageLang(lang);
-  useEffect(() => chooseLang(lang), [lang]);
+  // Only a change is somebody's choice. The language it opens with is not, and must not
+  // stop this phone from following a room later on.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) chooseLang(lang);
+    opened.current = true;
+  }, [lang]);
   const pickLang = (next: Lang) => host.send({ t: 'setup', lang: next });
   return (
     <TextContext.Provider value={t}>

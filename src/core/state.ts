@@ -33,6 +33,12 @@ export interface SeatBid {
 /** Keys are seat numbers. */
 export type BySeat<T> = Record<string, T>;
 
+/**
+ * Per winner: the best price for its customer that would also have won, if everybody else
+ * had done the same. Null when there was too little without this one: any price would have won.
+ */
+export type BestPrices = BySeat<number | null>;
+
 export interface SeasonState {
   /** The cable carries 40 x scale MW. */
   scale: number;
@@ -45,6 +51,7 @@ export interface SeasonState {
   won: number[];
   contracted: number;
   limit: number | null;
+  best: BestPrices;
 }
 
 export interface DayState {
@@ -59,6 +66,7 @@ export interface DayState {
   /** The side the game suggests to players who do this for the first time. */
   advice: BySeat<Action>;
   match: RedispatchResult | null;
+  best: BestPrices;
   links: Link[];
   /** Start of the first hour of "hold the line". */
   startsAt: number | null;

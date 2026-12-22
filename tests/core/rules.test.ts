@@ -177,7 +177,14 @@ describe('the auction', () => {
     goTo(world, host, 'award:winter/show');
     const results = phones.map((p) => p.view!.contract!);
     expect(new Set(results.map((r) => `${r.price} ${r.chosen}`))).toEqual(new Set(['120 true', '160 false']));
-    for (const r of results) expect(r.limit).toBe(r.chosen ? 150 : 120);
+    const won = results.reduce((sum, r) => sum + (r.chosen ? r.mw : 0), 0);
+    for (const r of results) {
+      // With the same price the first bid wins, and the winners were first here. But when the
+      // others at 120 are enough without this one, 120 was the most.
+      const most = r.chosen && won - r.mw < 12 ? 160 : 120;
+      expect(r).toMatchObject({ limit: most, free: false });
+    }
+    expect(results.some((r) => r.limit === 160)).toBe(true);
   });
 
   it('keeps bids secret until the clock stops', () => {
@@ -212,9 +219,14 @@ describe('a call', () => {
 
   it('can come twice: first TenneT, then the own operator with the complete list', () => {
     const { world, host, anna } = single();
+    const bram = world.join('Bram');
     goTo(world, host, 'auction:winter/open');
     anna.send(contractBid(0, true));
+    bram.send({ t: 'out', at: 'auction:winter/open' });
     goTo(world, host, 'call:winter2/tennet');
+    // Who has no call has nothing to accept.
+    bram.send({ t: 'accept', at: 'call:winter2/tennet' });
+    expect(bram.view).toMatchObject({ ringing: null, accepted: false, tickets: [] });
     expect(anna.view!.ringing).toBe('tennet');
     expect(anna.view!.tickets.map((t) => t.hour)).toEqual([18]);
     anna.send({ t: 'accept', at: 'call:winter2/tennet' });
@@ -322,6 +334,40 @@ describe('a room where nobody offers the other side', () => {
     expect(phones[0]!.view!.order).toMatchObject({ action: 'more', chosen: false, limit: null, points: null });
     goTo(world, host, 'result:winter1/show');
     expect(host.view!.outcome).toMatchObject({ ok: false, unsolved: 5, redispatchBill: 0 });
+  });
+});
+
+describe('a phone tells afterwards', () => {
+  const at = 'order:winter1/open';
+  function twelve(act: (phone: Screen<PlayerView>, seat: number) => void) {
+    const world = new World();
+    const host = world.host();
+    const phones = Array.from({ length: 12 }, (_, i) => world.join(`P${i}`));
+    goTo(world, host, at);
+    phones.forEach(act);
+    goTo(world, host, 'match:winter1/both');
+    return { phones, match: world.state.days.winter1!.match! };
+  }
+
+  it('that any price would have won, when there was too little without this one', () => {
+    const { phones } = twelve((p, seat) => p.send({ t: 'bid', at, action: seat === 0 ? 'less' : 'more', margin: 30, final: true }));
+    const { price, limit, chosen, free, points } = phones[0]!.view!.order!;
+    expect({ chosen, free, points }).toEqual({ chosen: true, free: true, points: 100 });
+    expect(limit).toBe(price);
+    expect(phones.slice(1).some((p) => p.view!.order!.free)).toBe(false);
+  });
+
+  it('who stayed out the better of two chances', () => {
+    const chances = Array.from({ length: 12 }, (_, out) => {
+      const { phones, match } = twelve((p, seat) => p.send(seat === out ? { t: 'out', at } : { t: 'bid', at, action: seat % 2 ? 'less' : 'more', margin: 20, final: true }));
+      const { order, pair } = phones[out]!.view!;
+      const less = Math.max(...match.sells.map((f) => f.price)) - (150 + pair.kadijk.cost);
+      const more = 150 - pair.hemweg.cost - Math.min(...match.buys.map((f) => f.price));
+      if (Math.max(less, more) > 0) expect(order).toMatchObject({ price: null, points: 0, action: less >= more ? 'less' : 'more' });
+      else expect(order!.points).toBeNull();
+      return less > 0 && more > 0 ? 'both' : less > 0 ? 'less' : more > 0 ? 'more' : 'none';
+    });
+    expect(new Set(chances).size).toBeGreaterThan(1);
   });
 });
 
@@ -469,6 +515,15 @@ describe('holding the line', () => {
     until(evening + 3900);
     anna.send({ t: 'hold', down: false });
     expect(read()).toBe('1001');
+  });
+
+  it('forgives half a quarter-hour, and not more', () => {
+    const { anna, until, evening, read } = atRun();
+    until(evening + 500);
+    anna.send({ t: 'hold', down: true });
+    until(evening + 2499);
+    anna.send({ t: 'hold', down: false });
+    expect(read()).toBe('1100');
   });
 
   it('shows the big screen what the meter will say, before and after people let go', () => {

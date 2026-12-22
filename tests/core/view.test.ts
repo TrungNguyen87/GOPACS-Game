@@ -1,0 +1,96 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { CAREFUL } from '../../src/core/bots';
+import type { Chart } from '../../src/core/engine';
+import { QUESTIONS } from '../../src/core/questions';
+import { Random } from '../../src/core/random';
+import { minutesOf } from '../../src/core/room';
+import { ALL_PARTS, buildScript } from '../../src/core/script';
+import type { HostView } from '../../src/core/view';
+import { autoplay, goTo, playThrough, World } from './world';
+
+/** One complete game with twenty careful players, so with a cable of 80 MW. */
+let shown: Record<string, HostView>;
+beforeAll(() => {
+  const world = new World();
+  const host = world.host();
+  const random = new Random(4);
+  for (let i = 0; i < 20; i++) autoplay(world.join(`P${i}`), random, CAREFUL);
+  shown = Object.fromEntries(playThrough(world, host).map((v) => [v.at, v]));
+});
+
+describe('the load on the cable', () => {
+  const chart = (at: string): Chart => shown[at]!.chart!;
+  /** Only the hours in which something happens. */
+  const evening = (at: string, what: 'hours' | 'byContract' | 'byRedispatch') => chart(at)[what].slice(4, 7);
+
+  it('grows with the room', () => {
+    expect(chart('auction:winter/open')).toEqual({
+      area: 'kadijk', season: 'winter', from: 14, limit: 80, tennet: null,
+      hours: [48, 50, 54, 66, 74, 80, 92, 78, 72, 54], byContract: Array(10).fill(0), byRedispatch: Array(10).fill(0),
+    });
+  });
+
+  it('shows each solution only once it has been found', () => {
+    expect(evening('call:winter1/ring', 'byContract')).toEqual([0, 0, 0]);
+    expect(evening('call:winter1/shown', 'byContract')).toEqual([0, 0, 12]);
+    expect(evening('gate:winter1/gate', 'hours')).toEqual([74, 80, 92]);
+    expect(evening('gate:winter1/surprise', 'hours')).toEqual([74, 89, 92]);
+    expect(evening('order:winter1/open', 'byRedispatch')).toEqual([0, 0, 0]);
+    expect(evening('match:winter1/inside', 'byRedispatch')).toEqual([0, 9, 0]);
+    expect(evening('hold:winter1/run', 'byRedispatch')).toEqual([0, 9, 0]);
+  });
+
+  it('marks the hour that TenneT asked for, because that is not about this cable', () => {
+    expect(chart('call:winter2/ring').tennet).toBeNull();
+    expect(chart('question:latest/open').tennet).toBe(18 - 14);
+    expect(evening('question:latest/open', 'hours')).toEqual([74, 80, 98]);
+    expect(evening('question:latest/open', 'byContract')).toEqual([18, 0, 18]);
+  });
+});
+
+describe('what the room understood', () => {
+  it('is counted by first taps, and not where the game had just given the answer', () => {
+    const taps = Object.fromEntries(Object.values(shown).flatMap((v) => (v.taps ? [[v.at, v.taps.reduce((a, b) => a + b, 0)]] : [])));
+    expect(taps).toEqual({ 'who:winter/shown': 20, 'match:winter2/both': 20, 'award:summer/show': 20, 'match:summer/both': 20 });
+  });
+
+  it('is asked in another order at the end, so that nobody can repeat a letter', () => {
+    const world = new World();
+    const host = world.host();
+    const anna = world.join('Anna');
+    expect(anna.view!.checks!.map((c) => c.options)).toEqual([QUESTIONS.place.first, QUESTIONS.contract.first, QUESTIONS.opposite.first]);
+    goTo(world, host, 'again:place/open');
+    expect(anna.view!.ask!.options).toEqual(QUESTIONS.place.again);
+    expect(shown['question:spread/open']!.ask!.options).toEqual(QUESTIONS.spread.first);
+  });
+
+  it('is compared for the same people', () => {
+    const { ask } = shown['again:place/shown']!;
+    const { review } = shown['final/room']!;
+    expect(ask!.before).not.toBeNull();
+    expect(review!.checks[0]).toEqual({ q: 'place', before: ask!.before, after: ask!.after });
+    // The question about the day itself has no answer from before the game.
+    expect(shown['debate:late/shown']!.ask!.after).toBeNull();
+  });
+});
+
+describe('both halves of redispatch', () => {
+  it('are on the meter: as many MW less inside as more outside', () => {
+    for (const [at, view] of Object.entries(shown).filter(([, v]) => v.kind === 'result')) {
+      const traded = shown[at.replace('result', 'match').replace('show', 'both')]!.chart!.byRedispatch.reduce((a, b) => a + b, 0);
+      for (const h of view.outcome!.hours) {
+        if (h.why === 'redispatch') expect(h.counter).toEqual({ need: traded, done: h.relief });
+        else expect(h.counter).toBeNull();
+      }
+    }
+  });
+});
+
+describe('the playing time', () => {
+  it('is what the guide for the facilitator says', () => {
+    const minutes = (parts: Partial<typeof ALL_PARTS>) => minutesOf(buildScript({ ...ALL_PARTS, ...parts }));
+    expect(minutes({})).toBe(29);
+    expect(minutes({ summer: false })).toBe(25);
+    expect(minutes({ winter2: false, summer: false, check: false })).toBe(19);
+  });
+});

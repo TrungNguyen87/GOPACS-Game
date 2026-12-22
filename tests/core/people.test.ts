@@ -41,6 +41,18 @@ describe('joining', () => {
     expect(world.state.beat).toBe(0);
   });
 
+  it('is once per connection, so that one phone cannot fill the room', () => {
+    const world = new World();
+    const host = world.host();
+    const phone = world.join('Anna', 'a');
+    phone.send({ t: 'join', token: 'b', name: 'Bert' });
+    phone.send({ t: 'host', token: 'host-secret' });
+    host.send({ t: 'join', token: 'c', name: 'Carla' });
+    world.pass(500);
+    expect(names(host)).toEqual(['Anna']);
+    expect(phone.view!.name).toBe('Anna');
+  });
+
   it('stops at the maximum', () => {
     const world = new World();
     for (let i = 0; i < MAX_PLAYERS; i++) expect(world.join(`P${i}`).refused).toBeNull();
@@ -97,6 +109,44 @@ describe('latecomers', () => {
     // The bid was not theirs, so it earns no points either.
     goTo(world, host, 'result:winter1/show');
     expect(late.view!.tally!.market.of).toBe(100);
+  });
+
+  it('decide about the bid themselves while there is time for it', () => {
+    const world = new World();
+    const host = world.host();
+    world.join('Anna');
+    goTo(world, host, 'auction:winter/open');
+    const computers = Object.keys(world.state.seasons.winter!.bids);
+    const late = world.join('Late');
+    const { seat } = world.state.players[1]!;
+    expect(computers).toContain(`${seat}`);
+    expect(world.state.seasons.winter!.bids[seat]).toBeUndefined();
+    expect(late.view!.bid!.now).toMatchObject({ final: false, out: false });
+    // Nearly over: too short to think, so this one keeps what the computer did.
+    world.pass(host.view!.endsAt! - world.now - 4_000);
+    world.join('Later');
+    expect(world.state.seasons.winter!.bids[world.state.players[2]!.seat]).toMatchObject({ auto: true });
+    goTo(world, host, 'award:winter/show');
+    expect(late.view!.contract).toMatchObject({ price: null, chosen: false });
+  });
+
+  it('order themselves too, and hear which side is short', () => {
+    const world = new World();
+    const host = world.host();
+    const phones = Array.from({ length: 9 }, (_, i) => world.join(`P${i}`));
+    goTo(world, host, 'order:winter1/open');
+    // The last one is still thinking, otherwise the clock would stop.
+    phones.slice(1).forEach((p) => p.send({ t: 'bid', at: 'order:winter1/open', action: 'less', margin: 0, final: true }));
+    // One takes the last computer company, the other one gets a new company.
+    for (const name of ['Late', 'Later']) {
+      const late = world.join(name);
+      const { seat } = world.state.players.at(-1)!;
+      expect(world.state.days.winter1!.orders[seat]).toBeUndefined();
+      expect(late.view!.bid).toMatchObject({ advice: 'more', now: { action: 'more', final: false } });
+      late.send({ t: 'bid', at: 'order:winter1/open', action: 'more', margin: 0, final: true });
+    }
+    goTo(world, host, 'match:winter1/both');
+    expect(world.state.days.winter1!.match!.buys).toHaveLength(2);
   });
 
   it('get a new company when no computer is left', () => {

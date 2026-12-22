@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QUESTIONS } from '../../src/core/questions';
+import { Room } from '../../src/core/room';
+import { RoomRunner } from '../../src/core/runner';
 import { goTo, World } from './world';
 
 describe('the clock', () => {
@@ -77,6 +79,25 @@ describe('the clock', () => {
   });
 });
 
+describe('an alarm', () => {
+  it('that comes too early is set again', () => {
+    const wakes: number[] = [];
+    let now = 0;
+    const room = Room.create({ code: 'KVTM', hostToken: 'x', lang: 'en', now });
+    const runner = new RoomRunner<string>(room, {
+      now: () => now, send: () => undefined, close: () => undefined, identify: () => undefined, save: () => undefined, later: () => undefined,
+      wakeAt: (at) => void wakes.push(at),
+    });
+    runner.attach('host', null);
+    runner.onMessage('host', JSON.stringify({ t: 'host', token: 'x' }));
+    for (const at of ['lobby/open', 'warmup/story']) runner.onMessage('host', JSON.stringify({ t: 'next', at }));
+    const end = wakes.at(-1)!;
+    now = end - 10;
+    runner.onWake();
+    expect(wakes.slice(-2)).toEqual([end, end]);
+  });
+});
+
 describe('a late alarm', () => {
   it('does not let anybody answer after the time, because every message looks at the clock', () => {
     const world = new World();
@@ -108,6 +129,21 @@ describe('the question that was asked in the morning as well', () => {
 
   it('is talked about when the room does not agree', () => {
     expect(answered([right, right, wrong, wrong]).at).toBe('debate:late/talk');
+  });
+
+  it('gets a second vote, in which staying with your answer is a vote too', () => {
+    const world = new World();
+    const host = world.host();
+    const phones = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'debate:late/open');
+    phones.forEach((p, i) => p.send({ t: 'answer', at: 'debate:late/open', pick: i === 0 ? right : wrong }));
+    goTo(world, host, 'debate:late/again');
+    expect(host.view!.done).toEqual({ n: 0, of: 2 });
+    expect(phones.map((p) => [p.view!.ask!.pick, p.view!.ask!.given])).toEqual([[right, false], [wrong, false]]);
+    for (const p of phones) p.send({ t: 'answer', at: 'debate:late/again', pick: right });
+    expect(phones.map((p) => [p.view!.ask!.pick, p.view!.ask!.given])).toEqual([[right, true], [right, true]]);
+    world.pass(2_500);
+    expect(host.view).toMatchObject({ at: 'debate:late/shown', ask: { before: 0.5, counts: [2, 0] } });
   });
 
   it('goes straight to the answer when nearly everybody has it right', () => {
@@ -221,5 +257,28 @@ describe('the facilitator', () => {
     expect(host.view!.at).toBe('again:place/open');
     goTo(world, host, 'final/names');
     expect(host.view!.review!.days.map((d) => d.day)).toEqual(['winter1']);
+  });
+
+  it('can skip in the last part one kind of step at a time, when time runs out', () => {
+    const world = new World();
+    const host = world.host();
+    const anna = world.join('Anna');
+    goTo(world, host, 'again:place/open');
+    anna.send({ t: 'answer', at: 'again:place/open', pick: 1 });
+    goTo(world, host, 'again:contract/open');
+    // Answered, but never discussed, so it does not count; nor does the question after it.
+    anna.send({ t: 'answer', at: 'again:contract/open', pick: 0 });
+    const skip = () => {
+      host.send({ t: 'skip', at: host.view!.at });
+      world.pass(300);
+      return host.view!.at;
+    };
+    expect(skip()).toBe('explain/ready');
+    expect(skip()).toBe('final/room');
+    expect(anna.view!.tally!.know).toEqual({ got: 50, of: 50 });
+    expect(host.view!.review!.checks.map((c) => c.after)).toEqual([null, null, null]);
+    expect(skip()).toBe('debrief/clocks');
+    expect(skip()).toBe('reality/show');
+    expect(skip()).toBe('reality/show');
   });
 });

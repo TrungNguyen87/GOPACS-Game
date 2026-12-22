@@ -3,13 +3,16 @@ import type { HostView } from '../../core/view';
 import { useAwake, type Session } from '../session';
 import { isLang, TextContext, TEXTS } from '../text/lang';
 import { Auction, Award, Called, Debate, Debrief, Example, HoldBoard, Match, Orders, Partners, Question, Result, Who } from './boards';
-import { ControlBar, JoinWindow, otherLang, PeopleWindow, SkipWindow, Strip } from './frame';
+import { canSkip, ControlBar, JoinWindow, otherLang, PeopleWindow, SkipWindow, Strip } from './frame';
 import { Explain, Final, Gate, Lobby, Meet, RealWorld, Ring, Story, Warmup, warmupLoad } from './pictures';
 import { Sound } from './sound';
 import { Stage } from './stage';
 import './host.css';
 
 type Window = 'people' | 'join' | 'skip' | null;
+
+/** A new step does not listen to "Next" at once, see `next`. */
+const SETTLE_MS = 800;
 
 export interface HostProps {
   session: Session<HostView>;
@@ -37,14 +40,23 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
   const joinAt = joinOrigin.replace(/^https?:\/\//, '');
   const toggleSound = () => {
     if (sound) player.current!.switchOff();
-    else player.current!.switchOn();
+    else {
+      player.current!.switchOn();
+      // So that it can be tried out before anybody is there.
+      player.current!.chime();
+    }
     setSound(!sound);
   };
   const fullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   };
+  const began = useRef({ at: view.at, time: 0 });
+  if (began.current.at !== view.at) began.current = { at: view.at, time: Date.now() };
   const next = () => {
+    // A clicker is easily pressed twice, and a clock may run out just before the press. There
+    // is no way back, so a press right after a change is taken as meant for the step before.
+    if (Date.now() - began.current.time < SETTLE_MS) return;
     // Browsers allow sound from the first click, and a game with ringing phones needs it.
     if (online && view.kind === 'lobby' && sound === null) toggleSound();
     send({ t: 'next', at: view.at });
@@ -74,7 +86,7 @@ export function HostScreen({ session, joinOrigin, online }: HostProps) {
     else if (key === 'l') send({ t: 'setup', lang: otherLang(view.lang) });
     else if (key === 'n') setOpen(open === 'people' ? null : 'people');
     else if (key === 'j') setOpen(open === 'join' ? null : 'join');
-    else if (key === 'k' && view.chapter !== 'winter' && view.chapter !== 'end' && view.kind !== 'lobby') setOpen('skip');
+    else if (key === 'k' && canSkip(view)) setOpen('skip');
     else if (key === 'a') showAnswer();
     else return;
     e.preventDefault();

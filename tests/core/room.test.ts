@@ -5,7 +5,7 @@ import { pairOfSeat } from '../../src/core/customers';
 import { DAYS, helpingMove, MOVES, placeFor, SEASONS, type DayId } from '../../src/core/scenario';
 import { buildScript, ALL_PARTS } from '../../src/core/script';
 import type { HostView, PlayerView } from '../../src/core/view';
-import { autoplay, playThrough, World, type Screen } from './world';
+import { autoplay, goTo, playThrough, World, type Screen } from './world';
 
 function game(players: number, seed: number, style: (i: number) => Style = () => RANDOM) {
   const world = new World();
@@ -84,8 +84,12 @@ describe('a complete game', () => {
     const days = seen.filter((v) => v.kind === 'result').map((v) => v.outcome!);
     expect(review!.contractBill).toBeCloseTo(days.reduce((sum, d) => sum + d.contractBill, 0));
     expect(review!.redispatchBill).toBeCloseTo(days.reduce((sum, d) => sum + d.redispatchBill, 0));
-    for (const phone of phones) expect(phone.view!.tally!.score).toBeGreaterThanOrEqual(0);
-    for (const phone of phones) expect(phone.view!.tally!.score).toBeLessThanOrEqual(100);
+    for (const phone of phones) {
+      const { market, know, deliver, score } = phone.view!.tally!;
+      expect(score).toBe(Math.round((100 * (market.got + know.got + deliver.got)) / (market.of + know.of + deliver.of)));
+      expect(score).toBeGreaterThanOrEqual(0);
+      expect(score).toBeLessThanOrEqual(100);
+    }
   });
 
   it('can be finished without any phone at all', () => {
@@ -170,6 +174,15 @@ describe('winter and summer', () => {
     expect(placeFor('summer', 'less')).toBe('hemweg');
     expect(MOVES[helpingMove('winter')]).toEqual({ place: 'kadijk', action: 'less' });
     expect(MOVES[helpingMove('summer')]).toEqual({ place: 'kadijk', action: 'more' });
+  });
+
+  it('have the same cable, also when more people have come in since', () => {
+    const { world, host } = game(10, 1);
+    goTo(world, host, 'result:winter1/show');
+    const { cable } = host.view!.facts!;
+    for (let i = 0; i < 15; i++) world.join(`Late ${i}`);
+    goTo(world, host, 'auction:summer/open');
+    expect(host.view!.facts).toMatchObject({ cable, companies: 25, request: 25 });
   });
 
   it('give the cheap customer in Kadijk to somebody else', () => {

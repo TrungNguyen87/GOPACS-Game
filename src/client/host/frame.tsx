@@ -82,6 +82,9 @@ function Key({ sign, label, onClick, pressed, class: extra = '', disabled, child
   );
 }
 
+/** The auction is the start of everything, and after the last screen there is nothing left. */
+export const canSkip = (view: HostView): boolean => view.kind !== 'lobby' && view.chapter !== 'winter' && view.kind !== 'reality';
+
 export function ControlBar({ view, joinAt, onNext, send, sound, onSound, onPeople, onJoin, onFull, onSkip, serverNow }: {
   view: HostView;
   joinAt: string;
@@ -109,15 +112,13 @@ export function ControlBar({ view, joinAt, onNext, send, sound, onSound, onPeopl
         <span style={{ fontSize: Math.max(20, Math.min(27, 860 / joinAt.length)) }}>{joinAt}</span>
         <b>{view.code}</b>
       </button>
-      <div class="bar-done">
-        {counted && (
-          <>
-            <progress max={Math.max(1, counted.of)} value={counted.n} aria-hidden="true" />
-            <span>{(view.ask ? t.controls.answered : t.controls.done)(counted.n, counted.of)}</span>
-          </>
-        )}
+      <div class="bar-status">
+        {counted && <progress max={Math.max(1, counted.of)} value={counted.n} aria-hidden="true" />}
+        <p>
+          {counted && <b>{(view.ask ? t.controls.answered : t.controls.done)(counted.n, counted.of)}</b>}
+          {!lobby && kind !== 'reality' && <span>{t.controls.left(view.minutes)}</span>}
+        </p>
       </div>
-      <span class="bar-left">{!lobby && kind !== 'reality' && t.controls.left(view.minutes)}</span>
       <div class="bar-keys">
         {/* In the lobby the language is one of the settings. */}
         {!lobby && (
@@ -128,7 +129,7 @@ export function ControlBar({ view, joinAt, onNext, send, sound, onSound, onPeopl
         <Key sign="people" label={`${t.controls.people} (N)`} onClick={onPeople}>{view.people.length}</Key>
         <Key sign={sound ? 'sound' : 'mute'} label={`${sound ? t.controls.sound.on : t.controls.sound.off} (S)`} pressed={sound} onClick={onSound} />
         <Key sign="full" label={`${t.controls.fullscreen} (F)`} onClick={onFull} />
-        {!lobby && view.chapter !== 'winter' && kind !== 'reality' && <Key sign="skip" label={`${t.controls.skip} (K)`} onClick={onSkip} />}
+        {canSkip(view) && <Key sign="skip" label={`${t.controls.skip} (K)`} onClick={onSkip} />}
         {clock && !holding && <Key label={`${t.controls.longer} (+)`} onClick={() => send({ t: 'longer' })}>{t.controls.longer}</Key>}
         {clock && !holding && (
           <Key sign={pausedLeft !== null ? 'play' : 'pause'} label={`${pausedLeft !== null ? t.controls.resume : t.controls.pause} (P)`} onClick={() => send({ t: pausedLeft !== null ? 'resume' : 'pause' })} />
