@@ -8,6 +8,7 @@ import { connectTo, useJoinOrigin } from '../room';
 import { useAwake, useSession, type Session } from '../session';
 import { isLang, startLang, TextContext, TEXTS, usePageLang, useT } from '../text/lang';
 import { Connecting } from '../ui/connecting';
+import { Safe } from '../ui/safe';
 import { Corner, Cover, Foot, hasClock, Strip } from './frame';
 import { useSounds } from './hear';
 import { Scene } from './scene';
@@ -66,7 +67,7 @@ function Picture({ view, joinOrigin, serverNow, online, children }: PictureProps
               <>
                 <Strip view={view} />
                 <main key={view.beat} class={view.past ? 'past' : hasClock(view) ? 'has-clock' : ''}>
-                  <Scene view={view} serverNow={serverNow} joinOrigin={joinOrigin} online={online} />
+                  <Safe at={`${view.at} ${view.past}`}><Scene view={view} serverNow={serverNow} joinOrigin={joinOrigin} online={online} /></Safe>
                   <Corner view={view} serverNow={serverNow} />
                 </main>
                 <Foot view={view} joinOrigin={joinOrigin} serverNow={serverNow} />

@@ -57,6 +57,7 @@ function Guess({ view, send }: PanelProps) {
   const G = t.phone.guess;
   const [mine, setMine] = useState<boolean | null>(null);
   const holds = mine ?? view.guess!.holds;
+  const ask = G.ask[view.day === 'tennet' ? 'tennet' : levelOf(view)!];
   const pick = (next: boolean) => {
     setMine(next);
     remember(guessKey(view), next ? '1' : '0');
@@ -65,9 +66,9 @@ function Guess({ view, send }: PanelProps) {
   return (
     <>
       <Title>{G.h}</Title>
-      <p class="question-text">{G.ask[levelOf(view)!]}</p>
+      <p class="question-text">{ask}</p>
       <Choice
-        name="guess" legend={G.ask[levelOf(view)!]} list value={holds === null ? null : Number(holds)} onPick={(n) => pick(n === 1)}
+        name="guess" legend={ask} list value={holds === null ? null : Number(holds)} onPick={(n) => pick(n === 1)}
         options={[{ value: 1, label: <><b><Sign name="yes" /></b>{G.yes}</> }, { value: 0, label: <><b><Sign name="no" /></b>{G.no}</> }]}
       />
       <p class="note">{holds === null ? G.points(POINTS.guess) : t.phone.ask.saved}</p>
@@ -154,7 +155,7 @@ function Deliver({ view, send, serverNow }: PanelProps) {
     return ready || down ? <>{t.span(hour.hour)}<small>{Math.max(1, Math.ceil((hour.startsAt - now) / 1000))}</small></> : H.wait(t.f.clock(hour.hour));
   };
   return (
-    <div class={`hold-panel${running && since === null ? ' go' : ''}`}>
+    <div class={`hold-panel${running && since === null ? ' go' : ''}${tooEarly && since !== null ? ' early' : ''}`}>
       <ol class="hour-line">
         {hours.map((h) => (
           <li key={h.hour} class={`${h.mine ? 'mine' : ''}${now >= h.startsAt && now < h.startsAt + HOUR_MS ? ' now' : ''}`}>{h.mine && <Sign name="hold" />}{t.f.clock(h.hour)}</li>

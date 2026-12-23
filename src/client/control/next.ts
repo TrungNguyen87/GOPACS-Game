@@ -1,3 +1,4 @@
+import { TURNS } from '../../core/script';
 import type { ControlView } from '../../core/view';
 import type { Words } from './words.en';
 
@@ -75,9 +76,14 @@ export function clockFace(view: ControlView, seconds: number | null, since: numb
   if (view.endsAt === null) return face(view.kind === 'lobby' ? '' : C.since(minSec(since)), null);
   if (view.reading) return face(C.reading);
   if (view.kind === 'call') return face(C.ring);
-  if (view.stage === 'talk' || view.kind === 'explain') return face(C.talk);
-  return face(view.stage === 'letgo' ? C.by : C.open);
+  if (view.stage === 'talk') return face(C.talk);
+  if (TURNS.some((turn) => turn === view.stage)) return face(C.tap);
+  return face(view.kind === 'explain' || view.stage === 'letgo' ? C.by : C.open);
 }
+
+/** What is left at this moment. It goes with a request for more time, so that two presses at once count as one. */
+export const timeLeft = ({ endsAt, pausedLeft }: Pick<ControlView, 'endsAt' | 'pausedLeft'>, now: number): number =>
+  Math.round(Math.max(0, pausedLeft ?? (endsAt === null ? 0 : endsAt - now)));
 
 /** The server gives 20 seconds more only where players have a clock, also just after it has run out. */
 export const canLengthen = (view: ControlView): boolean => !isDelivering(view) && !view.reading && (view.endsAt !== null || view.pausedLeft !== null || view.over);

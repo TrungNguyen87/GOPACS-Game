@@ -117,7 +117,7 @@ export function Debate({ view }: SceneProps) {
       <Work class="talk">
         <Head view={view} />
         <Talkers who="both" />
-        <Hint key={view.at} text={D.hint} />
+        <Later key={view.at} class="hint-line" ms={HINT_MS}>{D.hint}</Later>
       </Work>
     );
   }
@@ -134,30 +134,34 @@ function Twice({ view }: { view: ScreenView }) {
   const votes = [
     { say: D.earlier, part: earlier },
     { say: D.before, part: before },
-    { say: D.after, part: all > 0 ? counts![right!]! / all : null },
+    // When nearly everybody was right at once, there was no second vote.
+    { say: before === null ? D.only : D.after, part: all > 0 ? counts![right!]! / all : null },
   ];
   return (
     <Work class="shown-twice">
       <Head view={view} sub={false} />
       <div class="two">
-        <div class="twice"><Door open /><h2>{D.then}</h2></div>
-        <div class="twice"><Door open={false} /><h2>{D.now}</h2></div>
+        {[D.then, D.now].map(({ time, answer }, i) => <div key={time} class="twice"><Door open={i === 0} /><div><b class="num">{time}</b><h2>{answer}</h2></div></div>)}
       </div>
       <ul class="votes">
         {votes.map(({ say, part }, i) => part !== null && <li key={i}><span>{say(t.f.pct(part))}</span><i><em style={{ width: `${part * 100}%` }} /></i></li>)}
       </ul>
+      <Later class="why" ms={view.past ? 0 : WHY_MS}>{D.why}</Later>
     </Work>
   );
 }
 
 /** Help that comes only when the talking has gone on for a while. */
 const HINT_MS = 15_000;
+/** First somebody in the room tries to explain it. */
+const WHY_MS = 12_000;
 
-function Hint({ text }: { text: string }) {
-  const [shown, show] = useState(false);
+/** Comes later, in a place that was kept free for it. */
+function Later({ ms, class: extra, children }: { ms: number; class: string; children: ComponentChildren }) {
+  const [shown, show] = useState(ms === 0);
   useEffect(() => {
-    const timer = setTimeout(() => show(true), HINT_MS);
+    const timer = setTimeout(() => show(true), ms);
     return () => clearTimeout(timer);
   }, []);
-  return <p class={`hint-line${shown ? ' on' : ''}`}>{text}</p>;
+  return <p class={`${extra} later${shown ? ' on' : ''}`}>{children}</p>;
 }

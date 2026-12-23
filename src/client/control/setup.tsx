@@ -39,12 +39,7 @@ export function Setup({ view, lang, onLang, send, joinOrigin, online, onLend }: 
             <p class="hint">{S.twice}</p>
           </Step>
         )}
-        {online && (
-          <Step sign="sound" title={S.test}>
-            <p>{S.testS}</p>
-            <button type="button" class="ctl-key" disabled={!seen} onClick={() => send({ t: 'signal', what: 'test' })}><Sign name="bell" /> {S.test}</button>
-          </Step>
-        )}
+        {/* High on the page: with this out of sight, people start a game that is too long. */}
         <Step sign="clock" title={S.long}>
           <div class="pick" role="group" aria-label={S.long}>
             {CHOICES.map((l) => <button key={l} type="button" aria-pressed={l === chosen} onClick={() => send({ t: 'setup', parts: LENGTHS[l] })}>{S.longS(l)}</button>)}
@@ -59,6 +54,12 @@ export function Setup({ view, lang, onLang, send, joinOrigin, online, onLend }: 
             </ul>
           )}
         </Step>
+        {online && (
+          <Step sign="sound" title={S.test}>
+            <p>{S.testS}</p>
+            <button type="button" class="ctl-key" disabled={!seen} onClick={() => send({ t: 'signal', what: 'test' })}><Sign name="bell" /> {S.test}</button>
+          </Step>
+        )}
         <Step sign="arrow" title={S.how}>
           <div class="pick" role="group" aria-label={S.how}>
             <button type="button" aria-pressed={!view.auto} onClick={() => send({ t: 'setup', auto: false })}>{w.mode.hand}</button>

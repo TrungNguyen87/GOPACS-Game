@@ -174,6 +174,8 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
       ping = setInterval(checkAlive, PING_EVERY_MS);
       handlers.onStatus('open');
       if (unsure.length > 0) checkAlive();
+      // A sign of life at once: only from the first one on can the server notice that this phone has fallen silent.
+      else ws.send('ping');
     };
     ws.onmessage = (event) => {
       attempt = 0;

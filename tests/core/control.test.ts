@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { CAREFUL } from '../../src/core/bots';
 import { LENT_MS } from '../../src/core/protocol';
-import type { PlayerView } from '../../src/core/view';
-import { goTo, World } from './world';
+import { Random } from '../../src/core/random';
+import type { ControlView, PlayerView } from '../../src/core/view';
+import { ALL, autoplay, goTo, longer, World, type Screen } from './world';
 
 describe('the big screen', () => {
   it('needs no key, shows the game, and cannot touch it', () => {
@@ -99,6 +101,7 @@ describe('what the control screen can do with the big screen', () => {
     const host = world.host();
     const wall = world.wall();
     const anna = world.join('Anna');
+    world.join('Bram');
     goTo(world, host, 'award:winter/show');
     const then = wall.view!;
     goTo(world, host, 'question:early/open');
@@ -111,13 +114,55 @@ describe('what the control screen can do with the big screen', () => {
     // The clock waits, but whoever had not answered yet still can.
     anna.send({ t: 'answer', at: 'question:early/open', pick: 1 });
     expect(anna.view!.ask!.pick).toBe(1);
+    const left = host.view!.pausedLeft!;
+    world.pass(600_000);
     host.send({ t: 'look', beat: null });
     world.pass(300);
     expect(wall.view).toMatchObject({ at: 'question:early/open', past: false });
+    // And the clock goes on where it was: nobody has to think of that.
+    expect(host.view).toMatchObject({ pausedLeft: null, again: null });
+    expect(host.view!.endsAt! - world.now).toBe(left - 300);
     // Not something that is still to come.
     host.send({ t: 'look', beat: 'debate:late' });
     world.pass(300);
     expect(host.view!.past).toBe(false);
+  });
+
+  it('tells the control screen what the room is looking at again, with the answers', () => {
+    const world = new World();
+    const host = world.host();
+    const wall = world.wall();
+    const anna = world.join('Anna');
+    goTo(world, host, 'question:cheapest/open');
+    anna.send({ t: 'answer', at: 'question:cheapest/open', pick: 1 });
+    goTo(world, host, 'call:evening/shown');
+    expect(host.view!.again).toBeNull();
+    host.send({ t: 'look', beat: 'question:cheapest' });
+    world.pass(300);
+    const { again } = host.view!;
+    expect(again).toMatchObject({ at: 'question:cheapest/shown', past: true, peek: { right: 2, counts: [0, 1, 0] } });
+    const { peek, ...picture } = again!;
+    expect({ ...wall.view!, minutes: 0, done: null, people: [] }).toEqual({ ...picture, minutes: 0, done: null, people: [] });
+  });
+
+  it('never shows a step again that the room has not seen to the end', () => {
+    const world = new World();
+    const host = world.host();
+    world.join('Anna');
+    goTo(world, host, 'award:winter/show');
+    expect(host.view!.played).toEqual(['warmup', 'meet', 'level:ahead', 'who:winter', 'auction:winter', 'question:cheapest', 'award:winter']);
+    host.send({ t: 'jump', at: 'award:winter/show', over: 'level' });
+    world.pass(300);
+    expect(host.view!.at).toBe('gate/show');
+    // These steps are behind us, but there is nothing to see on them.
+    for (const beat of ['call:evening', 'question:early', 'result:evening', 'done:ahead']) {
+      host.send({ t: 'look', beat });
+      world.pass(300);
+      expect(host.view, beat).toMatchObject({ past: false, shows: 'gate/show' });
+    }
+    host.send({ t: 'look', beat: 'award:winter' });
+    world.pass(300);
+    expect(host.view!.shows).toBe('award:winter/show');
   });
 
   it('gives away nothing of the present when it shows the past', () => {
@@ -144,6 +189,132 @@ describe('what the control screen can do with the big screen', () => {
     host.send({ t: 'setup', sound: false });
     world.pass(300);
     expect(wall.view!.sound).toBe(false);
+  });
+});
+
+describe('a break or a look back', () => {
+  const start = (at: string, auto = false) => {
+    const world = new World();
+    const host = world.host();
+    const wall = world.wall();
+    world.join('Anna');
+    if (auto) host.send({ t: 'setup', auto: true });
+    goTo(world, host, at);
+    return { world, host, wall };
+  };
+  const press = (world: World, host: Screen<ControlView>, msg: object) => {
+    host.send(msg as Record<string, unknown>);
+    world.pass(200);
+  };
+
+  it('holds up an automatic game, however long it takes, and lets it go on afterwards', () => {
+    for (const [away, back] of [[{ t: 'cover', what: 'break' }, { t: 'cover', what: null }], [{ t: 'look', beat: 'result:evening' }, { t: 'look', beat: null }]]) {
+      const { world, host, wall } = start('done:ahead/show', true);
+      world.pass(5_000);
+      press(world, host, away!);
+      const left = host.view!.pausedLeft!;
+      expect(left).toBeGreaterThan(10_000);
+      world.pass(900_000);
+      expect(host.view).toMatchObject({ at: 'done:ahead/show', pausedLeft: left });
+      press(world, host, back!);
+      expect(wall.view).toMatchObject({ at: 'done:ahead/show', cover: null, past: false });
+      expect(host.view!.endsAt! - world.now).toBe(left - 200);
+      world.pass(left);
+      expect(host.view!.at).toBe('gate/show');
+    }
+  });
+
+  it('also ends with the key that starts the clock again', () => {
+    for (const away of [{ t: 'cover', what: 'break' }, { t: 'look', beat: 'result:evening' }]) {
+      const { world, host, wall } = start('done:ahead/show', true);
+      press(world, host, away);
+      press(world, host, { t: 'resume' });
+      expect(wall.view).toMatchObject({ at: 'done:ahead/show', cover: null, past: false });
+      expect(host.view!.endsAt).not.toBeNull();
+    }
+  });
+
+  it('goes on behind the join code, for people who come back from a break', () => {
+    const { world, host } = start('done:ahead/show', true);
+    press(world, host, { t: 'cover', what: 'break' });
+    press(world, host, { t: 'cover', what: 'join' });
+    world.pass(600_000);
+    expect(host.view).toMatchObject({ at: 'done:ahead/show', cover: 'join', endsAt: null });
+    press(world, host, { t: 'cover', what: null });
+    expect(host.view!.endsAt).not.toBeNull();
+    // Without a break the code is only something extra on the screen.
+    press(world, host, { t: 'cover', what: 'join' });
+    expect(host.view!.endsAt).not.toBeNull();
+  });
+
+  it('does not start a clock that the game master had stopped', () => {
+    const { world, host } = start('question:cheapest/open');
+    press(world, host, { t: 'pause' });
+    const left = host.view!.pausedLeft;
+    press(world, host, { t: 'cover', what: 'break' });
+    press(world, host, { t: 'cover', what: null });
+    expect(host.view).toMatchObject({ endsAt: null, pausedLeft: left });
+  });
+
+  it('can be when the game becomes automatic: the time to read begins when the room is back', () => {
+    const { world, host } = start('done:ahead/show');
+    press(world, host, { t: 'cover', what: 'break' });
+    press(world, host, { t: 'setup', auto: true });
+    world.pass(600_000);
+    expect(host.view).toMatchObject({ at: 'done:ahead/show', cover: 'break', endsAt: null });
+    press(world, host, { t: 'cover', what: null });
+    expect(host.view!.endsAt! - world.now).toBeGreaterThan(10_000);
+    // By hand again in the middle of a break: then nothing goes on by itself.
+    press(world, host, { t: 'cover', what: 'break' });
+    press(world, host, { t: 'setup', auto: false });
+    press(world, host, { t: 'cover', what: null });
+    expect(host.view).toMatchObject({ endsAt: null, pausedLeft: null });
+  });
+
+  it('gives extra time that only begins when the room is back', () => {
+    const { world, host } = start('question:cheapest/open');
+    world.pass(60_000);
+    expect(host.view!.over).toBe(true);
+    press(world, host, { t: 'cover', what: 'break' });
+    longer(host);
+    world.pass(300_000);
+    expect(host.view).toMatchObject({ over: false, pausedLeft: 20_000 });
+    press(world, host, { t: 'cover', what: null });
+    expect(host.view!.endsAt! - world.now).toBe(19_800);
+  });
+});
+
+describe('what only the control screen knows', () => {
+  it('how many of the others have said whether the line will hold', () => {
+    const world = new World();
+    const host = world.host();
+    const phones = Array.from({ length: 12 }, (_, i) => world.join(`P${i}`));
+    goTo(world, host, 'auction:winter/open');
+    phones.forEach((p, i) => p.send(i < 6 ? { t: 'bid', at: 'auction:winter/open', action: 'less', margin: 0, final: true } : { t: 'out', at: 'auction:winter/open' }));
+    goTo(world, host, 'hold:evening/ready');
+    const free = phones.filter((p) => p.view!.tickets.length === 0);
+    expect(host.view!.guessed).toEqual({ n: 0, of: free.length });
+    free[0]!.send({ t: 'guess', at: 'hold:evening/ready', holds: true });
+    world.pass(300);
+    expect(host.view!.guessed).toEqual({ n: 1, of: free.length });
+    goTo(world, host, 'hold:evening/run');
+    expect(host.view!.guessed).toBeNull();
+  });
+
+  it('is not sent to the big screen or to a phone', () => {
+    const world = new World(ALL);
+    const host = world.host();
+    const wall = world.wall();
+    const anna = world.join('Anna');
+    autoplay(anna, new Random(1), CAREFUL);
+    goTo(world, host, 'result:evening/show');
+    host.send({ t: 'look', beat: 'question:early' });
+    world.pass(300);
+    for (const screen of [wall, anna]) {
+      const keys = Object.keys(screen.view!);
+      for (const own of ['again', 'played', 'guessed', 'peek', 'screens', 'lentUntil']) expect(keys).not.toContain(own);
+    }
+    expect(Object.keys(wall.view!)).not.toContain('waiting');
   });
 });
 

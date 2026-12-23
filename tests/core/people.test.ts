@@ -231,6 +231,62 @@ describe('coming back after a crash of the server', () => {
   });
 });
 
+describe('a phone that falls asleep without saying goodbye', () => {
+  it('is given up after a minute and a half, so that nobody waits for it', () => {
+    const world = new World();
+    const host = world.host();
+    const [anna, bram] = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'auction:winter/open');
+    bram.asleepSince = world.now;
+    anna.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: 10, final: true });
+    world.pass(60_000);
+    expect(host.view).toMatchObject({ at: 'auction:winter/open', waiting: ['Bram'] });
+    world.pass(20_000);
+    goTo(world, host, 'question:cheapest/open');
+    world.pass(12_000);
+    anna.send({ t: 'answer', at: 'question:cheapest/open', pick: 1 });
+    world.pass(2_500);
+    // Every message of somebody else is a reason to look who is still there.
+    expect(bram.closed).toBe(true);
+    expect(host.view).toMatchObject({ over: true, waiting: [] });
+    expect(host.view!.people.map((p) => p.online)).toEqual([true, false]);
+    // Whoever wakes up simply comes back, with the same company.
+    const again = world.open<PlayerView>();
+    again.send({ t: 'join', token: 'token-Bram' });
+    expect(again.view).toMatchObject({ name: 'Bram', pair: bram.view!.pair });
+  });
+
+  it('is not given up when it only has nothing to say', () => {
+    const world = new World();
+    const host = world.host();
+    const phones = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'auction:winter/request');
+    world.pass(3600_000);
+    host.send({ t: 'next', at: 'auction:winter/request' });
+    world.pass(300);
+    expect(phones.map((p) => [p.closed, p.view!.at])).toEqual([[false, 'auction:winter/open'], [false, 'auction:winter/open']]);
+  });
+
+  it('gets its finger lifted when it comes back, until it says that it still holds', () => {
+    const world = new World();
+    const host = world.host();
+    const old = world.join('Anna', 'a');
+    goTo(world, host, 'warmup/cook');
+    const lit = () => {
+      world.pass(200);
+      return host.view!.people[0]!.lit;
+    };
+    old.send({ t: 'hold', down: true });
+    expect(lit()).toBe(true);
+    // The new connection is there before the server knows that the old one is gone.
+    const again = world.open<PlayerView>();
+    again.send({ t: 'join', token: 'a' });
+    expect(lit()).toBe(false);
+    again.send({ t: 'hold', down: true });
+    expect(lit()).toBe(true);
+  });
+});
+
 describe('leaving', () => {
   it('nobody has to wait for a phone that is gone', () => {
     const world = new World();

@@ -94,6 +94,8 @@ export class GameRoom extends DurableObject<Env> {
         }
       },
       close: (ws) => ws.close(4000, 'removed'),
+      beat: (ws) => this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0,
+      hangUp: (ws) => ws.close(4001, 'silent'),
       identify: (ws, who) => ws.serializeAttachment(who),
       save: () => storage.kv.put('room', room.serialise()),
       wakeAt: (time) => {

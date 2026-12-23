@@ -98,7 +98,7 @@ describe('the cue cards', () => {
         expect(say, view.at).not.toMatch(/undefined|NaN/);
         expect(say.length, view.at).toBeLessThanOrEqual(240);
         expect(cue.name.length, cue.name).toBeLessThanOrEqual(44);
-        for (const line of [cue.watch, cue.dont, ...(cue.asks ?? []).flatMap((x) => [x.q, x.a])]) if (line) expect(line.length, view.at).toBeLessThanOrEqual(150);
+        for (const line of [cue.watch, cue.agreed, cue.dont, ...(cue.asks ?? []).flatMap((x) => [x.q, x.a])]) if (line) expect(line.length, view.at).toBeLessThanOrEqual(150);
       }
     }
   });

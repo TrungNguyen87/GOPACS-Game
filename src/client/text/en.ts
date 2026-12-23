@@ -1,11 +1,11 @@
 import type { CustomerKind } from '../../core/customers';
 import type { QuestionId } from '../../core/questions';
 import type { Action, DayId, Level, Place, Season } from '../../core/scenario';
-import type { DebriefCard, Section } from '../../core/script';
-import type { Facts } from '../../core/view';
+import type { DebriefCard, Section, Turn } from '../../core/script';
+import type { Facts, Strength } from '../../core/view';
 import { formats } from './format';
 
-const { eur, num, pct, clock, list, date } = formats('en');
+const { eur, num, fine, pct, clock, list, date } = formats('en');
 
 /** Amounts in a question are those of this game, so every part of it is a function. */
 interface QuestionText {
@@ -35,7 +35,7 @@ export const en = {
   // ------------------------------------------------------------ the two levels and their rounds
   level: {
     ahead: { n: 'Level 1', name: 'Day-ahead', sub: 'The day before: contracts' },
-    intra: { n: 'Level 2', name: 'Intraday', sub: 'The day itself: redispatch' },
+    intra: { n: 'Level 2', name: 'Intraday', sub: 'Market closed: redispatch' },
   } satisfies Record<Level, { n: string; name: string; sub: string }>,
   part: { start: 'Start', ahead: 'Level 1 · Day-ahead', intra: 'Level 2 · Intraday', end: 'Looking back' } satisfies Record<Section, string>,
   round: (n: number) => `round ${n}`,
@@ -43,7 +43,7 @@ export const en = {
     evening: 'A winter evening',
     tennet: 'TenneT calls too',
     sunday: 'A sunny Sunday',
-    eagles: 'Eagles',
+    eagles: 'Sea eagles',
     frost: 'Colder than forecast',
     clouds: 'The clouds stay away',
   } satisfies Record<DayId, string>,
@@ -79,21 +79,21 @@ export const en = {
       points: 'With or without a contract: everybody can take part.',
     },
     /** Level 2 has a secret until the second vote: that every MW needs its opposite. */
-    secret: 'It is the day itself. Something unexpected is coming.',
+    secret: 'Something unexpected is coming. Solve it together before the hour comes.',
   },
 
   /** The four sentences this game exists for. */
   lessons: [
     { key: 'Place', text: 'The cable is full in one place. The country has enough electricity.' },
     { key: 'Contract', text: 'In the auction you sell a promise, not electricity. The call comes before 07:00, the day before.' },
-    { key: 'Redispatch', text: 'On the day itself every MW here needs its opposite elsewhere. The grid operator pays the difference.' },
+    { key: 'Redispatch', text: 'Once the day-ahead market has closed, every MW here needs its opposite elsewhere. The grid operator pays the difference.' },
     { key: 'Meter', text: 'The meter has the last word, every quarter-hour.' },
   ],
   /** The same four, as somebody would say them to a neighbour. */
   heard: [
     'One cable is full, in one place',
     'The auction gives a contract; the call comes the day before',
-    'On the day itself: every MW needs its opposite elsewhere',
+    'After the market has closed: every MW needs its opposite elsewhere',
     'The meter checks what you deliver',
   ],
 
@@ -130,14 +130,15 @@ export const en = {
       why: () => 'The auction awards a contract. The call comes later: before 07:00, the day before.',
     },
     opposite: {
-      ask: () => 'Today a bakery is paid to use less power. Why must a greenhouse across town use more at the same moment?',
-      options: () => ['The country must always use as much power as it makes', 'The greenhouse has a cheaper contract', 'It does not have to: using less is enough', 'I do not know yet'],
+      // Without a hint that something has to: that is what the room finds out in level 2.
+      ask: () => 'Today a bakery is paid to use less power. Does anything have to happen elsewhere at that moment?',
+      options: () => ['Yes, somebody must use more', 'Yes, somebody must use less too', 'No, using less is enough', 'I do not know yet'],
       why: () => 'Everybody has already bought and sold for today, and the country was in balance. So every MW less here needs its opposite somewhere else.',
     },
     cheapest: {
       ask: (f) => `The lowest bid is only ${eur(f.decoyPrice)}, from a fast-charging station. Does it win a contract?`,
       options: () => ['Yes, the lowest price wins', 'No, the lowest price never wins', 'You cannot tell from the price alone'],
-      why: (f) => `It can only stop for ${num(f.decoyHours * 60)} minutes. The grid operator needs at least ${num(f.minHours * 60)}.`,
+      why: (f) => `The fast-charging station can only stop for ${num(f.decoyHours * 60)} minutes. The grid operator needs at least ${num(f.minHours * 60)} minutes.`,
     },
     early: {
       // Without contracts there is nothing to call, but the question is worth asking.
@@ -145,7 +146,7 @@ export const en = {
         ? `It is 06:52, the day before. Suppose Kadijk uses ${num(f.need)}\u00a0MW less tomorrow. Must somebody elsewhere use ${num(f.need)}\u00a0MW more?`
         : `It is 06:52, the day before. Kadijk will use ${num(f.call)}\u00a0MW less tomorrow. Must somebody elsewhere use ${num(f.call)}\u00a0MW more?`),
       options: () => ['Yes, MW for MW', 'No'],
-      why: () => 'The day-ahead market is open until 12:00. Whoever was called simply buys less, and the market takes care of the rest.',
+      why: () => 'Until 12:00 everybody can buy power for tomorrow on the day-ahead market. Whoever was called simply buys less, and the market takes care of the rest.',
     },
     late: {
       ask: (f) => `It is 16:00, on the day itself. Kadijk must use ${num(f.need)}\u00a0MW less. Must somebody elsewhere use ${num(f.need)}\u00a0MW more?`,
@@ -222,8 +223,8 @@ export const en = {
         { name: 'Meter', sub: 'per quarter-hour' },
       ],
       intra: [
-        { name: '12:00', sub: 'day-ahead market closed' },
-        { name: '15:00', sub: 'redispatch opens' },
+        { name: '12:00 day before', sub: 'day-ahead market closed' },
+        { name: 'Redispatch', sub: 'day before, from 15:00' },
         { name: 'Orders', sub: 'until 45 min before' },
         { name: 'Deliver', sub: 'at your hour' },
         { name: 'Meter', sub: 'per quarter-hour' },
@@ -277,6 +278,7 @@ export const en = {
       s: 'They can shift their power use: a bit less now, or a bit more. You sell that for them.',
       job: 'This job exists: congestion service provider (CSP).',
       units: 'MW is how much power you use at one moment. 1\u00a0MW for one hour is 1\u00a0MWh.',
+      example: 'example',
     },
     who: {
       h: (load: number, limit: number) => `A winter evening. At 20:00 Kadijk wants ${num(load)}\u00a0MW. The cable carries ${num(limit)}.`,
@@ -287,6 +289,8 @@ export const en = {
       h: { winter: 'The grid operator asks for help', summer: 'A new flex request: now for MORE' } satisfies Record<Season, string>,
       openH: 'The auction is open: sign your bid',
       openS: (mw: number, action: Action) => `${num(mw)}\u00a0MW ${action} wanted in Kadijk. The lowest prices go first.`,
+      overH: 'The auction is closed.',
+      overS: 'Now the grid operator decides.',
       poster: 'Flex request',
       since: 'GOPACS Auctions, new since October 2026',
       once: 'Once, months before. For years.',
@@ -313,6 +317,7 @@ export const en = {
       sameLater: 'same price, later',
       tooShort: (minutes: number) => `only ${minutes} min`,
       full: 'cable full',
+      axes: 'height: price per MWh, width: MW',
     },
     award: {
       h: 'First: does it fit? Then: what does it cost?',
@@ -326,7 +331,9 @@ export const en = {
       again: { h: 'And now: your own grid operator', s: 'A second message for the same day.' },
       picked: (n: number, of: number) => `${n} of ${of} picked up`,
       h: 'A promise is a promise',
-      s: (n: number, mw: number, action: Action, hour: number) => `${companies(n)} will use ${num(mw)}\u00a0MW ${action} tomorrow at ${clock(hour)}. No new bids: ${n === 1 ? 'its contract is' : 'their contracts are'} activated.`,
+      s: (n: number, mw: number, action: Action, hour: number) =>
+        `${companies(n)} will use ${num(mw)}\u00a0MW ${action} tomorrow at ${clock(hour)}${action === 'less' ? `. No new bids: ${n === 1 ? 'its contract is' : 'their contracts are'} called.` : ': solar power that does not need the cable.'}`,
+      two: { h: 'Two messages for one day', s: (n: number) => `The same ${n === 1 ? 'company was' : `${companies(n)} were`} called twice. Which message counts?` },
       nobody: 'There are no contracts to call. The cable stays too full.',
     },
     gate: {
@@ -339,20 +346,22 @@ export const en = {
       closed: 'Closed',
     },
     surprise: {
-      eagles: { time: '16:00', h: 'Sea eagles!', s: (mw: number) => `Protected sea eagles fly over, so at 19:00 the wind turbines in Kadijk stand still. The wind farm has already bought other power for that hour, and it must come through the cable: ${num(mw)}\u00a0MW too much.` },
-      frost: { time: '21:00', h: 'Colder than forecast', s: (mw: number) => `All heat pumps will run at full power. The suppliers have already bought the extra power. At 19:00 that is ${num(mw)}\u00a0MW too much for the cable.` },
+      eagles: { time: '16:00', h: 'Sea eagles!', s: (mw: number) => `Protected sea eagles fly over, so at 19:00 the wind turbines in Kadijk stand still. The wind farm had already sold its power, so it bought other power. That comes through the cable: ${num(mw)}\u00a0MW too much.` },
+      frost: { time: '21:00', h: 'Colder than forecast', s: (mw: number) => `All heat pumps will run at full power. The suppliers have already bought the extra power. At 19:00 tomorrow that is ${num(mw)}\u00a0MW too much for the cable.` },
       clouds: { time: '11:00', h: 'The clouds stay away', s: (mw: number) => `More sun than forecast. The extra solar power is already sold. At 14:00 Kadijk sends out ${num(mw)}\u00a0MW more than the cable carries.` },
       late: 'Too late for a normal call: that had to be done by 07:00 the day before. What was called still counts.',
     },
     debate: {
-      talk: 'The room is divided. Convince your neighbour!',
-      hint: 'What closed at 12:00?',
+      talk: 'What did your neighbour vote? Convince each other!',
+      hint: 'What closed at 12:00 yesterday?',
       again: 'Vote again',
       shown: 'Same question, different time, different answer',
-      then: 'At 06:52: no, the market was still open.',
-      now: 'At 16:00: yes, MW for MW.',
+      then: { time: '06:52, the day before', answer: 'No, the market was still open.' },
+      now: { time: '16:00, the day itself', answer: 'Yes, MW for MW.' },
+      why: 'Everybody had already bought and sold. So what goes away here must be added elsewhere.',
       before: (part: string) => `Right in the first vote: ${part}`,
       after: (part: string) => `Right in the second vote: ${part}`,
+      only: (part: string) => `Right in the vote: ${part}`,
       earlier: (part: string) => `Right in level 1: ${part}`,
     },
     order: {
@@ -393,7 +402,7 @@ export const en = {
       forTennet: (hour: string) => `${hour} for TenneT`,
       contract: 'called',
     },
-    beam: { country: 'the country in balance', off: 'the country out of balance', rule: 'Use and generation in the whole country must be equal at every moment.' },
+    beam: { country: 'the country in balance', nearly: 'the country nearly in balance', off: 'the country out of balance', rule: 'Use and generation in the whole country must be equal at every moment.' },
     money: { operator: 'Grid operator', sellers: 'Sellers', buyers: 'Buyers', companies: 'Companies with a contract', nobody: 'Nobody else is needed', difference: 'pays the difference' },
     messages: { replaced: 'replaced', complete: 'This message is complete.' },
     hold: {
@@ -413,18 +422,21 @@ export const en = {
       ok: 'OK',
       tennet: 'for the high-voltage grid',
       toGo: (x: string) => `${x} to go`,
+      tooMuch: 'too much',
     },
     result: {
       ok: 'You held the line!',
       notOk: 'The line did not hold',
       shortAhead: (mw: number) => `${num(mw)}\u00a0MW had no contract. The grid operator now has to buy that on the day itself.`,
-      shortIntra: (mw: number) => `${num(mw)}\u00a0MW too few orders. In reality the grid operator can now order companies to switch off.`,
+      shortIntra: (mw: number, season: Season) => `${num(mw)}\u00a0MW too few orders. In reality the grid operator can now order ${season === 'winter' ? 'companies' : 'solar farms'} to switch off.`,
       notDelivered: 'Not everybody delivered what they had promised.',
+      nearly: 'Not everything was delivered, but at least nine tenths. That is enough.',
       country: 'Cable fine. Country not: the other side delivered too little.',
       promised: 'promised',
       metered: 'metered',
       bill: { ahead: 'The contracts cost', intra: 'Redispatch cost' } satisfies Record<Level, string>,
-      perMwh: (x: number) => `${eur(x)} per MWh solved`,
+      perMwh: (x: number) => `${eur(x)} per MWh`,
+      earlier: (x: number) => `In level 1: ${eur(x)} per MWh`,
     },
     story: {
       h: 'Summer. A sunny Sunday.',
@@ -438,7 +450,7 @@ export const en = {
         ahead: { yes: 'Enough bids for the whole flex request.', no: 'Too few bids for the whole flex request.' },
         intra: { yes: 'Every time enough orders on both sides.', no: 'Not every time enough orders on both sides.' },
       } satisfies Record<Level, { yes: string; no: string }>,
-      delivered: { yes: 'What was promised was delivered.', no: 'Not everything that was promised was delivered.', none: 'Nothing was promised.' },
+      delivered: { yes: 'At least nine tenths of what was promised was delivered.', no: 'Not everything that was promised was delivered.', none: 'Nothing was promised.' },
       understood: (part: string) => `${part} knew whether somebody elsewhere had to use more.`,
       unasked: 'The key question was left out.',
       held: 'held',
@@ -467,12 +479,13 @@ export const en = {
       deliver: 'Most reliable',
       of: (x: number) => `${x}% of the points`,
       others: (n: number) => (n === 1 ? 'and 1 other' : `and ${n} others`),
+      several: (n: number) => `${n} players`,
     },
     debrief: {
       clocks: { h: 'Why did one question get two answers?', a: 'At 06:52 the day-ahead market was still open: whoever was called simply bought less. At 16:00 everybody had already bought and sold, so the balance had to be repaired MW for MW.' },
       money: { h: 'Who paid whom?', a: 'Contract: the grid operator pays the company it calls. Redispatch: the buyers pay, the sellers are paid, and the grid operator adds the difference.' },
       auction: { h: 'What would you say to this colleague?', a: 'No: it auctions contracts, usually for years. The call comes later, before 07:00 on the day before. The day-ahead auction for electricity at 12:00 is something else.' },
-      choice: { h: 'Contract or redispatch: what suits your own organisation?', a: '' },
+      choice: { h: 'Contract or redispatch: what suits a company that you know?', a: '' },
       bill: { h: 'What did it cost, and who pays in the end?', a: 'The grid operator pays first, and passes the costs on in the grid tariffs. So in the end everybody pays.' },
       left: { h: 'What this game left out', a: '' },
     } satisfies Record<DebriefCard, { h: string; a: string }>,
@@ -486,19 +499,19 @@ export const en = {
       atCost: 'Redispatch if everybody had asked only their costs',
       waited: 'The MW of level 1, if bought on the\u00a0day\u00a0itself',
       choice: {
-        contract: ['One bid or deal, for years', 'Also paid for being available', 'Called the day before: you must deliver', 'No opposite order needed'],
+        contract: ['One bid or deal, for years', 'In reality also paid for being available', 'Called the day before: you must deliver', 'No opposite order needed'],
         redispatch: ['You place an order when you like', 'Paid only if your order is used', 'You decide again every day', 'Needs an opposite order elsewhere'],
       },
       left: [
         'Generators can help too: a solar farm makes less, a gas plant makes more.',
         'A real call is a limit: at most, or at least, so many MW on your connection.',
-        'How well a MW helps depends on where it is. In the game every MW in Kadijk counts fully.',
+        'How well a MW helps depends on its place. In the game all MW in Kadijk count fully.',
         'Real contracts combine fees: per month, per call and per quarter-hour delivered.',
-        'After a real bid you hear from the grid operator within 14 days. How they weigh bids is not public.',
+        'In the game several companies win, each at its own price, and you hear at once. In reality it can take 14 days, and how bids are weighed is not public.',
         'Failing to deliver can cost you money in reality. In the game you only lose the fee.',
-        'The power price changes every quarter-hour. In the game it is always €150.',
+        'Companies and prices are invented. The real power price changes every quarter-hour.',
         'You can place redispatch orders from 15:00 the day before, through a trading platform (ETPA, EPEX\u00a0SPOT) or TenneT. There is an intraday market too, where companies trade among themselves.',
-        'A grid operator acts long before the lights go out. Its official name is now system operator.',
+        'Grid operators act long before the lights go out. The official name is system operator.',
       ],
     },
     reality: {
@@ -525,8 +538,9 @@ export const en = {
     sheet: {
       h: 'How does this game work?',
       s: [
+        'The goal: together you keep the cable to Kadijk under its limit. You earn your own points with good prices, right answers and delivery.',
         'You look after two customers. They can shift their power use, and you sell that for them.',
-        'Level 1 is the day before. You sell a promise in an auction. Does your phone ring? Then you have to deliver.',
+        'Level 1 is the day before. Months earlier you sell a promise in an auction. Does your phone ring? Then you have to deliver.',
         'Level 2 is the day itself. Something unexpected happens, and you place an order.',
         'The big screen tells the story. Your phone tells you when it is your turn.',
       ],
@@ -537,7 +551,7 @@ export const en = {
     join: {
       name: 'Your first name',
       go: 'Join',
-      privacy: 'Only for this game. Everything is deleted within a day.',
+      privacy: 'Only for this game. Everything is deleted the next day.',
       full: 'This game is full.',
       removed: 'You were removed from this game.',
       noRoom: 'There is no game with this code. Check the letters on the big screen.',
@@ -570,7 +584,7 @@ export const en = {
       go: 'Got it',
       season: { winter: 'Winter again: your customers have their winter costs.', summer: 'Summer: your customers have other costs now.' } satisfies Record<Season, string>,
     },
-    state: { free: 'free', promised: 'contract', idle: 'not called', called: 'called', sold: 'sold', bought: 'bought' },
+    state: { free: 'free', bid: 'bid made', order: 'order placed', promised: 'contract', idle: 'not called', called: 'called', sold: 'sold', bought: 'bought' },
     moves: {
       who: 'Which button helps Kadijk?',
       auction: 'Which promise helps Kadijk now?',
@@ -593,8 +607,10 @@ export const en = {
     bid: {
       promise: (mw: number, action: Action) => `“If you call me, I will use ${num(mw)}\u00a0MW ${action}.”`,
       profit: 'Profit you ask',
-      safe: 'safe',
-      greedy: 'greedy',
+      safe: 'small profit, safe',
+      greedy: 'big profit, greedy',
+      less: 'less profit',
+      more: 'more profit',
       costs: 'costs',
       power: 'power',
       plus: 'profit',
@@ -640,28 +656,46 @@ export const en = {
       rank: (n: number, of: number) => `The cheapest is called first. You are number ${n} of ${of}.`,
       unsigned: 'You did not sign, but your last price counted.',
       lost: 'No contract',
-      lostS: 'For now your phone stays silent. In level 2 everybody can take part again.',
+      lostS: 'For now your phone stays silent. Later in the game you can take part again.',
       none: 'You did not bid',
       noneS: 'The price on your screen was only an example.',
     },
     judge: {
-      free: 'Too few others joined in: any price would have won.',
-      exact: 'You asked exactly the highest price that could win.',
-      exactBuy: 'You offered exactly the lowest price that could win.',
-      could: (x: string) => `You could have asked ${x}.`,
-      couldBuy: (x: string) => `You could have paid only ${x}.`,
-      couldGet: (x: string) => `You could even have been paid ${x}.`,
-      greedy: (mine: string, limit: string) => `You asked ${mine}. The highest price that won was ${limit}.`,
-      greedyBuy: (mine: string, limit: string) => `You offered ${mine}. The lowest price that won was ${limit}.`,
-      greedyGet: (mine: string, limit: string) => `You wanted to be paid ${mine}. The lowest price that won was ${limit}.`,
-      tied: 'Same price as the last winner, but that bid came first. Bad luck, good price.',
-      unlucky: 'Your customer’s costs were too high to win. There was nothing you could do.',
-      stayed: (x: string) => `A price of ${x} could have won.`,
-      stayedRight: 'With your customers there was nothing to win.',
+      free: 'Too few others joined in: any price would have been accepted.',
+      even: (x: string) => `Too few others joined in: even ${x} would have been accepted.`,
+      exact: 'Exactly right: no other price would have earned you more.',
+      part: (x: string, mw: number) => `For ${x}, GOPACS would have used ${num(mw)}\u00a0MW of your order. Then you would have earned more.`,
+      /** A better price would have been accepted too, and why. */
+      could: {
+        bid: (x: string) => `You could have asked ${x}: without you, the cheaper ones were not enough.`,
+        sell: (x: string) => `You could have asked ${x}: without you, the cheaper ones were not enough.`,
+        buy: (x: string) => `You could have paid only ${x}: without you, too few others paid more.`,
+        get: (x: string) => `You could even have been paid ${x}: without you, too few others paid more.`,
+      },
+      greedy: {
+        bid: (mine: string, limit: string) => `You asked ${mine}. The highest price that won was ${limit}.`,
+        sell: (mine: string, limit: string) => `You asked ${mine}. The last price in was ${limit}.`,
+        buy: (mine: string, limit: string) => `You offered ${mine}. The last price in was ${limit}.`,
+        /** Price below zero: the buyer gets money. Did the winners pay something, or did they ask for less? */
+        get: (mine: string, limit: string, pays: boolean) => `You wanted to be paid ${mine}. ${pays ? `The winners paid instead: at least ${limit}.` : `The winners asked for ${limit} at most.`}`,
+      },
+      tied: {
+        bid: 'Same price as the last winner, but that bid came first. Bad luck, good price.',
+        order: (x: string) => `Same price (${x}) as the last order used, but that one came first. Bad luck, good price.`,
+      },
+      unlucky: 'Your customer’s costs were too high this time. There was nothing you could do.',
+      stayed: (x: string) => `A price of ${x} would have been accepted.`,
+      stayedRight: 'With your customers there was nothing to earn.',
       empty: 'Nobody was chosen: there was nobody on the other side.',
       short: (mw: number, need: number) => `Your price was not the problem: the other side offered only ${num(mw)} of the ${num(need)}\u00a0MW.`,
-      points: (n: number) => `+${n} points`,
     },
+    points: {
+      plain: (n: number) => (n > 0 ? `+${n} points` : `${n} points`),
+      tried: (n: number) => `+${n} points for taking part`,
+      deliver: (n: number) => `+${n} points for delivering`,
+    },
+    uncounted: 'This one does not count for your score.',
+    helped: 'Your phone had no connection, so the computer did this for you. It does not count for your score.',
     call: {
       operator: 'Grid operator',
       tennet: 'TenneT',
@@ -669,6 +703,7 @@ export const en = {
       accept: 'Accept',
       must: 'You signed a contract. You cannot refuse.',
       accepted: 'Accepted',
+      called: 'Called',
       missed: 'You did not pick up, but a contract counts anyway.',
       then: (hours: readonly string[]) => `Tomorrow at ${list(hours)} you hold the button: four seconds per hour.`,
       two: 'Two messages for one day. Which one counts?',
@@ -677,25 +712,26 @@ export const en = {
       silentNone: 'No contract, no call. In a moment you say whether the line will hold.',
       other: 'Phones are ringing…',
     },
-    ticket: { contract: 'Contract', redispatch: 'Redispatch', get: (x: string) => `${x} per MWh`, pay: (x: string) => `you pay ${x} per MWh` },
+    ticket: { contract: 'Contract', redispatch: 'Redispatch', get: (x: string) => `you get ${x} per MWh`, pay: (x: string) => `you pay ${x} per MWh` },
     ask: {
       saved: 'You may still change it.',
       right: 'Right!',
-      wrong: 'Not quite',
-      tried: (n: number) => `+${n} points for taking part`,
+      wrong: 'Not right',
+      answer: 'Right answer:',
       none: 'No answer this time',
       talk: 'Convince your neighbour!',
       yours: 'You said',
       again: 'Vote again',
       before: (letter: string) => `First you chose ${letter}. Do you stay with it, or not?`,
       notVoted: 'You have not voted yet.',
-      earlier: (answer: string) => `In level 1 you said: ${answer}.`,
+      /** The question of level 1, where the answer was no. */
+      earlier: (right: boolean): string => (right ? 'In level 1 (06:52) you said: No. That was right then.' : 'In level 1 (06:52) you said: Yes. The right answer then was No.'),
     },
     gate: { h: 'The day-ahead market is closed', s: 'With or without a contract: in this level both your customers can take part.' },
     match: { chosen: 'Your order is used!', part: (n: number, of: number) => `GOPACS needs only ${num(n)} of your ${num(of)}\u00a0MW.`, not: 'Your order is not used', none: 'You placed no order', unplaced: 'You did not place it, but your last price counts.', wait: 'In a moment you see whether your order is used.' },
     guess: {
       h: 'You have nothing to deliver this time',
-      ask: { ahead: 'Will the others keep the cable under its limit?', intra: 'Will the others keep the cable and the country in order?' } satisfies Record<Level, string>,
+      ask: { ahead: 'Will the others keep the cable under its limit?', tennet: 'Will the others hold the line at both hours, 18:00 and 20:00?', intra: 'Will the others keep the cable and the country in order?' } satisfies Record<Level | 'tennet', string>,
       yes: 'Yes, the line holds',
       no: 'No, it goes wrong',
       points: (n: number) => `Right? Then you get ${n} points.`,
@@ -717,7 +753,7 @@ export const en = {
       wait: (hour: string) => `Wait for ${hour}`,
       now: 'HOLD NOW',
       down: 'Holding…',
-      early: 'Too early: let go first',
+      early: 'Too early. Let go and press again.',
       over: 'Done',
       tap: 'Cannot hold? Tap here.',
       tapOn: 'Tap the button to hold, again to let go.',
@@ -728,9 +764,15 @@ export const en = {
       none: 'Nothing delivered',
       quarters: (n: number, of: number) => `${n} of ${of} quarter-hours`,
       profit: (x: string) => `Profit for your customers: ${x}`,
+      how: {
+        contract: (mwh: number, price: string, costs: string) => `${fine(mwh)}\u00a0MWh × (${price} − ${costs} costs)`,
+        sell: (mwh: number, price: string, power: string, costs: string) => `${fine(mwh)}\u00a0MWh × (${price} − ${power} power − ${costs} costs)`,
+        buy: (mwh: number, power: string, costs: string, price: string, gets: boolean) => `${fine(mwh)}\u00a0MWh × (${power} power − ${costs} costs ${gets ? `+ ${price} received` : `− ${price} paid`})`,
+      },
       /** What the own thumb meant for the others: on the full cable, or on the other side. */
-      helped: { relief: (mw: number) => `Your ${num(mw)}\u00a0MW helped to keep the cable under its limit.`, counter: (mw: number) => `Your ${num(mw)}\u00a0MW helped to keep the country in balance.` },
-      missed: { relief: 'While you did not hold, your MW stayed on the cable. That time is not paid.', counter: 'While you did not hold, the country was out of balance. That time is not paid.', tennet: 'While you did not hold, the high-voltage grid stayed too full. That time is not paid.' },
+      helped: { relief: (mw: number) => `Your ${num(mw)}\u00a0MW relieved the cable.`, counter: (mw: number) => `Your ${num(mw)}\u00a0MW helped the balance of the country.` },
+      missed: { relief: 'While you did not hold, your MW stayed on the cable. That time earns you nothing.', counter: 'While you did not hold, the country was out of balance. That time earns you nothing.', tennet: 'While you did not hold, the high-voltage grid stayed too full. That time earns you nothing.' },
+      early: 'You pressed too early and did not let go. Then your hour does not count.',
       tennet: (mw: number) => `Your ${num(mw)}\u00a0MW helped the high-voltage grid.`,
       score: 'Your score so far',
       scoreOf: 'of the points you could get',
@@ -741,6 +783,7 @@ export const en = {
       held: (n: number, of: number) => `Held: ${n} of ${of} quarter-hours`,
       nothing: 'Nothing to deliver in this level',
       score: 'Your score in this level',
+      game: (x: string) => `Whole game so far: ${x}`,
     },
     explain: {
       down: 'Put your phone face down',
@@ -748,7 +791,7 @@ export const en = {
       forgot: 'What did your neighbour forget?',
       nothing: 'Nothing!',
       thanks: 'Thank you',
-      only: 'Only for listeners. Tap all that apply.',
+      only: { swap: 'Only for listeners, on the right. Tap all that apply.', last: 'Only for listeners, on the left. Tap all that apply.' } satisfies Record<Turn, string>,
       done: 'Done',
     },
     final: {
@@ -759,7 +802,12 @@ export const en = {
       know: 'Insight',
       deliver: 'Delivery',
       keep: 'Remember this',
-      week: 'Explain it to a colleague next week.',
+      week: 'Next week, explain it to somebody who was not here.',
+      best: {
+        market: 'You are one of the players with the best nose for prices in this room.',
+        know: 'You are one of the players with the best insight in this room.',
+        deliver: 'You are one of the most reliable players in this room.',
+      } satisfies Record<Strength, string>,
     },
   },
 

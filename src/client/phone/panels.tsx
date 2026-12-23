@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { QUESTIONS } from '../../core/questions';
 import { SEASONS, type DayId } from '../../core/scenario';
 import { POINTS, type BidResult } from '../../core/score';
-import { cardOf } from '../../core/script';
+import { cardOf, type Turn } from '../../core/script';
 import type { Earning, PhoneAsk, PlayerView } from '../../core/view';
 import { ACTIONS, LOOK, PLACES } from '../areas';
 import { City } from '../art/city';
@@ -10,7 +11,7 @@ import { levelOf, NO_FACTS } from '../reads';
 import { recall, remember } from '../storage';
 import { useT } from '../text/lang';
 import { Choice } from '../ui/controls';
-import { AuctionPanel, Offer, OrderPanel } from './bid';
+import { AuctionPanel, Offer, OrderPanel, sawExample } from './bid';
 import { LevelCard } from './card';
 import { HoldPanel, ReadyPanel } from './hold';
 import { Costs, Effect, HoldButton, LookUp, MoveGrid, Points, TicketCard, Title, useHolding, type PanelProps, type Send } from './parts';
@@ -49,11 +50,12 @@ function CallPanel({ view, send }: PanelProps) {
       <section class="message-box"><h2>{from}</h2>{list.map((x) => <TicketCard key={x.i} ticket={x} />)}</section>
     );
     const tennet = view.day === 'tennet';
+    const missed = view.missed || ringing !== null;
     // Two messages for one day: which one counts is the question that follows.
     const next = !tennet ? C.then(tickets.map((x) => t.f.clock(x.hour))) : stage === 'tennet' ? undefined : C.two;
     return (
       <>
-        <Title sub={ringing ? C.missed : next}>{C.accepted}</Title>
+        <Title sub={missed ? [C.missed, next].filter(Boolean).join(' ') : next}>{missed ? C.called : C.accepted}</Title>
         {tennet && message(C.tennet, tickets.slice(0, 1))}
         {stage !== 'tennet' && message(C.operator, tickets)}
       </>
@@ -207,10 +209,12 @@ function AskPanel({ view, send }: PanelProps) {
     return (
       <div class={`verdict ${pick === right ? 'good' : ''}`}>
         <h1>{pick === null ? A.none : <><Sign name={pick === right ? 'yes' : 'no'} /> {pick === right ? A.right : A.wrong}</>}</h1>
-        <p class="answer"><b>{letterOf(right)}</b><span>{names[right]}</span></p>
+        {/* Directly under a cross, the right answer looks like the wrong one. So first what was said, and then a label. */}
+        {pick !== null && pick !== right && <p>{A.yours}: <strong>{letterOf(pick)}. {names[pick]}</strong></p>}
+        <p class="answer"><b>{letterOf(right)}</b><span>{pick !== right && <small>{A.answer} </small>}{names[right]}</span></p>
         <p>{t.q[q].why(facts)}</p>
-        {earlier !== null && <p class="earlier">{A.earlier(names[earlier]!)}</p>}
-        <Points n={points} tried={pick !== right} />
+        {earlier !== null && <p class="earlier">{A.earlier(earlier === QUESTIONS.early.right)}</p>}
+        <Points n={points} why={pick === right ? 'plain' : 'tried'} />
       </div>
     );
   }
@@ -235,21 +239,26 @@ function AskPanel({ view, send }: PanelProps) {
 
 // ---------------------------------------------------------------- how good was the price?
 
-/** One sentence of feedback on a price: what was possible, and why. */
-function useJudge(): (r: BidResult, buying: boolean) => string {
+/** Feedback on a price: what was possible, and why. A bid is for a contract; an order sells or buys. */
+function useJudge(): (r: BidResult, what: 'bid' | 'sell' | 'buy') => string {
   const t = useT();
   const J = t.phone.judge;
   const { eur } = t.f;
-  return ({ price, limit, chosen, free, tied, points }, buying) => {
+  return ({ price, limit, best, used, tied, points }, what) => {
     if (limit === null) return J.empty;
     if (price === null) return points === null ? J.stayedRight : J.stayed(eur(limit));
-    if (free && price === limit) return J.free;
-    if (chosen && price === limit) return buying ? J.exactBuy : J.exact;
     // Below zero a buyer gets money too.
-    if (chosen) return buying && limit < 0 ? J.couldGet(eur(-limit)) : (buying ? J.couldBuy : J.could)(eur(limit));
-    if (tied) return J.tied;
+    const get = what === 'buy' && (best ? limit : price) < 0;
+    if (best) {
+      if (best.next === null) return price === limit ? J.free : J.even(eur(limit));
+      if (price === limit) return J.exact;
+      // Another price would have changed how much of the order was used.
+      if (used !== best.mw) return J.part(eur(limit), best.mw);
+      return what === 'bid' ? J.could.bid(eur(limit)) : get ? J.could.get(eur(-limit)) : J.could[what](eur(limit));
+    }
+    if (tied) return what === 'bid' ? J.tied.bid : J.tied.order(eur(price));
     if (points === null) return J.unlucky;
-    return buying && price < 0 ? J.greedyGet(eur(-price), eur(limit)) : (buying ? J.greedyBuy : J.greedy)(eur(price), eur(limit));
+    return get ? J.greedy.get(eur(-price), eur(Math.abs(limit)), limit >= 0) : J.greedy[what](eur(price), eur(limit));
   };
 }
 
@@ -266,9 +275,9 @@ function AwardPanel({ view }: PanelProps) {
       {bid && !c.signed && <p>{A.unsigned}</p>}
       {c.chosen && <p class="answer">{A.wonS(c.mw, t.f.eur(c.price!))}</p>}
       {c.rank && <p>{A.rank(c.rank.n, c.rank.of)}</p>}
-      {!c.chosen && <p>{bid ? A.lostS : A.noneS}</p>}
-      <p>{judge(c, false)}</p>
-      <Points n={c.points} />
+      {!c.chosen && (bid || sawExample(view)) && <p>{bid ? A.lostS : A.noneS}</p>}
+      <p>{judge(c, 'bid')}</p>
+      <Points n={c.points} helped={view.helped} />
     </div>
   );
 }
@@ -285,9 +294,9 @@ function MatchPanel({ view }: PanelProps) {
     <div class={`verdict ${o.chosen ? 'redispatch' : ''}`}>
       <h1>{o.chosen ? M.chosen : o.price === null ? M.none : M.not}</h1>
       {ticket ? <TicketCard ticket={ticket} /> : <Offer view={view} action={o.action} />}
-      {o.chosen && o.filled < o.mw && <p>{M.part(o.filled, o.mw)}</p>}
-      <p>{o.short === null ? judge(o, o.action === 'more') : t.phone.judge.short(o.short, view.facts!.need)}</p>
-      <Points n={o.points} />
+      {o.chosen && o.used < o.mw && <p>{M.part(o.used, o.mw)}</p>}
+      <p>{o.short === null ? judge(o, o.action === 'more' ? 'buy' : 'sell') : t.phone.judge.short(o.short, view.facts!.need)}</p>
+      <Points n={o.points} helped={view.helped} />
     </div>
   );
 }
@@ -305,12 +314,27 @@ function useMeaning(view: PlayerView): (e: Earning) => string {
   };
 }
 
+/** Where the profit comes from. All hours of one day have the same price. */
+function useHow(view: PlayerView): (earnings: readonly Earning[]) => string {
+  const t = useT();
+  const { eur } = t.f;
+  const H = t.phone.result.how;
+  return (earnings) => {
+    const { why, action, price, own } = earnings[0]!;
+    const { power } = view.facts!;
+    const mwh = earnings.reduce((sum, e) => sum + (e.mw * e.quarters.filter(Boolean).length) / e.quarters.length, 0);
+    if (why !== 'redispatch') return H.contract(mwh, eur(price), eur(own));
+    return action === 'less' ? H.sell(mwh, eur(price), eur(power), eur(own - power)) : H.buy(mwh, eur(power), eur(power - own), eur(Math.abs(price)), price < 0);
+  };
+}
+
 function ResultPanel({ view }: PanelProps) {
   const t = useT();
   const R = t.phone.result;
   const meaning = useMeaning(view);
   const earnings = view.earnings ?? [];
   const profit = earnings.reduce((sum, e) => sum + e.profit, 0);
+  const how = useHow(view);
   return (
     <>
       <Title>{R.h}</Title>
@@ -321,11 +345,11 @@ function ResultPanel({ view }: PanelProps) {
           <div key={e.i} class={`metered ${e.why === 'redispatch' ? 'redispatch' : 'contract'}`}>
             <p><b class="num">{t.span(e.hour)}</b><span>{n === e.quarters.length ? R.all : n === 0 ? R.none : R.quarters(n, e.quarters.length)}</span></p>
             <ol>{e.quarters.map((ok, i) => <li key={i} class={ok ? 'ok' : ''}><Sign name={ok ? 'yes' : 'no'} /></li>)}</ol>
-            <p>{meaning(e)}</p>
+            <p>{e.early ? R.early : meaning(e)}</p>
           </div>
         );
       })}
-      {earnings.length > 0 && <p class="profit">{R.profit(t.f.eur(profit))}</p>}
+      {earnings.length > 0 && <><p class="profit">{R.profit(t.f.eur(profit))} <small>{how(earnings)}</small></p><Points n={view.delivered} why="deliver" helped={view.helped} /></>}
       <Score label={R.score} score={view.tally!.score} />
     </>
   );
@@ -342,7 +366,7 @@ function Guessed({ view }: { view: PlayerView }) {
     <div class={`verdict ${right ? 'good' : ''}`}>
       <h1><Sign name={right ? 'yes' : 'no'} /> {right ? G.right : G.wrong}</h1>
       <p>{t.phone.ask.yours}: {guess.holds ? G.yes : G.no}</p>
-      {right && <Points n={POINTS.guess} />}
+      <Points n={right ? POINTS.guess : 0} />
     </div>
   );
 }
@@ -357,13 +381,14 @@ function DonePanel({ view }: PanelProps) {
   const t = useT();
   const D = t.phone.done;
   const level = levelOf(view)!;
-  const { deals, of, quarters, held, profit } = view.deeds!;
+  const { deals, of, quarters, held, profit, game } = view.deeds!;
   return (
     <>
       <div class="level-end">
         <h1>{t.wall.done.h[level]}</h1>
         <b class="num">{t.f.pct(view.tally!.score / 100)}</b>
         <p>{D.score} <small>{t.phone.result.scoreOf}</small></p>
+        {level === 'intra' && <p>{D.game(t.f.pct(game / 100))}</p>}
       </div>
       <ul class="deeds">
         {of > 0 && <li><Sign name={level === 'ahead' ? 'pen' : 'tag'} />{D.deals[level](deals, of)}</li>}
@@ -397,11 +422,11 @@ function ExplainPanel({ view, send }: PanelProps) {
   const { stage, heard } = view;
   if (stage !== 'swap' && stage !== 'last') return stage === 'shown' ? <LookUp /> : <FaceDown />;
   if (heard !== null) return <div class="done-card"><Sign name="yes" /><h1>{t.phone.explain.thanks}</h1></div>;
-  return <Forgotten send={send} />;
+  return <Forgotten key={stage} at={view.at} turn={stage} send={send} />;
 }
 
 /** The listener marks what was not said, and sends it in one go. */
-function Forgotten({ send }: { send: Send }) {
+function Forgotten({ at, turn, send }: { at: string; turn: Turn; send: Send }) {
   const t = useT();
   const E = t.phone.explain;
   const [missed, setMissed] = useState<readonly number[]>([]);
@@ -410,13 +435,13 @@ function Forgotten({ send }: { send: Send }) {
   const sent = useRef(false);
   const report = () => {
     sent.current = true;
-    send({ t: 'heard', items: t.heard.map((_, i) => i).filter((i) => !marked.current.includes(i)) });
+    send({ t: 'heard', at, items: t.heard.map((_, i) => i).filter((i) => !marked.current.includes(i)) });
   };
   // Whoever was still marking when the clock stopped has been listening too.
   useEffect(() => () => { if (!sent.current && marked.current.length > 0) report(); }, []);
   return (
     <>
-      <Title sub={E.only}>{E.forgot}</Title>
+      <Title sub={E.only[turn]}>{E.forgot}</Title>
       <div class="forgot">
         {t.heard.map((line, i) => (
           <button key={i} type="button" aria-pressed={missed.includes(i)} onClick={() => setMissed(missed.includes(i) ? missed.filter((x) => x !== i) : [...missed, i])}>
@@ -439,6 +464,7 @@ function EndPanel({ view }: PanelProps) {
   return (
     <>
       <Title>{F.h(view.name)}</Title>
+      {view.best.map((strength) => <p key={strength} class="effect good"><Sign name="star" /><span>{F.best[strength]}</span></p>)}
       <div class="final-score"><p><span>{F.score} <small>{F.scoreOf}</small></span><b class="num">{t.f.pct(score / 100)}</b></p><ul>{part(F.market, market)}{part(F.know, know)}{part(F.deliver, deliver)}</ul></div>
       {/* Not before the last screen: these lines answer the questions that the room is talking about. */}
       {view.kind === 'reality' && (

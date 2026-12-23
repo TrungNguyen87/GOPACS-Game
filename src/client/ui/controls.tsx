@@ -41,7 +41,7 @@ export function Choice<T extends string | number>({ name, legend, options, value
 }
 
 /** From safe to greedy: how much profit to ask on top of the costs. */
-export function Margin({ value, onChange, max, step, label, from, to, tone }: {
+export function Margin({ value, onChange, max, step, label, from, to, less, more, tone }: {
   value: number;
   onChange: (value: number) => void;
   max: number;
@@ -50,17 +50,20 @@ export function Margin({ value, onChange, max, step, label, from, to, tone }: {
   /** Words at both ends. */
   from: string;
   to: string;
+  /** What the two buttons do, for a voice. */
+  less: string;
+  more: string;
   tone: Tone;
 }) {
   const set = (v: number) => onChange(Math.min(max, Math.max(0, v)));
   return (
     <div class={`margin ${tone}`} style={{ '--part': value / max }}>
-      <button type="button" onClick={() => set(value - step)} disabled={value <= 0} aria-label={`− €${step}`}>−</button>
+      <button type="button" onClick={() => set(value - step)} disabled={value <= 0} aria-label={`€${step} ${less}`}>−</button>
       <div>
         <input type="range" min="0" max={max} step={step} value={value} aria-label={label} aria-valuetext={`€${value}`} onInput={(e) => set(Number(e.currentTarget.value))} />
         <p aria-hidden="true"><span>{from}</span><span>{to}</span></p>
       </div>
-      <button type="button" onClick={() => set(value + step)} disabled={value >= max} aria-label={`+ €${step}`}>+</button>
+      <button type="button" onClick={() => set(value + step)} disabled={value >= max} aria-label={`€${step} ${more}`}>+</button>
     </div>
   );
 }
@@ -183,6 +186,16 @@ export function Hold({ onHold, done, tone, lock = false, disabled = false, child
       <span>{children(down)}</span>
     </button>
   );
+}
+
+/** The server clock, for what moves while the view stays the same. */
+export function useNow(serverNow: () => number, every: number): number {
+  const [now, setNow] = useState(serverNow);
+  useEffect(() => {
+    const id = setInterval(() => setNow(serverNow()), every);
+    return () => clearInterval(id);
+  }, []);
+  return now;
 }
 
 /** Whole seconds until `endsAt` on the server clock. */

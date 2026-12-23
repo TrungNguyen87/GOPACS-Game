@@ -3,7 +3,7 @@ import { Random } from '../../src/core/random';
 import { CAREFUL, RANDOM, SILENT, type Style } from '../../src/core/bots';
 import { pairOfSeat } from '../../src/core/customers';
 import { DAY_IDS, DAYS, helpingMove, MOVES, placeFor, type DayId } from '../../src/core/scenario';
-import { buildScript, LENGTHS, minutesOf, SECTIONS, type Parts } from '../../src/core/script';
+import { buildScript, LENGTHS, minutesOf, PART_KEYS, SECTIONS, type Parts } from '../../src/core/script';
 import type { ControlView, PlayerView, ScreenView } from '../../src/core/view';
 import { ALL, autoplay, goTo, playThrough, watchThrough, World, type Screen } from './world';
 
@@ -71,7 +71,7 @@ function checkEverything(world: World, host: ControlView, phones: Screen<PlayerV
 
 /** Everybody who knows the code can open a big screen, so it may not know more than the room. */
 function checkWall(wall: ScreenView, control: ControlView) {
-  const { me, auto, waiting, peek, next, jumps, screens, shows, controls, lentUntil, ...same } = JSON.parse(JSON.stringify(control)) as ControlView;
+  const { me, auto, waiting, peek, next, jumps, screens, played, shows, again, guessed, controls, lentUntil, ...same } = JSON.parse(JSON.stringify(control)) as ControlView;
   // Names only while the room waits for them, and nothing that leads from a price to a person.
   const people = ['lobby', 'warmup'].includes(wall.kind) ? same.people : [];
   expect(JSON.parse(JSON.stringify(wall))).toEqual({ ...same, people, role: 'screen' });
@@ -101,10 +101,12 @@ describe('a complete game', () => {
     // The closing review is the sum of the days as the room saw them, and each level is half of that.
     const days = seen.filter((v) => v.kind === 'result');
     for (const level of ['ahead', 'intra'] as const) {
-      const agreed = days.filter((v) => v.section === level).map((v) => v.outcome!.agreed);
+      const outcomes = days.filter((v) => v.section === level).map((v) => v.outcome!);
       const bill = review!.bills[level];
-      expect(bill?.mwh ?? 0).toBeCloseTo(agreed.reduce((sum, a) => sum + a.mwh, 0));
-      expect(bill?.paid ?? 0).toBeCloseTo(agreed.reduce((sum, a) => sum + a.bill, 0));
+      // A contract is paid for what the meter saw; redispatch as it was agreed.
+      const mwh = outcomes.map((o) => (level === 'ahead' ? o.metered : o.agreed.mwh));
+      expect(bill?.mwh ?? 0).toBeCloseTo(mwh.reduce((sum, x) => sum + x, 0));
+      expect(bill?.paid ?? 0).toBeCloseTo(outcomes.reduce((sum, o) => sum + o.bill, 0));
     }
     const [ahead, intra] = seen.filter((v) => v.kind === 'done').map((v) => v.level!);
     expect([...ahead!.rounds, ...intra!.rounds]).toEqual(review!.days);
@@ -212,6 +214,18 @@ describe('the timeline', () => {
     expect(host.view!.parts).toEqual(parts);
     const seen = playThrough(world, host, (view) => checkEverything(world, view, phones));
     expect([...new Set(seen.map((v) => v.beat))]).toEqual(buildScript(parts).map((b) => b.id));
+  });
+
+  it('works in every combination of parts', () => {
+    const every = Array.from({ length: 64 }, (_, n) => Object.fromEntries(PART_KEYS.map((key, i) => [key, (n & (1 << i)) > 0])) as unknown as Parts);
+    for (const parts of every) {
+      const { world, host, phones } = game(3, 11, () => CAREFUL, parts);
+      const seen = playThrough(world, host, (view) => {
+        for (const phone of phones) expect(phone.view!.at).toBe(view.at);
+      });
+      expect([...new Set(seen.map((v) => v.beat))], JSON.stringify(parts)).toEqual(buildScript(parts).map((b) => b.id));
+      expect(noBadNumbers(seen.at(-1))).toBe(true);
+    }
   });
 
   it('starts with a game of three quarters of an hour', () => {

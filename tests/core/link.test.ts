@@ -77,6 +77,10 @@ afterEach(() => {
 const answer = (at: string) => ({ t: 'answer', at, pick: 1 }) as const;
 
 describe('the connection of a phone', () => {
+  it('gives a sign of life at once, so that the server knows from then on when it falls silent', () => {
+    expect(newest().sent).toEqual([expect.stringContaining('"t":"join"'), 'ping']);
+  });
+
   it('sends a tap again when nothing proves that it arrived', () => {
     link.send(answer('one'));
     link.send(answer('two'));

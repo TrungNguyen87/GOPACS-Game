@@ -10,6 +10,7 @@ export const cuesNl: Cues = {
     name: 'Iedereen doet mee',
     say: 'Scan de code en typ je voornaam. De computer speelt de bedrijven die nog ontbreken.',
     watch: 'Een telefoon die geen verbinding krijgt: vraag een buur om te helpen, of laat twee mensen samen op één telefoon spelen.',
+    dont: 'Bespreek de antwoorden op de drie vragen niet. Ze komen aan het eind terug.',
   },
   'warmup/story': {
     name: '18:00 uur, iedereen kookt',
@@ -28,12 +29,12 @@ export const cuesNl: Cues = {
   },
   'warmup/dark': {
     name: 'Stroom weg',
-    say: 'Er was genoeg stroom in het land. Maar deze ene kabel kon het niet aan. Dat heet netcongestie, en dat gaan jullie voorkomen.',
+    say: 'Was er net te weinig stroom in het land? … Nee, er was genoeg. Maar deze ene kabel kon het niet aan. Dat heet netcongestie, en dat gaan jullie voorkomen.',
     watch: 'Laat de stilte even haar werk doen voordat je praat.',
   },
   'meet/show': {
     name: 'Jouw twee klanten',
-    say: 'Jullie zitten er als tussenpersoon tussen. Je hebt twee klanten: één in Kadijk, en één in Hemweg, aan de andere kant van de stad. Lees wat ze kunnen, en wat dat kost.',
+    say: 'Jullie zijn tussenpersoon. Je hebt twee klanten: één in Kadijk, en één in Hemweg, aan de andere kant van de stad. Lees wat ze kunnen, en wat dat kost.',
     watch: 'Wacht tot de meeste mensen weer opkijken. Vraag dan aan twee mensen welke klanten ze hebben.',
     asks: [
       { q: 'Wat is een MW?', a: 'Hoeveel stroom je op één moment verbruikt. Eén MW een uur lang is één MWh.' },
@@ -44,12 +45,12 @@ export const cuesNl: Cues = {
   // ------------------------------------------------------------ level 1
   'level:ahead/show': {
     name: 'Level 1: doel en acties',
-    say: 'Level 1 is de dag ervoor. Jullie doel: houd de kabel naar Kadijk onder de limiet. Je verkoopt een belofte, en word je afgeroepen, dan lever je.',
+    say: 'Jullie doel in level 1: houd de kabel naar Kadijk onder de limiet. Maanden van tevoren verkoop je een belofte. Word je de dag ervoor afgeroepen, dan lever je.',
     watch: 'Lees de drie acties hardop voor. Dezelfde kaart blijft op de telefoons staan, onder ‘Doel’.',
   },
   'who:winter/open': {
     name: 'Welke knop helpt?',
-    say: 'Vanavond wil Kadijk meer stroom dan de kabel aankan. Je hebt vier knoppen. Welke helpt? Probeer het maar.',
+    say: 'Op een winteravond wil Kadijk meer stroom dan de kabel aankan. Welke van je vier knoppen helpt? Probeer maar.',
     watch: 'Ze mogen er meer dan één proberen. Alleen de eerste tik telt voor het percentage dat straks komt.',
     dont: 'Zeg niet welke knop de goede is.',
   },
@@ -61,8 +62,8 @@ export const cuesNl: Cues = {
   'auction:winter/request': {
     name: 'De flexvraag',
     say: (f) => `De netbeheerder vraagt ${mw(f.request)} minder in Kadijk, op winteravonden, minstens een uur per afroep. Je verkoopt geen stroom. Je verkoopt een belofte: ‘Als jullie bellen, verbruik ik minder.’`,
-    watch: 'Lees ook ‘minstens een uur per afroep’ voor. De vraag na de veiling gaat daarover.',
-    dont: 'Noem dit geen dagelijkse veiling. Hij is één keer, maanden van tevoren, voor een contract van jaren.',
+    watch: 'Lees dit eerst voor, ook ‘minstens een uur per afroep’: na Verder begint de klok meteen te lopen.',
+    dont: 'Noem dit geen dagelijkse veiling. Hij wordt één keer gehouden, maanden van tevoren, voor een contract van jaren.',
   },
   'auction:winter/open': {
     name: 'De veiling: teken een bod',
@@ -87,7 +88,7 @@ export const cuesNl: Cues = {
     say: 'De goedkoopste biedingen die passen, krijgen een contract: een capaciteitssturingscontract, afgekort CSC.',
     watch: 'Vraag wie er een contract heeft. Handen omhoog.',
     asks: [
-      { q: 'Waarom ik niet?', a: 'Je prijs lag boven de laatste die nog nodig was. In level 2 kan iedereen weer meedoen.' },
+      { q: 'Waarom ik niet?', a: 'Je prijs lag boven de laatste die nog nodig was, of iemand met dezelfde prijs was eerder. Later in het spel kun je weer meedoen.' },
       { q: 'Gaat het echt zo snel?', a: 'Nee. Na een echt bod hoor je binnen 14 dagen iets, en hoe de biedingen worden gewogen, is niet openbaar.' },
       { q: 'Is dit de prijs van stroom?', a: 'Nee. Het is alleen de prijs van de belofte.' },
     ],
@@ -113,7 +114,7 @@ export const cuesNl: Cues = {
   },
   'question:early/shown': {
     name: 'Antwoord: nee, de markt is nog open',
-    say: 'Nee. De day-aheadmarkt is open tot 12:00 uur. Wie is afgeroepen, koopt gewoon minder in, en de markt regelt de rest.',
+    say: 'Nee. Tot 12:00 uur koopt iedereen stroom voor morgen op de day-aheadmarkt. Wie is afgeroepen, koopt gewoon minder in, en de markt regelt de rest.',
     watch: 'Onthoud het percentage: in level 2 kun je het gebruiken.',
   },
   'hold:evening/ready': {
@@ -129,13 +130,13 @@ export const cuesNl: Cues = {
   'result:evening/show': {
     name: 'De meter',
     say: 'De meter heeft het laatste woord, elk kwartier. Alleen wat is gemeten, wordt betaald.',
-    watch: 'Niet gehouden? Eén bedrijf dat loslaat, is genoeg. Ga niet zoeken wie het was.',
+    watch: 'Niet gehouden? De reden staat hierboven. Heeft iemand losgelaten? Ga niet zoeken wie het was.',
     asks: [{ q: 'Wat als een echt bedrijf niet levert?', a: 'Dan krijgt het voor die tijd niet betaald, en het kan geld kosten. En de netbeheerder moet een andere oplossing zoeken.' }],
   },
   'call:tennet/tennet': {
     name: '23:41 uur, TenneT belt',
     say: 'Een andere dag. Het is 23:41 uur, twee dagen ervoor. TenneT beheert het landelijke hoogspanningsnet, en dat zit ook vol. TenneT mag jouw contract ook gebruiken.',
-    watch: 'Er gaan weer telefoons. Ze nemen op, en het spel gaat vanzelf verder.',
+    watch: 'Er gaan weer telefoons. Na twaalf seconden gaat het spel vanzelf verder.',
   },
   'call:tennet/ring': {
     name: '06:52 uur, je eigen netbeheerder belt',
@@ -157,8 +158,8 @@ export const cuesNl: Cues = {
   },
   'hold:tennet/ready': {
     name: 'Duimen klaar',
-    say: 'Dezelfde bedrijven, maar nu twee uren: 18:00 uur voor TenneT en 20:00 uur voor Kadijk. Om 19:00 uur houdt niemand vast.',
-    watch: 'Kijk op je telefoon: welke uren zijn van jou? Na Verder houdt niets het aftellen tegen.',
+    say: 'Deze keer twee uren: 18:00 uur voor TenneT en 20:00 uur voor Kadijk. Om 19:00 uur houdt niemand vast. Kijk op je telefoon: welke uren zijn van jou?',
+    watch: 'Wie niets hoeft te leveren, zegt op de telefoon of de lijn het houdt. Na Verder houdt niets het aftellen tegen.',
   },
   'hold:tennet/run': {
     name: 'Leveren',
@@ -167,7 +168,8 @@ export const cuesNl: Cues = {
   },
   'result:tennet/show': {
     name: 'De meter',
-    say: 'Om 18:00 uur hielpen jullie het hele land, om 20:00 uur je eigen wijk. Eén contract, twee netbeheerders.',
+    say: '18:00 uur was voor het hoogspanningsnet, 20:00 uur voor je eigen wijk. Eén contract, twee netbeheerders.',
+    watch: 'Niet gehouden? De reden staat hierboven. Heeft iemand losgelaten? Ga niet zoeken wie het was.',
   },
   'story:summer/show': {
     name: 'Zomer: te veel zon',
@@ -177,6 +179,7 @@ export const cuesNl: Cues = {
   'auction:summer/request': {
     name: 'Een nieuwe flexvraag, nu voor MEER',
     say: (f) => `In het voorjaar kwam er een nieuwe flexvraag: ${mw(f.request)} meer van het net, op zonnige dagen. De wintercontracten beloofden minder, dus die helpen hier niet.`,
+    watch: 'Na Verder begint de klok meteen te lopen.',
     dont: 'Zeg niet welke van de vier knoppen dat is.',
   },
   'auction:summer/open': {
@@ -186,7 +189,7 @@ export const cuesNl: Cues = {
   },
   'award:summer/show': {
     name: 'Wie krijgt een contract?',
-    say: 'Zelfde kabel, omgekeerd probleem. Dus nu gaat het contract naar bedrijven die meer kunnen verbruiken als de zon schijnt.',
+    say: 'Zelfde kabel, omgekeerd probleem. Zonnestroom die in Kadijk wordt verbruikt, hoeft niet door de kabel. Dus nu gaat het contract naar bedrijven die meer kunnen verbruiken als de zon schijnt.',
   },
   'call:sunday/ring': {
     name: '06:52 uur, telefoons gaan',
@@ -200,7 +203,7 @@ export const cuesNl: Cues = {
   'hold:sunday/ready': {
     name: 'Duimen klaar',
     say: 'De knop vasthouden betekent nu: meer verbruiken. Eerst een stil uur, 12:00. Dan jullie uur, 13:00.',
-    watch: 'Na Verder loopt het aftellen, en niets houdt het tegen.',
+    watch: 'Wie niets hoeft te leveren, zegt op de telefoon of de lijn het houdt. Na Verder houdt niets het aftellen tegen.',
   },
   'hold:sunday/run': {
     name: 'Leveren',
@@ -210,12 +213,13 @@ export const cuesNl: Cues = {
   'result:sunday/show': {
     name: 'De meter',
     say: 'Op het goede moment meer verbruiken ontlast de kabel ook.',
+    watch: 'Niet gehouden? De reden staat hierboven. Heeft iemand losgelaten? Ga niet zoeken wie het was.',
   },
   'done:ahead/show': {
     name: 'Level 1: het resultaat',
     say: 'Level 1 zit erop. Onthoud dit: in de veiling verkoop je een belofte, geen stroom. De afroep komt vóór 07:00 uur, de dag ervoor.',
-    watch: 'Ontbreekt er een ster? Op het scherm staat waarom. Dit is het beste moment voor een pauze.',
-    asks: [{ q: 'Dus dit is de day-aheadveiling?', a: 'Nee. Op de day-aheadveiling gaat stroom over de toonbank, elke dag om 12:00 uur. Je hoort hem zo meteen dichtgaan.' }],
+    watch: 'Ontbreekt er een ster? De reden staat hierboven, achter ‘Geen ster’. Dit is het beste moment voor een pauze.',
+    asks: [{ q: 'Dus dit is de day-aheadveiling?', a: 'Nee. Op de day-aheadveiling wordt stroom verkocht, elke dag om 12:00 uur. Je hoort hem zo meteen dichtgaan.' }],
   },
 
   // ------------------------------------------------------------ level 2
@@ -227,7 +231,7 @@ export const cuesNl: Cues = {
   },
   'surprise:eagles/show': {
     name: '16:00 uur, zeearenden',
-    say: (f) => `De dag zelf, 16:00 uur. Beschermde zeearenden vliegen over, dus om 19:00 uur staan de windmolens stil. Dat zet ${mw(f.need)} te veel op de kabel.`,
+    say: (f) => `De dag zelf, 16:00 uur. Beschermde zeearenden vliegen over, dus om 19:00 uur staan de windmolens stil. Daardoor is het ${mw(f.need)} te veel voor de kabel.`,
     asks: [
       { q: 'Waarom roepen we de contracten niet af?', a: 'Te laat. Een gewone afroep moet er uiterlijk om 07:00 uur op de dag ervoor zijn.' },
       { q: 'Gebeurt dit echt?', a: 'Windmolens worden soms stilgezet voor vogels, ja. GOPACS gebruikt dit verhaal in zijn eigen workshop.' },
@@ -236,22 +240,25 @@ export const cuesNl: Cues = {
   'debate:late/open': {
     name: 'Stem: moet iemand anders meer verbruiken?',
     say: (f) => `Kadijk moet ${mw(f.need)} minder verbruiken. Moet iemand ergens anders ${mw(f.need)} meer verbruiken? Stem voor jezelf, en praat nog niet.`,
-    watch: 'Jij ziet het goede antwoord al. Houd je gezicht in de plooi.',
+    watch: 'Houd je gezicht in de plooi: jij ziet het goede antwoord. Heeft 85% of meer het goed? Dan vervallen het gesprek en de tweede stemming.',
     dont: 'Gebruik het woord ‘balans’ niet.',
   },
   'debate:late/talk': {
     name: 'Overtuig je buur',
-    say: 'De zaal is verdeeld. Zoek iemand die anders heeft gestemd, en overtuig elkaar.',
-    watch: 'Loop rond. Vraag halverwege hardop: ‘Wat ging er om 12:00 uur dicht?’ Zoek iemand die het goed uitlegt.',
+    say: 'Wat stemde je buur, en waarom? Overtuig elkaar. Zo meteen stemmen we opnieuw.',
+    watch: 'Loop rond. Vraag halverwege hardop: ‘Wat ging er gisteren om 12:00 uur dicht?’ Zoek iemand die het goed uitlegt.',
+    dont: 'Leg niets uit voordat ze opnieuw hebben gestemd.',
   },
   'debate:late/again': {
     name: 'Stem opnieuw',
     say: 'Stem nog een keer. Van mening veranderen mag.',
+    watch: 'De balken beginnen met de eerste stemming en schuiven als iemand opnieuw stemt. Wie niets doet, houdt zijn eerste antwoord.',
   },
   'debate:late/shown': {
     name: 'Antwoord: ja, MW voor MW',
-    say: 'Om 06:52 uur was de markt nog open, en die vond de balans. Om 16:00 uur heeft iedereen al gekocht en verkocht. Wat je hier weghaalt, moet er ergens anders bij.',
-    watch: 'Vraag eerst: wie is van mening veranderd, en waarom? Geef ze de tijd voordat je het zelf uitlegt.',
+    say: 'In level 1 was het antwoord nee. Nu is het ja. Wie kan dat uitleggen? … Om 06:52 uur was de markt nog open, en die vond de balans. Om 16:00 uur heeft iedereen al gekocht en verkocht. Wat je hier weghaalt, moet er ergens anders bij.',
+    watch: 'Stop na de vraag. Laat twee of drie mensen antwoorden voordat je de rest zegt.',
+    agreed: 'Bijna iedereen had het meteen goed. Laat een van hen het uitleggen voordat jij het doet.',
   },
   'level:intra/show': {
     name: 'Level 2: doel en acties',
@@ -266,17 +273,18 @@ export const cuesNl: Cues = {
   'order:eagles/open': {
     name: 'Orders plaatsen',
     say: (f) => `Twee dingen op hetzelfde moment: ${mw(f.need)} minder in Kadijk, en ${mw(f.need)} meer ergens anders. Kies één klant en noem je prijs. Wijzigen mag tot de tijd om is.`,
-    watch: 'Is er één kant te kort? Zeg welke. Geef er 20 seconden bij als dat helpt, maar één keer.',
+    watch: 'Is iedereen klaar? De klok loopt door, want ze mogen hun prijs nog wijzigen. Eén kant te kort? Zeg welke, en geef er één keer 20 seconden bij.',
     asks: [{ q: 'Waarom zou ik betalen om te helpen?', a: 'Je krijgt er extra stroom voor, en die kost minder dan normaal.' }],
   },
   'match:eagles/inside': {
     name: 'Stap 1: verkopers in Kadijk',
-    say: 'Eerst de goedkoopste verkopers in Kadijk. Kijk naar de kabel. En kijk nu naar de weegschaal: het land is uit balans.',
+    say: 'Eerst de goedkoopste verkopers in Kadijk. Dat ontlast de kabel. Maar kijk naar de weegschaal: nu is het land uit balans.',
   },
   'match:eagles/both': {
     name: 'Stap 2: kopers ergens anders',
-    say: 'Nu de beste kopers ergens anders, met evenveel MW. De weegschaal is weer recht.',
-    asks: [{ q: 'Waarom is mijn order niet gebruikt?', a: 'Je was te hebberig, of er waren te weinig orders aan de andere kant. Je telefoon zegt welke van de twee.' }],
+    say: 'Nu de beste kopers ergens anders, met evenveel MW. Zo is het land weer in balans.',
+    dont: 'Zeg nog niet wat de netbeheerder betaalt. Dat is de volgende vraag.',
+    asks: [{ q: 'Waarom is mijn order niet gebruikt?', a: 'Anderen hadden een betere prijs, of dezelfde prijs maar eerder. Of er waren te weinig orders aan de andere kant. Je telefoon zegt wat het was.' }],
   },
   'question:spread/open': {
     name: 'Vraag: wat betaalt de netbeheerder?',
@@ -284,33 +292,33 @@ export const cuesNl: Cues = {
   },
   'question:spread/shown': {
     name: 'Antwoord: het verschil',
-    say: (f) => (f.buys >= 0
-      ? `${f.supposed ? 'Stel: de' : 'De'} verkopers krijgen ${eur(f.sells)}, de kopers betalen ${eur(f.buys)}. De netbeheerder betaalt het verschil. Dat heet de spread.`
-      : `De verkopers krijgen ${eur(f.sells)}, en deze keer krijgen de kopers ook ${eur(-f.buys)}. De netbeheerder betaalt allebei.`),
+    say: (f) => (f.buys < 0
+      ? `De verkopers krijgen ${eur(f.sells)}, en deze keer krijgen de kopers ook ${eur(-f.buys)}. De netbeheerder betaalt allebei.`
+      : `${f.supposed ? 'Stel: de' : 'De'} verkopers krijgen ${eur(f.sells)}, de kopers betalen ${eur(f.buys)}. De netbeheerder betaalt het verschil. Dat heet de spread.`),
   },
   'hold:eagles/ready': {
     name: 'Zoek je partner',
     say: 'Zoek de naam op je telefoon, en zwaai. Jullie leveren op hetzelfde moment: 19:00 uur.',
-    watch: 'Ze kunnen gewoon blijven zitten. Partner niet gevonden? Houd gewoon de knop vast.',
+    watch: 'Ze kunnen blijven zitten. Geen partner gevonden? Gewoon vasthouden. De anderen zeggen op hun telefoon of het lukt. Na Verder stopt niets het aftellen.',
   },
   'hold:eagles/run': {
     name: 'Leveren',
-    say: 'Houd vast! Beide kanten, samen!',
+    say: 'Duimen klaar… en houd vast! Beide kanten, samen!',
     watch: 'Kijk naar de weegschaal: laat één kant los, dan raakt het land uit balans.',
   },
   'result:eagles/show': {
     name: 'De meter',
     say: 'Allebei moet het kloppen: de kabel en het land. En kijk eens wat één MWh kostte.',
-    watch: 'Vergelijk dat met level 1. Het verschil komt terug aan het einde van dit level.',
+    watch: 'Vergelijk de prijs met level 1. Niet gehouden? De reden staat hierboven. Ga niet zoeken wie er losliet.',
   },
   'surprise:frost/show': {
     name: '21:00 uur, kouder dan verwacht',
-    say: (f) => `Het is 21:00 uur, de avond ervoor. Morgen wordt het kouder dan verwacht. Om 19:00 uur zet dat ${mw(f.need)} te veel op de kabel.`,
+    say: (f) => `Het is 21:00 uur, de avond ervoor. Morgen wordt het kouder dan verwacht. Om 19:00 uur is dat ${mw(f.need)} te veel voor de kabel.`,
   },
   'order:frost/open': {
     name: 'Orders plaatsen',
     say: 'Jullie weten nu hoe het werkt. Kijk naar beide kolommen: waar ben jij nodig?',
-    watch: 'Is er één kant te kort? Zeg welke.',
+    watch: 'Is iedereen klaar? De klok loopt door, want ze mogen hun prijs nog wijzigen. Is er één kant te kort? Zeg welke.',
   },
   'question:noord/open': {
     name: 'Vraag: een order uit Noord?',
@@ -327,14 +335,16 @@ export const cuesNl: Cues = {
   'hold:frost/ready': {
     name: 'Zoek je partner',
     say: 'Zoek de naam op je telefoon. Jullie leveren samen, om 19:00 uur.',
+    watch: 'Wie niets hoeft te leveren, zegt op de telefoon of de lijn het houdt. Na Verder houdt niets het aftellen tegen.',
   },
   'hold:frost/run': {
     name: 'Leveren',
-    say: 'Houd vast! Beide kanten, samen!',
+    say: 'Duimen klaar… en houd vast! Beide kanten, samen!',
   },
   'result:frost/show': {
     name: 'De meter',
     say: 'Was de kabel in orde? Was het land in orde? Allebei telt.',
+    watch: 'Niet gehouden? De reden staat hierboven. Heeft iemand losgelaten? Ga niet zoeken wie het was.',
   },
   'surprise:clouds/show': {
     name: '11:00 uur, de wolken blijven weg',
@@ -344,7 +354,7 @@ export const cuesNl: Cues = {
   'order:clouds/open': {
     name: 'Orders plaatsen',
     say: 'Denk na voordat je kiest: wat helpt er nu?',
-    watch: 'Nu heeft Kadijk kopers nodig, en zitten de verkopers ergens anders. Veel mensen hebben dat eerst fout.',
+    watch: 'Nu heeft Kadijk kopers nodig, en zitten de verkopers ergens anders. Veel mensen hebben dat eerst fout. Is er één kant te kort? Zeg welke.',
   },
   'match:clouds/both': {
     name: 'De combinatie',
@@ -353,20 +363,25 @@ export const cuesNl: Cues = {
   'hold:clouds/ready': {
     name: 'Zoek je partner',
     say: 'Zoek de naam op je telefoon. Jullie leveren samen, om 14:00 uur.',
+    watch: 'Wie niets hoeft te leveren, zegt op de telefoon of de lijn het houdt. Na Verder houdt niets het aftellen tegen.',
   },
   'hold:clouds/run': {
     name: 'Leveren',
-    say: 'Houd vast! Beide kanten, samen!',
+    say: 'Duimen klaar… en houd vast! Beide kanten, samen!',
   },
   'result:clouds/show': {
     name: 'De meter',
-    say: 'Te veel zon, opgelost met accu’s, koeling en de was.',
+    say: 'Accu’s, koeling en de was kunnen te veel zon opvangen, zolang iedereen vasthoudt.',
+    watch: 'Niet gehouden? De reden staat hierboven. Heeft iemand losgelaten? Ga niet zoeken wie het was.',
   },
   'done:intra/show': {
     name: 'Level 2: het resultaat',
-    say: 'Level 2 zit erop. Onthoud dit: op de dag zelf hoort bij elke MW hier het omgekeerde ergens anders, en de netbeheerder betaalt het verschil.',
+    say: 'Level 2 zit erop. Onthoud dit: is de day-aheadmarkt dicht, dan hoort bij elke MW hier het omgekeerde ergens anders, en de netbeheerder betaalt het verschil.',
     watch: 'Vergelijk de twee prijzen per MWh. Is de dag zelf duurder? Vraag waarom.',
-    asks: [{ q: 'Waarom dan niet alles met contracten?', a: 'Een verwachting klopt nooit helemaal. En een contract kost ook geld als er niets gebeurt.' }],
+    asks: [
+      { q: 'Waarom is de dag zelf duurder?', a: 'Bij een contract past één bedrijf zijn plan aan vóór de markt sluit. Op de dag zelf moeten er twee iets doen, en het moet voor beide lonen.' },
+      { q: 'Waarom dan niet alles met contracten?', a: 'Een verwachting klopt nooit helemaal. En een contract kost ook geld als er niets gebeurt.' },
+    ],
   },
 
   // ------------------------------------------------------------ looking back
@@ -376,7 +391,8 @@ export const cuesNl: Cues = {
   },
   'again:place/shown': {
     name: 'Antwoord: één kabel',
-    say: 'Eén kabel zit vol, op één plek. Vergelijk de twee balken: dat hebben jullie geleerd.',
+    say: 'Eén kabel zit vol, op één plek. Het land heeft genoeg stroom.',
+    watch: 'Zie je twee balken? Vergelijk ze: vóór het spel, en nu.',
   },
   'again:contract/open': {
     name: 'Dezelfde vraag: wat win je?',
@@ -387,8 +403,8 @@ export const cuesNl: Cues = {
     say: 'Een contract, geen verkoop. De afroep komt later, de dag ervoor.',
   },
   'again:opposite/open': {
-    name: 'Dezelfde vraag: waarom het omgekeerde?',
-    say: 'En de laatste: waarom moet iemand aan de andere kant van de stad op hetzelfde moment meer verbruiken?',
+    name: 'Dezelfde vraag: en ergens anders?',
+    say: 'En de laatste: moet er op dat moment ergens anders ook iets gebeuren?',
   },
   'again:opposite/shown': {
     name: 'Antwoord: de balans',
@@ -397,7 +413,7 @@ export const cuesNl: Cues = {
   'explain/ready': {
     name: 'Telefoons weg, maak tweetallen',
     say: 'Leg je telefoon omgekeerd neer en maak tweetallen. Eén legt GOPACS uit, de ander luistert. Daarna wisselen.',
-    watch: 'Wacht tot het stil is. Na Verder volgen de beurten elkaar vanzelf op.',
+    watch: 'Liefst dezelfde taal bij elkaar. Iemand over? Eén groepje van drie. Wacht tot het stil is: na Verder gaan de beurten vanzelf.',
   },
   'explain/first': {
     name: 'Links legt uit',
@@ -419,15 +435,15 @@ export const cuesNl: Cues = {
   },
   'explain/shown': {
     name: 'Wat de zaal zei',
-    say: 'De kortste balk is wat de meesten zijn vergeten. Wie kan dat stukje uitleggen?',
+    say: 'De kortste balk is het minst gezegd. Wie kan dat stukje uitleggen?',
   },
   'final/room': {
     name: 'Wat deze zaal deed',
     say: 'Dit hebben jullie samen gedaan.',
-    watch: 'Praat over vooraf en achteraf: wat heeft deze zaal geleerd?',
+    watch: 'Vraag aan twee mensen wat ze hebben geleerd. Staan er percentages? Vergelijk vooraf en achteraf.',
   },
   'final/names': {
-    name: 'Wie vielen op',
+    name: 'Wie er opvielen',
     say: 'Drie manieren om hier goed in te zijn. Applaus!',
     watch: 'Lees de namen voor. Ze staan ook op dit scherm.',
   },
@@ -438,11 +454,11 @@ export const cuesNl: Cues = {
   },
   'debrief/clocks-answer': {
     name: 'Ons antwoord: de markt was open, of dicht',
-    say: 'Het hangt van de klok af: vóór 12:00 uur vindt de markt de balans, daarna moet je het zelf doen.',
+    say: 'Het hangt van de klok af: vóór 12:00 uur vindt de markt de balans, daarna moet de netbeheerder het regelen, MW voor MW.',
   },
   'debrief/choice': {
     name: 'Praat: contract of redispatch?',
-    say: 'Welke van de twee past bij jouw organisatie, en waarom?',
+    say: 'Welke van de twee past bij een bedrijf dat jij kent, en waarom?',
     watch: 'Hier is geen goed antwoord. Vraag naar redenen.',
   },
   'debrief/money': {
@@ -459,7 +475,7 @@ export const cuesNl: Cues = {
   },
   'debrief/auction-answer': {
     name: 'Ons antwoord: contracten, voor jaren',
-    say: 'GOPACS veilt contracten, geen stroom. De stroom van morgen gaat over de day-aheadmarkt.',
+    say: 'GOPACS veilt contracten, geen stroom. De stroom van morgen wordt verkocht op de day-aheadmarkt.',
   },
   'debrief/bill': {
     name: 'Praat: wat kostte het?',
@@ -475,6 +491,6 @@ export const cuesNl: Cues = {
   },
   'reality/show': {
     name: 'Dit bestaat echt',
-    say: 'Dit zijn echte flexvragen op GOPACS Auctions. Zit er een in jouw regio bij? Bedankt voor het spelen!',
+    say: 'Dit zijn echte flexvragen op GOPACS Auctions. De bedrijven en prijzen in ons spel waren verzonnen. Zit er een flexvraag in jouw regio bij? Bedankt voor het spelen!',
   },
 };

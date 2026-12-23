@@ -3,10 +3,12 @@ import { HOUR_MS } from '../../core/engine';
 import type { ClientMsg } from '../../core/protocol';
 import type { ControlView } from '../../core/view';
 import { Sign } from '../art/icons';
-import { useT } from '../text/lang';
-import { useSecondsLeft } from '../ui/controls';
-import { canLengthen, clockFace, faceOf, isDelivering, minSec, needsTwo, type Face } from './next';
+import { heldIn, hourAt, isEnough } from '../reads';
+import { useT, type Texts } from '../text/lang';
+import { useNow, useSecondsLeft } from '../ui/controls';
+import { canLengthen, clockFace, faceOf, isDelivering, minSec, needsTwo, timeLeft, type Face } from './next';
 import { useWords } from './words';
+import type { Words } from './words.en';
 
 /** Right after a change, a press was meant for the step before: a clicker bounces, and a clock may run out just before it. */
 const SETTLE_MS = 1000;
@@ -89,8 +91,9 @@ export function Bar({ view, connected, serverNow, send, next }: {
   const { face } = next;
   // In automatic the game master mostly wants to stop it for a moment, so that key is as large as Next.
   const holdsBack = view.itself && view.reading && clock.does === 'pause';
+  const status = statusOf(view, useT(), w);
   // Nobody has to do anything: then only the way on matters.
-  const calm = connected && !canLengthen(view) && !isDelivering(view) && (!view.done || view.kind === 'lobby');
+  const calm = connected && !canLengthen(view) && !isDelivering(view) && !status;
   return (
     <footer class={`control-bar${holdsBack ? ' auto' : ''}${calm ? ' calm' : ''}`}>
       <button
@@ -103,8 +106,10 @@ export function Bar({ view, connected, serverNow, send, next }: {
           <small>{clock.does === 'resume' ? `${clock.label} · ${w.resume}` : clock.label}</small>
         </span>
       </button>
-      <button type="button" class="ctl-key longer" disabled={!canLengthen(view) || !connected} onClick={() => send({ t: 'longer' })}>{w.longer}</button>
-      <Status view={view} connected={connected} serverNow={serverNow} />
+      <button type="button" class="ctl-key longer" disabled={!canLengthen(view) || !connected} onClick={() => send({ t: 'longer', at: view.at, left: timeLeft(view, serverNow()) })}>{w.longer}</button>
+      {!connected
+        ? <p class="status warning" role="alert"><Sign name="warn" /> {w.lost}</p>
+        : isDelivering(view) ? <Delivering view={view} serverNow={serverNow} /> : <Status {...status} />}
       <button type="button" class={`next ${face.tone}`} aria-disabled={next.resting} onClick={next.press}>
         {face.fills && <Fill view={view} serverNow={serverNow} />}
         <span><b>{face.big}</b>{face.small && <small>{face.small}</small>}</span>
@@ -114,23 +119,53 @@ export function Bar({ view, connected, serverNow, send, next }: {
   );
 }
 
-function Status({ view, connected, serverNow }: { view: ControlView; connected: boolean; serverNow: () => number }) {
-  const t = useT();
-  const w = useWords();
-  if (!connected) return <p class="status warning" role="alert"><Sign name="warn" /> {w.lost}</p>;
-  if (isDelivering(view)) {
-    const hour = view.hold!.findLast((h) => h.startsAt <= serverNow()) ?? view.hold![0]!;
-    const above = hour.need - hour.relief;
-    return <p class="status"><b class="num">{t.f.clock(hour.hour)}</b><span>{above > 0 ? w.results.above(above) : w.results.below}</span></p>;
-  }
-  const { done, waiting } = view;
-  if (!done || view.kind === 'lobby') return <p class="status" />;
-  return (
-    <p class="status">
-      <b class="num">{t.frame.ready(done.n, done.of)}</b>
-      <span>{waiting.length === 0 ? w.everybody : waiting.length <= 4 ? w.waiting(waiting) : w.busy(waiting.length)}</span>
-    </p>
-  );
+/** In large and in small letters. */
+interface Told {
+  big?: string;
+  small?: string;
+}
+
+function Status({ big, small }: Told) {
+  return <p class="status">{big && <b class="num">{big}</b>}{small && <span>{small}</span>}</p>;
+}
+
+/** More names than this do not fit next to the clock. */
+const NAMES = 4;
+
+/** Who still has something to do, and whose phone is gone. Null when there is nothing to tell. */
+export function statusOf(view: ControlView, t: Texts, w: Words): Told | null {
+  if (view.kind === 'lobby') return null;
+  const { done, waiting, guessed, over } = view;
+  const offline = view.people.filter((p) => !p.online).length;
+  const lines = offline > 0 ? [w.offline(offline)] : [];
+  if (guessed) return { big: w.guessed(guessed.n, guessed.of), small: lines[0] };
+  // Without anybody who can do something, "everybody is ready" would say the opposite of what is going on.
+  if (!done || done.of === 0) return offline > 0 ? { small: lines[0] } : null;
+  const few = waiting.length <= NAMES;
+  lines.unshift(waiting.length === 0 ? w.everybody : over ? (few ? w.notDone(waiting) : w.notDoneN(waiting.length)) : few ? w.waiting(waiting) : w.busy(waiting.length));
+  return { big: t.frame.ready(done.n, done.of), small: lines.join(' · ') };
+}
+
+/** The delivery in words: what the big screen counts, for whoever stands with their back to it. */
+export function toldAt(view: ControlView, now: number, t: Texts, w: Words): Told {
+  const R = w.results;
+  const hours = view.hold!;
+  const first = hours[0]!;
+  if (now < first.startsAt) return { big: String(Math.max(1, Math.ceil((first.startsAt - now) / 1000))), small: t.wall.hold.soon };
+  const hour = hourAt(hours, now);
+  const big = t.f.clock(hour.hour);
+  if (hour.why === 'quiet') return { big, small: R.wait };
+  if (now < hour.startsAt) return { big, small: t.wall.hold.soon };
+  const { relief, counter } = heldIn(hour, now);
+  const enough = isEnough(relief, hour.need);
+  const text = hour.why === 'redispatch' ? `${R.inside(relief, hour.need)} ${R.outside(counter, hour.need)}`
+    : hour.why === 'tennet' ? (enough ? R.doneTennet : R.toGoTennet(hour.need - relief))
+      : enough ? R.below : R.above(hour.need - relief);
+  return { big, small: now < hour.startsAt + HOUR_MS ? R.hold(text) : text };
+}
+
+function Delivering({ view, serverNow }: { view: ControlView; serverNow: () => number }) {
+  return <Status {...toldAt(view, useNow(serverNow, 200), useT(), useWords())} />;
 }
 
 /** When this step is over; during delivery that is the end of the last hour. */

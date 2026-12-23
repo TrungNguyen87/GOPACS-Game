@@ -93,7 +93,7 @@ export function actsFor(view: PlayerView, random: Random, style: Style, now: num
   if (view.guess) return [{ after: after / 3, msg: { t: 'guess', at, holds: random.next() < 0.75 } }];
   if (kind === 'explain' && (stage === 'swap' || stage === 'last') && view.heard === null) {
     const forgot = random.int(0, 4);
-    return [{ after, msg: { t: 'heard', items: [0, 1, 2, 3].filter((i) => i !== forgot) } }];
+    return [{ after, msg: { t: 'heard', at, items: [0, 1, 2, 3].filter((i) => i !== forgot) } }];
   }
   return [];
 }

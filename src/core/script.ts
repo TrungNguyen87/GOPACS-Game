@@ -51,7 +51,7 @@ export interface Parts {
   clouds: boolean;
   /** Three questions, on the phones in the lobby and again at the end. */
   check: boolean;
-  /** All talk cards at the end, not only the two most important ones. */
+  /** All talk cards at the end, not only the three most important ones. */
   talk: boolean;
 }
 
@@ -77,6 +77,10 @@ export const cardOf = (stage: string): { card: DebriefCard; answered: boolean } 
   card: stage.replace(ANSWER, '') as DebriefCard,
   answered: stage.endsWith(ANSWER),
 });
+
+/** Stages in which the listeners say what they have heard. */
+export const TURNS = ['swap', 'last'] as const;
+export type Turn = (typeof TURNS)[number];
 
 const ASK: readonly Stage[] = [{ id: 'open', seconds: 25 }, { id: 'shown', read: 15 }];
 const AUCTION: readonly Stage[] = [{ id: 'request', read: 20 }, { id: 'open', seconds: 75 }];
@@ -126,7 +130,7 @@ export function buildScript(parts: Parts): Beat[] {
 
   if (parts.tennet) {
     begin('tennet');
-    today('call', [{ id: 'tennet', seconds: 12 }, { id: 'ring', seconds: 12 }, { id: 'shown', read: 15 }]);
+    today('call', [{ id: 'tennet', seconds: 12, follows: true }, ...RING]);
     ask('latest');
     deliver();
   }
@@ -151,7 +155,7 @@ export function buildScript(parts: Parts): Beat[] {
 
   begin('eagles');
   today('surprise', show(20));
-  ask('late', 'debate', [{ id: 'open', seconds: 25 }, { id: 'talk', seconds: 40 }, { id: 'again', seconds: 20 }, { id: 'shown', read: 25 }]);
+  ask('late', 'debate', [{ id: 'open', seconds: 25 }, { id: 'talk', seconds: 40 }, { id: 'again', seconds: 20 }, { id: 'shown', read: 45 }]);
   add('level', 'intra', show(30));
   today('order', [{ id: 'example', read: 30 }, { id: 'open', seconds: 75 }]);
   today('match', [{ id: 'inside', read: 15 }, { id: 'both', read: 20 }]);
@@ -188,7 +192,9 @@ export function buildScript(parts: Parts): Beat[] {
   ]);
   add('final', null, [{ id: 'room', read: 20 }, { id: 'names', read: 15 }]);
   // Nobody can say how long a good conversation takes, so these cards wait for the game master.
-  add('debrief', null, DEBRIEF_CARDS.filter((_, i) => parts.talk || i < 2).flatMap((card) => (WITH_ANSWER.includes(card) ? [{ id: card }, { id: `${card}${ANSWER}` }] : [{ id: card }])));
+  // What is only a rule of this game, everybody has to hear.
+  const cards = DEBRIEF_CARDS.filter((card) => parts.talk || ['clocks', 'choice', 'left'].includes(card));
+  add('debrief', null, cards.flatMap((card) => (WITH_ANSWER.includes(card) ? [{ id: card }, { id: `${card}${ANSWER}` }] : [{ id: card }])));
   add('reality', null, [{ id: 'show' }]);
   return beats;
 }

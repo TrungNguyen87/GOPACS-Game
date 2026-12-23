@@ -3,23 +3,24 @@ import { fillInOrder, meritOrder } from './market';
 import { QUESTIONS, type QuestionId } from './questions';
 import { DAYS, type Action, type DayId, type Level, type Season } from './scenario';
 import type { Beat } from './script';
-import { MARGIN, type Player, type State } from './state';
+import type { Best, Player, SeatBid, State } from './state';
 
 /** Points for good judgement, never for good cards or fast fingers. */
 export const POINTS = { bid: 100, right: 50, tried: 10, deliver: 50, guess: 10 } as const;
 
 /**
  * How well a price was judged: the part of the possible profit that this company got.
- * No deal, no profit, no points. `limit` is the best price that would have won.
+ * No deal, no profit, no points. `limit` is the best price that would have won, and `part`
+ * the MW that were used, as a part of what would have been used for that price.
  * Null when the customer's own cost is beyond the limit: then nothing could be won,
  * which is bad luck and not bad judgement, so it does not count.
  */
-export function bidPoints(price: number, limit: number, own: number, chosen: boolean, selling: boolean): number | null {
+export function bidPoints(price: number, limit: number, own: number, chosen: boolean, selling: boolean, part = 1): number | null {
   const possible = selling ? limit - own : own - limit;
   if (possible < 0 || (possible === 0 && !chosen)) return null;
   if (!chosen) return 0;
   const asked = selling ? price - own : own - price;
-  return possible === 0 ? POINTS.bid : Math.round((POINTS.bid * asked) / possible);
+  return possible === 0 ? POINTS.bid : Math.round((POINTS.bid * part * asked) / possible);
 }
 
 export function answerPoints(q: QuestionId, pick: number | undefined): number {
@@ -47,37 +48,42 @@ export interface BidResult {
   price: number | null;
   own: number;
   /**
-   * The best price that would have won: for a winner until somebody else takes the place,
-   * for the others the last one in. Null when nobody won, because the other side was empty.
+   * The best price that would have won: for a winner the one that would have brought most, for
+   * the others that of the last one in. Null when nobody won, because the other side was empty.
    */
   limit: number | null;
   chosen: boolean;
-  /** A winner without whom there was too little: any price would have won. */
-  free: boolean;
+  /** MW that were used. */
+  used: number;
+  /** Only for a winner: what `limit` would have brought, and whose place it would have taken. */
+  best: Best | null;
   /** Same price as the last one in, but that bid came first. No deal, yet judged as well as the winner's. */
   tied: boolean;
   /** Null when nothing could be won with this customer. */
   points: number | null;
 }
 
-/** `won` are the prices that won on this side; `best` is what this winner could have asked (see BestPrices). */
-function judge(price: number | null, own: number, chosen: boolean, selling: boolean, won: readonly number[], best: number | null | undefined): BidResult {
-  if (won.length === 0) return { price, own, limit: null, chosen, free: false, tied: false, points: null };
+/** `won` are the prices that won on this side; `best` belongs to a winner, who got `used` MW. */
+function judge(price: number | null, own: number, selling: boolean, won: readonly number[], best: Best | null, used: number): BidResult {
+  const chosen = best !== null;
+  if (won.length === 0) return { price, own, limit: null, chosen, used, best, tied: false, points: null };
   const last = selling ? Math.max(...won) : Math.min(...won);
-  let limit = last;
-  // Nobody can ask more than the slider allows.
-  if (chosen && best != null) limit = selling ? Math.min(best, own + MARGIN.max) : Math.max(best, own - MARGIN.max);
+  const limit = best?.price ?? last;
   // There are no points for speed, so being later with the same price costs none.
   const tied = !chosen && price === last;
-  return { price, own, limit, chosen, free: chosen && best == null, tied, points: bidPoints(price ?? own, limit, own, chosen || tied, selling) };
+  return { price, own, limit, chosen, used, best, tied, points: bidPoints(price ?? own, limit, own, chosen || tied, selling, best ? used / best.mw : 1) };
 }
+
+/** What the computer did for a phone that was gone does not count for the player. */
+const own = <R extends BidResult>(bid: SeatBid | undefined, result: R): R => (bid?.helped ? { ...result, points: null } : result);
 
 export function contractResult(s: State, season: Season, seat: number): BidResult | null {
   const state = s.seasons[season];
   const bid = state?.bids[seat];
   // No limit means that the auction has not closed, or that nobody bid at all.
   if (!state || state.limit === null) return null;
-  return judge(bid?.price ?? null, contractCost(season, seat), state.won.includes(seat), true, state.won.map((x) => state.bids[x]!.price), state.best[seat]);
+  const best = state.best[seat] ?? null;
+  return own(bid, judge(bid?.price ?? null, contractCost(season, seat), true, state.won.map((x) => state.bids[x]!.price), best, best?.mw ?? 0));
 }
 
 export type OrderResult = BidResult & {
@@ -92,7 +98,8 @@ export function orderResult(s: State, dayId: DayId, seat: number): OrderResult |
   const { sells, buys } = day.match;
   const onSide = (action: Action, price: number | null): OrderResult => {
     const fills = action === 'less' ? sells : buys;
-    return { action, short: null, ...judge(price, orderCost(DAYS[dayId].season, seat, action), seat in day.best, action === 'less', fills.map((f) => f.price), day.best[seat]) };
+    const used = fills.find((f) => f.offerId === offerId(seat))?.mw ?? 0;
+    return { action, short: null, ...judge(price, orderCost(DAYS[dayId].season, seat, action), action === 'less', fills.map((f) => f.price), day.best[seat] ?? null, used) };
   };
   const order = day.orders[seat];
   if (order) {
@@ -101,7 +108,7 @@ export function orderResult(s: State, dayId: DayId, seat: number): OrderResult |
     const others = orderOffers(s, dayId);
     const queue = order.action === 'less' ? meritOrder(others.sells, 'sell') : meritOrder(others.buys.filter((o) => seatOf(o.id) !== null), 'buy');
     const good = !result.chosen && fillInOrder(queue, day.needMw).some((f) => f.offerId === offerId(seat));
-    return good ? { ...result, short: day.match.mw, points: null } : result;
+    return own(order, good ? { ...result, short: day.match.mw, points: null } : result);
   }
   // Who stayed out is shown the better of the chances that were there.
   const chance = (r: OrderResult) => (r.points === null || r.limit === null ? 0 : Math.abs(r.limit - r.own));
@@ -109,10 +116,10 @@ export function orderResult(s: State, dayId: DayId, seat: number): OrderResult |
   return chance(less) >= chance(more) ? less : more;
 }
 
-/** Average delivered part over the hours of one day, or null for a day without any. */
+/** Average delivered part over the hours of one day. Null for a day without any, or when the computer had to hold the button. */
 export function deliveredShare(s: State, dayId: DayId, seat: number): number | null {
   const day = s.days[dayId];
-  const tickets = day?.meter ? ticketsOf(s, dayId, seat) : [];
+  const tickets = day?.meter && !day.helped.includes(seat) ? ticketsOf(s, dayId, seat) : [];
   return tickets.length === 0 ? null : tickets.reduce((sum, t) => sum + shareOf(day!, seat, t.i), 0) / tickets.length;
 }
 
@@ -158,7 +165,9 @@ export function tallyOf(s: State, script: readonly Beat[], player: Player, shown
       const share = deliveredShare(s, beat.day!, player.seat);
       if (share !== null) add(tally.deliver, index, POINTS.deliver * share, POINTS.deliver);
       const guess = s.answers[guessKey(beat.day!)]?.[player.id];
-      if (guess !== undefined) add(tally.know, index, (guess === 0) === outcomeOf(s, beat.day!)?.ok ? POINTS.guess : 0, POINTS.guess);
+      const outcome = outcomeOf(s, beat.day!);
+      // A round that was cut short before the delivery proves nobody right or wrong.
+      if (guess !== undefined && outcome) add(tally.know, index, (guess === 0) === outcome.ok ? POINTS.guess : 0, POINTS.guess);
     }
   });
   const got = tally.market.got + tally.know.got + tally.deliver.got;

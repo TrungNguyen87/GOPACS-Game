@@ -230,18 +230,58 @@ describe('a room', () => {
     await until(() => again.view?.name === 'Anna' && host.view!.people[0]!.online);
   });
 
-  it('is deleted after a day, and everybody is told', async () => {
+  it('gives up a phone that has fallen asleep, and keeps one that only has nothing to say', async () => {
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now - 100_000);
+    const { host, anna, code } = await room();
+    const bo = await Tab.open<PlayerView>(code);
+    bo.send({ t: 'join', token: 'bo-token', name: 'Bo' });
+    await until(() => host.view!.people.length === 2);
+    clock.mockRestore();
+    // The heartbeat is answered by the runtime. The room itself never hears of it, but it can look when it was.
+    anna.send('ping');
+    await until(() => anna.pongs === 1);
+    host.send({ t: 'setup', sound: false });
+    await until(() => bo.closed);
+    // Not the code for "gone for good": when the phone wakes up it simply comes back.
+    expect(bo.closed!.code).toBe(4001);
+    await until(() => host.view!.people.map((p) => p.online).join() === 'true,false');
+    expect(anna.closed).toBeNull();
+  });
+
+  it('is deleted a day after it was opened, but not while people are playing; and everybody is told', async () => {
     const { host, anna, stub, code } = await room();
     const now = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(now + 25 * 3600_000);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 25 * 3600_000);
+    // The phone is still in use. The control screen has not said anything for a day, so it is given up.
+    anna.send({ t: 'hold', down: false });
+    await until(() => host.closed);
     await runDurableObjectAlarm(stub);
-    await until(() => anna.closed && host.closed);
+    expect((await call(`/api/rooms/${code}`)).status).toBe(200);
+    expect(anna.closed).toBeNull();
+    clock.mockReturnValue(now + 37 * 3600_000);
+    await runDurableObjectAlarm(stub);
+    await until(() => anna.closed);
     expect(anna.messages.at(-1)).toEqual({ t: 'gone' });
     vi.restoreAllMocks();
     expect((await call(`/api/rooms/${code}`)).status).toBe(404);
     await runInDurableObject(stub, (_, state) => {
       expect(state.storage.kv.get('room')).toBeUndefined();
     });
+  });
+
+  it('is deleted after a day when nobody is there any more', async () => {
+    const { host, anna, stub, code } = await room();
+    anna.socket.close(1000, 'bye');
+    await until(() => !host.view!.people[0]!.online);
+    host.socket.close(1000, 'bye');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 24.1 * 3600_000);
+    // The room may still be busy with the goodbye; it looks again with every alarm.
+    await vi.waitFor(async () => {
+      await runDurableObjectAlarm(stub);
+      expect((await call(`/api/rooms/${code}`)).status).toBe(404);
+    }, { timeout: 3000, interval: 20 });
+    vi.restoreAllMocks();
   });
 
   it('is deleted at once when it was made by an older version of the game', async () => {

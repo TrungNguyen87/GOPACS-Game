@@ -1,6 +1,6 @@
 import { pairOfSeat, type CustomerKind, type Pair } from './customers';
 import {
-  billAtCost, bookOf, cableOf, chartOf, contractBids, contractCost, customerOf, hourStart, orderCost,
+  billAtCost, bookOf, cableOf, chartOf, contractBids, contractCost, customerOf, GOOD_ENOUGH, hourStart, orderCost,
   outcomeOf, pressCounts, quartersOf, requestOf, seatOf, shareOf, shareSoFar, tanks, ticketsOf, waitingPrice,
   type Book, type Chart, type DayOutcome, type Ticket,
 } from './engine';
@@ -8,8 +8,8 @@ import { meritOrder, misfit, type Misfit } from './market';
 import type { Lang, Signal } from './protocol';
 import { CHECKS, QUESTIONS, type CheckId, type QuestionId } from './questions';
 import { DAY_IDS, DAYS, helpingMove, MOVES, placeFor, POWER_PRICE, SEASONS, type Action, type Area, type DayId, type HourWhy, type Level, type Season } from './scenario';
-import type { Beat, Kind, Parts, Section } from './script';
-import { answerKey, answerPoints, contractResult, guessKey, orderResult, tallyOf, tapKey, type BidResult, type OrderResult, type Tally } from './score';
+import { TURNS, type Beat, type Kind, type Parts, type Section, type Turn } from './script';
+import { answerKey, answerPoints, contractResult, deliveredShare, guessKey, orderResult, POINTS, tallyOf, tapKey, type BidResult, type OrderResult, type Tally } from './score';
 import { MARGIN, type Cover, type Player, type SeatBid, type State } from './state';
 
 /** What a view needs besides the saved state. */
@@ -58,6 +58,8 @@ export interface Facts {
   decoyHours: number;
   /** Nobody traded, so `sells` and `buys` are only an example. */
   supposed: boolean;
+  /** What one MWh cost in level 1, on average; 0 when nothing was delivered. */
+  contractPrice: number;
 }
 
 export interface Ask {
@@ -81,7 +83,7 @@ export interface Person {
 export interface WallAsk extends Ask {
   /** Answers per option id; hidden while people are still thinking. */
   counts: number[] | null;
-  /** Part of the answers that was right the first time, for questions that are asked twice. */
+  /** Part of the answers that was right the first time, for questions that are asked twice. Null when one vote was enough. */
   before: number | null;
   /** The same part now, for the questions from before the game: of the people who answered both times. */
   after: number | null;
@@ -121,12 +123,15 @@ export interface NameList {
   value: number;
 }
 
+/** Three different ways to be good at this. */
+export type Strength = 'market' | 'know' | 'deliver';
+
 /** What the room did in one level. */
 export interface LevelReview {
   level: Level;
   rounds: { day: DayId; outcome: DayOutcome }[];
   stars: Stars;
-  /** Right answers to the key question of the level, the first time and in the end. */
+  /** Right answers to the key question of the level: in the end, and in the first vote if there were two. */
   insight: { first: number | null; last: number | null };
   bill: Bill | null;
   /** In level 2: the bill of level 1, to compare. */
@@ -143,10 +148,14 @@ export interface Stars {
   understood: boolean | null;
 }
 
-/** What the operator pays for a number of MWh, and what it would have paid if everybody had asked exactly the own cost. */
+/** What the operator paid. A contract is paid for what the meter saw; redispatch as it was agreed. */
 export interface Bill {
+  /** MWh that this was paid for, and the amount. */
   mwh: number;
   paid: number;
+  /** Per MWh, on average. Null when nothing was delivered: then nothing was paid either. */
+  price: number | null;
+  /** The amount if everybody had asked exactly the own cost. */
   atCost: number;
 }
 
@@ -157,9 +166,9 @@ export interface Review {
   early: number | null;
   late: number | null;
   bills: Record<Level, Bill | null>;
-  /** What the MWh under contract would have cost when bought on the day itself. */
+  /** What the MWh of the contracts would have cost when bought on the day itself. */
   waited: number | null;
-  best: { market: NameList | null; know: NameList | null; deliver: NameList | null };
+  best: Record<Strength, NameList | null>;
 }
 
 /** What the big screen shows. Anybody can open one, so nothing in here may be a secret. */
@@ -239,8 +248,14 @@ export interface ControlView extends ScreenView {
   next: string | null;
   jumps: { round: JumpTarget | null; level: JumpTarget | null };
   screens: ScreenStatus;
+  /** Steps that the room has seen to the end, so that can be shown again. */
+  played: readonly string[];
   /** What should be on the big screen now: an earlier step while the room looks back. */
   shows: string;
+  /** That earlier step, as it is on the big screen, with its answers. Null while the room is in the game. */
+  again: (ScreenView & Pick<ControlView, 'peek'>) | null;
+  /** Of the people with nothing to deliver: how many have said whether the line will hold. */
+  guessed: { n: number; of: number } | null;
   /** Connected control screens, this one included. */
   controls: number;
   /** Until when another device can take the key that was lent; null when there is none. */
@@ -270,6 +285,8 @@ export interface Earning extends Ticket {
   own: number;
   /** What the meter saw, per quarter-hour. */
   quarters: boolean[];
+  /** Pressed too early and held on: then nothing of this hour counts. */
+  early: boolean;
   profit: number;
 }
 
@@ -282,6 +299,8 @@ export interface Deeds {
   quarters: number;
   held: number;
   profit: number;
+  /** The score in the whole game so far. */
+  game: number;
 }
 
 export interface PlayerView extends Moment {
@@ -304,18 +323,28 @@ export interface PlayerView extends Moment {
   contract: (BidResult & { mw: number; signed: boolean; rank: { n: number; of: number } | null }) | null;
   /** The phone is ringing for this player right now. */
   ringing: 'tennet' | 'operator' | null;
+  /** It rang until it stopped. The contract counts anyway. */
+  missed: boolean;
   tickets: Ticket[];
-  order: (OrderResult & { mw: number; filled: number }) | null;
+  order: (OrderResult & { mw: number }) | null;
+  /** What the own bid or order offers, as long as nobody knows whether it is taken. */
+  waiting: Action | null;
   /** The biggest partner, who may be a computer, and the other people. */
   partner: { name: string | null; action: Action; mw: number; also: string[] } | null;
   hold: { startsAt: number; hours: { hour: number; mine: boolean; startsAt: number }[] } | null;
   /** For who has nothing to deliver: will the line hold? And later: did it? */
   guess: { holds: boolean | null; held: boolean | null } | null;
   earnings: Earning[] | null;
+  /** Points for delivering, once the meter has been read. Null when there was nothing to deliver, or when it does not count. */
+  delivered: number | null;
+  /** This phone was gone when it mattered, so the computer did what is shown here. */
+  helped: boolean;
   deeds: Deeds | null;
   /** The score so far; after a level the score in that level. */
   tally: Tally | null;
-  /** Sentences the neighbour did say; null until this player has reported. */
+  /** In what this player was one of the best, once the big screen has said it. */
+  best: Strength[];
+  /** Sentences the neighbour did say; null until this player has reported in this turn. */
   heard: number[] | null;
 }
 
@@ -370,6 +399,7 @@ function factsOf(s: State, live: Live, beat: Beat): Facts | null {
     decoyPrice: plan.decoy?.price ?? 0,
     decoyHours: plan.decoy?.maxHours ?? 0,
     supposed,
+    contractPrice: beat.section === 'intra' ? billOf(s, 'ahead')?.price ?? 0 : 0,
   };
 }
 
@@ -384,6 +414,9 @@ function partRight(s: State, key: string, right: number, only?: ReadonlySet<stri
   const picks = Object.entries(s.answers[key] ?? {}).filter(([id]) => !only || only.has(id));
   return picks.length === 0 ? null : picks.filter(([, pick]) => pick === right).length / picks.length;
 }
+
+/** How the first vote on the key question of level 2 went, if a second one was needed. */
+const firstVote = (s: State): number | null => (s.answers.lateAgain ? partRight(s, 'late1', QUESTIONS.late.right) : null);
 
 /** Before and after only make sense for people who answered both times. */
 function checkShift(s: State, q: CheckId): { before: number | null; after: number | null } {
@@ -411,7 +444,7 @@ export function screenView(now: State, live: Live, extra: Pick<ScreenView, 'done
   if (base) {
     let shift: ReturnType<typeof checkShift> = { before: null, after: null };
     if (revealed && kind === 'again') shift = checkShift(s, beat.q as CheckId);
-    else if (revealed && kind === 'debate') shift.before = partRight(s, 'late1', QUESTIONS.late.right);
+    else if (revealed && kind === 'debate') shift.before = firstVote(s);
     // Not during the first vote: then everybody has to think for themselves.
     const earlier = kind === 'debate' && stage !== 'open' ? partRight(s, 'early', QUESTIONS.early.right) : null;
     ask = { ...base, counts: revealed ? countsOf(s, beat) : null, ...shift, earlier };
@@ -420,6 +453,7 @@ export function screenView(now: State, live: Live, extra: Pick<ScreenView, 'done
   const auctionBoard = kind === 'award' || beat.q === 'cheapest';
   const matchBoard = day?.match && (kind === 'match' || beat.q === 'spread' || beat.q === 'noord');
   const starting = day && kind === 'hold' && stage === 'ready';
+  const listened = TURNS.flatMap((turn) => Object.values(s.heard[turn]));
   return {
     role: 'screen',
     ...moment,
@@ -455,8 +489,8 @@ export function screenView(now: State, live: Live, extra: Pick<ScreenView, 'done
     outcome: day && kind === 'result' ? outcomeOf(s, dayId!) : null,
     level: kind === 'done' ? levelReview(s, live, section as Level) : null,
     heard: kind === 'explain' && stage === 'shown' ? {
-      part: [0, 1, 2, 3].map((i) => Object.values(s.heard).filter((items) => items.includes(i)).length / Math.max(1, Object.keys(s.heard).length)),
-      listeners: Object.keys(s.heard).length,
+      part: [0, 1, 2, 3].map((i) => listened.filter((items) => items.includes(i)).length / Math.max(1, listened.length)),
+      listeners: listened.length,
     } : null,
     review: kind === 'final' || kind === 'debrief' ? reviewOf(s, live) : null,
   };
@@ -469,20 +503,34 @@ function countsOf(s: State, beat: Beat): number[] {
   return first.map((_, option) => picks.filter((p) => p === option).length);
 }
 
+function peekAt(s: State, beat: Beat): ControlView['peek'] {
+  if (beat.q) return { right: QUESTIONS[beat.q].right, counts: countsOf(s, beat) };
+  return beat.kind === 'who' ? { right: helpingMove(beat.season!), counts: firstTaps(s, beat.id) } : null;
+}
+
 /** Everything the big screen shows, and what the room may not see yet. */
 export function controlView(s: State, live: Live, extra: Pick<ScreenView, 'done' | 'minutes' | 'signal'> & { ready: ReadonlySet<string> }, more: Pick<ControlView, 'me' | 'waiting' | 'next' | 'jumps' | 'screens' | 'controls'>): ControlView {
   const beat = live.script[s.beat]!;
-  let peek: ControlView['peek'] = null;
-  if (beat.q) peek = { right: QUESTIONS[beat.q].right, counts: countsOf(s, beat) };
-  else if (beat.kind === 'who') peek = { right: helpingMove(beat.season!), counts: firstTaps(s, beat.id) };
-  // While the room looks back, the control screen stays with the game.
+  // While the room looks back, the clock, the names and the Next button stay with the game.
   const here = screenView({ ...s, look: null }, live, extra);
+  const again = s.look === null ? null : { ...screenView(s, live, extra), peek: peekAt(s, live.script[s.look]!) };
   return {
-    ...here, role: 'control', auto: s.auto, peek, past: s.look !== null,
-    shows: s.look === null ? here.at : momentOf(lookingAt(s, live, s.look), live).at,
+    ...here, role: 'control', auto: s.auto, peek: peekAt(s, beat), past: s.look !== null,
+    played: s.played,
+    shows: again?.at ?? here.at,
+    again,
+    guessed: guessedIn(s, live, here),
     lentUntil: s.lent?.until ?? null,
     ...more,
   };
+}
+
+/** Who has nothing to deliver is asked something too. Nobody waits for that, but the game master should know. */
+function guessedIn(s: State, live: Live, { kind, stage, day }: Moment): ControlView['guessed'] {
+  if (kind !== 'hold' || stage !== 'ready') return null;
+  const asked = s.players.filter((p) => live.online.has(p.id) && ticketsOf(s, day!, p.seat).length === 0);
+  const guesses = s.answers[guessKey(day!)] ?? {};
+  return asked.length === 0 ? null : { n: asked.filter((p) => guesses[p.id] !== undefined).length, of: asked.length };
 }
 
 /** How the room understood it: only first taps count, and only where the game had not helped. */
@@ -602,15 +650,16 @@ export const hasRounds = (s: State, section: Section): boolean => finished(s, se
 export const hasReview = (s: State): boolean =>
   finished(s).length > 0 || (s.parts.check && CHECKS.some((q) => checkShift(s, q).after !== null));
 
+const paidMwh = ({ day, outcome }: { day: DayId; outcome: DayOutcome }): number => (DAYS[day].level === 'ahead' ? outcome.metered : outcome.agreed.mwh);
+
 function billOf(s: State, level: Level): Bill | null {
   const rounds = finished(s, level);
   const sum = (f: (r: (typeof rounds)[number]) => number) => rounds.reduce((total, r) => total + f(r), 0);
-  const mwh = sum((r) => r.outcome.agreed.mwh);
-  return mwh === 0 ? null : { mwh, paid: sum((r) => r.outcome.agreed.bill), atCost: sum((r) => billAtCost(s, r.day)) };
+  if (sum((r) => r.outcome.agreed.mwh) === 0) return null;
+  const mwh = sum(paidMwh);
+  const paid = sum((r) => r.outcome.bill);
+  return { mwh, paid, price: mwh > 0 ? paid / mwh : null, atCost: sum((r) => billAtCost(s, r.day)) };
 }
-
-/** A star for a part: nine tenths is good enough, because nobody has perfect thumbs. */
-const MOSTLY = 0.9;
 
 function levelReview(s: State, live: Live, level: Level): LevelReview {
   const rounds = finished(s, level);
@@ -624,10 +673,10 @@ function levelReview(s: State, live: Live, level: Level): LevelReview {
     rounds,
     stars: {
       offers: requests.every((x) => x.contracted >= x.mw) && rounds.every((r) => r.outcome.unsolved === 0),
-      delivered: rounds.some(({ outcome }) => outcome.agreed.mwh > 0) && rounds.every(({ outcome: { hours, unsolved } }) => hours.every((h) => h.relief >= MOSTLY * (h.need - unsolved) && (!h.counter || h.counter.done >= MOSTLY * h.counter.need))),
+      delivered: rounds.some(({ outcome }) => outcome.agreed.mwh > 0) && rounds.every(({ outcome: { hours, unsolved } }) => hours.every((h) => h.relief >= GOOD_ENOUGH * (h.need - unsolved) && (!h.counter || h.counter.done >= GOOD_ENOUGH * h.counter.need))),
       understood: last === null ? null : last > 0.5,
     },
-    insight: { first: level === 'intra' ? partRight(s, 'late1', right) : last, last },
+    insight: { first: level === 'intra' && last !== null ? firstVote(s) : null, last },
     bill: billOf(s, level),
     earlier: level === 'intra' ? billOf(s, 'ahead') : null,
   };
@@ -642,25 +691,38 @@ function reviewOf(s: State, live: Live): Review {
     early: partRight(s, 'early', QUESTIONS.early.right),
     late: partRight(s, 'late1', QUESTIONS.late.right),
     bills: { ahead: billOf(s, 'ahead'), intra: billOf(s, 'intra') },
-    waited: promised.length === 0 ? null : promised.reduce((sum, d) => sum + waitingPrice(s, d.day) * d.outcome.agreed.mwh, 0),
-    best: bestOf(s, live),
+    waited: promised.length === 0 ? null : promised.reduce((sum, d) => sum + waitingPrice(s, d.day) * paidMwh(d), 0),
+    best: Object.fromEntries(Object.entries(bestOf(s, live)).map(([what, list]) => [what, list && { value: list.value, names: list.players.map((p) => p.name) }])) as Review['best'],
   };
 }
 
+type Ranking = Record<Strength, { value: number; players: Player[] } | null>;
+
+/** One lucky bid does not make anybody the best: it takes half as many chances as whoever had most. */
+const ENOUGH_CHANCES = 0.5;
+/** Every phone asks who the best are, and that takes the scores of all others. They do not change within a step. */
+const rankings = new WeakMap<State, { key: string; best: Ranking }>();
+
 /** Three different ways to be the best; nobody is ever shown at the bottom of a list. */
-function bestOf(s: State, live: Live): Review['best'] {
-  const tallies = s.players.map((p) => ({ name: p.name, t: tallyOf(s, live.script, p, (i) => isShown(s, live, i)) }));
+function bestOf(s: State, live: Live): Ranking {
+  const key = `${s.beat} ${s.stage} ${s.count} ${s.players.length}`;
+  const known = rankings.get(s);
+  if (known?.key === key) return known.best;
+  const tallies = s.players.map((player) => ({ player, t: tallyOf(s, live.script, player, (i) => isShown(s, live, i)) }));
   const present = tallies.filter(({ t }) => t.items >= 0.6 * t.ofItems);
-  const best = (pick: (t: Tally) => { got: number; of: number }): NameList | null => {
-    const rated = present.flatMap(({ name, t }) => (pick(t).of > 0 ? [{ name, value: Math.round((100 * pick(t).got) / pick(t).of) }] : []));
-    if (rated.length === 0) return null;
-    const value = Math.max(...rated.map((r) => r.value));
+  const at = (what: Strength): Ranking[Strength] => {
+    const most = Math.max(0, ...present.map(({ t }) => t[what].of));
+    const rated = present.flatMap(({ player, t }) => (t[what].of > 0 && t[what].of >= ENOUGH_CHANCES * most ? [{ player, value: Math.round((100 * t[what].got) / t[what].of) }] : []));
+    const value = Math.max(0, ...rated.map((r) => r.value));
     // In a small rehearsal it can be that nobody did it: nothing to be proud of.
-    if (value === 0) return null;
-    return { value, names: rated.filter((r) => r.value === value).map((r) => r.name) };
+    return value === 0 ? null : { value, players: rated.filter((r) => r.value === value).map((r) => r.player) };
   };
-  return { market: best((t) => t.market), know: best((t) => t.know), deliver: best((t) => t.deliver) };
+  const best = { market: at('market'), know: at('know'), deliver: at('deliver') };
+  rankings.set(s, { key, best });
+  return best;
 }
+
+const STRENGTHS: readonly Strength[] = ['market', 'know', 'deliver'];
 
 // ---------------------------------------------------------------- a phone
 
@@ -675,9 +737,12 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
   const matched = dayId !== null && shown(s, live, `match:${dayId}`);
 
   const base = askOf(beat, revealed);
-  const pick = base ? s.answers[answerKey(beat)]?.[player.id] ?? null : null;
+  const picks = base ? s.answers[answerKey(beat)] ?? {} : {};
+  const pick = picks[player.id] ?? null;
   const contract = awarded ? contractResult(s, season, seat) : null;
   const order = matched ? orderResult(s, dayId, seat) : null;
+  /** Points for something that was decided before this player came in do not count (see `tallyOf`). */
+  const counted = (id: string, points: number | null) => (indexOf(live, id) < player.since ? null : points);
   const mustAccept = !!day && day.called.some((c) => c.seat === seat) && !day.accepted.includes(seat);
 
   let tickets: Ticket[] = [];
@@ -686,6 +751,13 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     tickets = ticketsOf(s, dayId, seat).filter((t) => (t.why === 'redispatch' ? matched : kind !== 'call' || stage !== 'tennet' || t.why === 'tennet'));
   }
   const place = dayId ? DAYS[dayId].season : season;
+  const share = dayId ? deliveredShare(s, dayId, seat) : null;
+  let helped = false;
+  if (kind === 'award') helped = !!s.seasons[season!]!.bids[seat]?.helped;
+  else if (kind === 'match') helped = !!day!.orders[seat]?.helped;
+  else if (kind === 'result') helped = day!.helped.includes(seat) && tickets.length > 0;
+  // Once the names have been on the big screen, also for whoever was one of too many to name.
+  const named = kind === 'debrief' || kind === 'reality' || (kind === 'final' && stage === 'names');
 
   return {
     role: 'player',
@@ -699,7 +771,7 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     ask: base ? {
       ...base, pick,
       given: stage === 'again' ? s.answers.lateAgain?.[player.id] !== undefined : pick !== null,
-      points: base.right === null ? null : answerPoints(beat.q!, pick ?? undefined),
+      points: base.right === null || Object.keys(picks).length === 0 ? null : counted(beat.id, answerPoints(beat.q!, pick ?? undefined)),
       earlier: kind === 'debate' && stage !== 'open' ? s.answers.early?.[player.id] ?? null : null,
     } : null,
     checks: kind === 'lobby' && s.parts.check ? CHECKS.map((q) => {
@@ -714,17 +786,16 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     bid: bidFor(s, beat, stage, player),
     contract: contract && {
       ...contract,
+      points: counted(`auction:${season}`, contract.points),
       mw: customerOf(season!, seat, SEASONS[season!].action).mw,
       signed: s.seasons[season!]!.bids[seat]?.final ?? false,
       rank: rankOf(s.seasons[season!]!.won, seat),
     },
     ringing: kind === 'call' && mustAccept ? (stage === 'tennet' ? 'tennet' : stage === 'ring' ? 'operator' : null) : null,
+    missed: kind === 'call' && stage === 'shown' && day!.silent.includes(seat),
     tickets,
-    order: order ? {
-      ...order,
-      mw: customerOf(place!, seat, order.action).mw,
-      filled: tickets.find((t) => t.why === 'redispatch')?.mw ?? 0,
-    } : null,
+    order: order && { ...order, points: counted(`order:${dayId}`, order.points), mw: customerOf(place!, seat, order.action).mw },
+    waiting: (season && !awarded && s.seasons[season]?.bids[seat]?.action) || (day && !matched && day.orders[seat]?.action) || null,
     partner: matched ? partnerOf(s, dayId, seat) : null,
     hold: day?.startsAt && kind === 'hold' && stage === 'run' ? {
       startsAt: day.startsAt,
@@ -732,9 +803,12 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     } : null,
     guess: guessOf(s, moment, player, tickets.length > 0),
     earnings: kind === 'result' && day?.meter ? earningsOf(s, dayId!, seat) : null,
+    delivered: kind === 'result' && share !== null ? counted(`hold:${dayId}`, Math.round(POINTS.deliver * share)) : null,
+    helped,
     deeds: kind === 'done' ? deedsOf(s, live, player, moment.section as Level) : null,
     tally: ['result', 'done', 'final', 'debrief', 'reality'].includes(kind) ? tallyOf(s, live.script, player, (i) => isShown(s, live, i), kind === 'done' ? moment.section as Level : null) : null,
-    heard: s.heard[player.id] ?? null,
+    best: named ? STRENGTHS.filter((what) => bestOf(s, live)[what]?.players.includes(player)) : [],
+    heard: TURNS.some((turn) => turn === stage) ? s.heard[stage as Turn][player.id] ?? null : null,
   };
 }
 
@@ -754,7 +828,7 @@ function guessOf(s: State, { kind, stage, day }: Moment, player: Player, deliver
 
 function deedsOf(s: State, live: Live, player: Player, level: Level): Deeds {
   const { seat } = player;
-  const deeds: Deeds = { deals: 0, of: 0, quarters: 0, held: 0, profit: 0 };
+  const deeds: Deeds = { deals: 0, of: 0, quarters: 0, held: 0, profit: 0, game: tallyOf(s, live.script, player, (i) => isShown(s, live, i)).score };
   live.script.forEach((beat, index) => {
     if (beat.section !== level || index < player.since || index > s.beat) return;
     if (beat.kind === 'auction' && s.seasons[beat.season!]?.limit != null) {
@@ -781,7 +855,8 @@ function earningsOf(s: State, dayId: DayId, seat: number): Earning[] {
   return ticketsOf(s, dayId, seat).map((t) => {
     const own = t.why === 'redispatch' ? orderCost(season, seat, t.action) : contractCost(season, seat);
     const perMwh = t.why === 'redispatch' && t.action === 'more' ? own - t.price : t.price - own;
-    return { ...t, own, quarters: quartersOf(day, seat, t.i)!, profit: t.mw * shareOf(day, seat, t.i) * perMwh };
+    const quarters = quartersOf(day, seat, t.i)!;
+    return { ...t, own, quarters, early: !quarters.some(Boolean) && (day.early[seat]?.includes(t.i) ?? false), profit: t.mw * shareOf(day, seat, t.i) * perMwh };
   });
 }
 

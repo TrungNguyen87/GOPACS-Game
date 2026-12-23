@@ -1,6 +1,4 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
-import { SNAPSHOT, type Reality } from '../../core/reality';
 import type { Person } from '../../core/view';
 import { ACTIONS, KADIJK, LOOK } from '../areas';
 import { City, type CityState } from '../art/city';
@@ -9,6 +7,7 @@ import { warmupOf } from '../reads';
 import { useT } from '../text/lang';
 import { Qr } from '../ui/bits';
 import { LoadChart } from '../ui/charts';
+import { useReality } from '../ui/reality';
 import { joinUrl, TypeToJoin } from './frame';
 import { MarketHall } from './hall';
 import { Head, type SceneProps } from './stage';
@@ -96,7 +95,7 @@ export function Meet({ view }: SceneProps) {
   const M = t.wall.meet;
   const example = (kind: 'icerink' | 'greenhouse', area: 'kadijk' | 'hemweg') => (
     <div class={`card sample ${area}`} style={{ '--mark': LOOK[area].mark }}>
-      <header><CompanyTile kind={kind} area={area} /><div><span>{t.area[area]}</span><h2>{t.customer[kind].name}</h2></div></header>
+      <header><CompanyTile kind={kind} area={area} /><div><span>{t.area[area]} · {M.example}</span><h2>{t.customer[kind].name}</h2></div></header>
       {ACTIONS.map((a) => <p key={a}><b>{t.LESS[a]}</b> {t.customer[kind][a]}</p>)}
     </div>
   );
@@ -168,18 +167,6 @@ export function Story({ view }: SceneProps) {
 }
 
 // ---------------------------------------------------------------- outside the game
-
-/** Live figures, or the dated copy that comes with the game. */
-function useReality(live: boolean): Reality {
-  const [data, setData] = useState<Reality>(SNAPSHOT);
-  useEffect(() => {
-    if (!live) return;
-    const stop = new AbortController();
-    fetch('/api/reality', { signal: stop.signal }).then((r) => (r.ok ? r.json() : null)).then((d) => d && setData(d as Reality), () => undefined);
-    return () => stop.abort();
-  }, [live]);
-  return data;
-}
 
 export function RealWorld({ online }: { online: boolean }) {
   const t = useT();

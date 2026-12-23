@@ -1,6 +1,7 @@
+import { GOOD_ENOUGH, HOLD, HOUR_MS, type DayOutcome } from '../core/engine';
 import { CABLE_MW, DAYS, helpingMove, POWER_PRICE, scaleFor, SEASONS, type Level } from '../core/scenario';
 import { cardOf } from '../core/script';
-import type { Facts, Moment, Person, ScreenView } from '../core/view';
+import type { Facts, HoldHour, Moment, Person, ScreenView } from '../core/view';
 import type { Texts } from './text/lang';
 
 /**
@@ -9,7 +10,7 @@ import type { Texts } from './text/lang';
  * phones use the same clock. One place, so that they can never say different things.
  */
 
-export const NO_FACTS: Facts = { companies: 0, cable: 0, power: 0, request: 0, minHours: 1, call: 0, need: 0, sells: 0, buys: 0, blockedPrice: 0, decoyPrice: 0, decoyHours: 0, supposed: false };
+export const NO_FACTS: Facts = { companies: 0, cable: 0, power: 0, request: 0, minHours: 1, call: 0, need: 0, sells: 0, buys: 0, blockedPrice: 0, decoyPrice: 0, decoyHours: 0, supposed: false, contractPrice: 0 };
 
 /** The bakery and the greenhouse in the example of level 2: easy numbers to say aloud, in EUR per MWh. */
 export const EXAMPLE = { sell: POWER_PRICE + 90, buy: POWER_PRICE - 70 } as const;
@@ -49,14 +50,41 @@ export function firstTry(view: Pick<ScreenView, 'taps' | 'season'>): number | nu
   return all === 0 ? null : view.taps![helpingMove(view.season!)]! / all;
 }
 
+/** In summer, whoever still thinks of winter presses the wrong button first. This is their part of the room. */
+export function stillWinter({ taps }: Pick<ScreenView, 'taps'>): number {
+  const all = taps?.reduce((a, b) => a + b, 0) ?? 0;
+  return all > 0 ? taps![helpingMove('winter')]! / all : 0;
+}
+
+/** What one MWh cost the operator: a contract is paid for what the meter saw, redispatch as it was agreed. Null when nothing was paid for. */
+export function pricePaid({ bill, metered, agreed }: DayOutcome, level: Level): number | null {
+  const mwh = level === 'ahead' ? metered : agreed.mwh;
+  return mwh > 0 ? bill / mwh : null;
+}
+
 /** Why a round was lost, as a sentence. Null when it was not. */
-export function whyLost(view: Pick<ScreenView, 'outcome' | 'section'>, t: Texts): string | null {
+export function whyLost(view: Pick<ScreenView, 'outcome' | 'section' | 'season'>, t: Texts): string | null {
   const o = view.outcome;
   if (!o || o.ok) return null;
   const R = t.wall.result;
-  if (o.unsolved > 0) return (view.section === 'ahead' ? R.shortAhead : R.shortIntra)(o.unsolved);
-  const other = o.hours.some((h) => h.counter && h.relief >= h.need * 0.9 && h.counter.done < h.counter.need * 0.9);
+  if (o.unsolved > 0) return view.section === 'ahead' ? R.shortAhead(o.unsolved) : R.shortIntra(o.unsolved, view.season!);
+  const other = o.hours.some((h) => h.counter && isEnough(h.relief, h.need) && !isEnough(h.counter.done, h.counter.need));
   return other ? R.country : R.notDelivered;
+}
+
+// ---------------------------------------------------------------- delivering
+
+/** An hour is fine when nine tenths of it happens: nobody has perfect thumbs. */
+export const isEnough = (done: number, need: number): boolean => done >= GOOD_ENOUGH * need;
+
+/** The hour that runs or comes next; in the end the last one. */
+export const hourAt = (hours: readonly HoldHour[], now: number): HoldHour => hours.find((h) => now < h.startsAt + HOUR_MS) ?? hours.at(-1)!;
+
+/** MW that count in an hour at this moment. When its time is over people let go, but what the meter saw stays. */
+export function heldIn(h: HoldHour, now: number): { relief: number; counter: number } {
+  // One button serves all hours of a player, so an hour stays still until the one before it is over.
+  if (now < h.startsAt - HOLD.gap) return { relief: 0, counter: 0 };
+  return now < h.startsAt + HOUR_MS ? h : h.read;
 }
 
 // ---------------------------------------------------------------- the headline
@@ -92,7 +120,7 @@ export function headOf(view: ScreenView, t: Texts): Reading {
     case 'auction':
       return stage === 'request'
         ? { h: W.auction.h[view.season!], s: W.auction.promise[view.season!] }
-        : { h: W.auction.openH, s: W.auction.openS(facts.request, SEASONS[view.season!].action) };
+        : view.over ? { h: W.auction.overH, s: W.auction.overS } : { h: W.auction.openH, s: W.auction.openS(facts.request, SEASONS[view.season!].action) };
     case 'award': {
       const short = facts.request - takenMw(view.bids);
       return { h: W.award.h, s: short > 0 ? W.award.short(short) : W.award.s(view.bids!.filter((b) => b.taken > 0).length) };
@@ -103,6 +131,8 @@ export function headOf(view: ScreenView, t: Texts): Reading {
       if (stage === 'ring') return view.day === 'tennet' ? { h: C.again.h, s: C.again.s } : { h: C.ring.h, s: C.ring.s };
       const { companies } = view.call!;
       if (companies === 0) return { h: C.nobody };
+      // Two messages that say something different: which one counts is the question that follows.
+      if (view.day === 'tennet') return { h: C.two.h, s: C.two.s(companies) };
       return { h: C.h, s: C.s(companies, facts.call, SEASONS[view.season!].action, DAYS[view.day!].hours.find((x) => x.why === 'contract')!.hour) };
     }
     case 'question': case 'again': {
@@ -113,7 +143,7 @@ export function headOf(view: ScreenView, t: Texts): Reading {
     case 'debate': {
       const ask = t.q.late.ask(facts);
       if (stage === 'talk') return { h: W.debate.talk, s: ask };
-      if (stage === 'shown') return { h: W.debate.shown, s: `${W.debate.then} ${W.debate.now}` };
+      if (stage === 'shown') return { h: W.debate.shown, s: [W.debate.then, W.debate.now].map((x) => `${x.time}: ${x.answer}`).join(' ') };
       return { h: ask, s: stage === 'again' ? W.debate.again : undefined };
     }
     case 'gate': return { h: W.gate.h.replace('\u2060', ''), s: W.gate.s };
@@ -134,8 +164,12 @@ export function headOf(view: ScreenView, t: Texts): Reading {
       if (stage === 'inside') return { h: M.inside, s: left <= 0 ? M.insideS : taken > 0 ? M.insideNot : M.bothNot };
       return { h: M.both[view.day as 'eagles' | 'frost' | 'clouds'], s: left > 0 ? M.left(left) : M.bothS };
     }
-    case 'hold': return stage === 'ready' ? { h: W.hold.ready[levelOf(view)!], s: W.hold.s } : { h: W.hold.run };
-    case 'result': return view.outcome!.ok ? { h: W.result.ok, s: t.lessons[3]!.text } : { h: W.result.notOk, s: whyLost(view, t)! };
+    case 'hold': return stage === 'ready' ? { h: W.hold.ready[levelOf(view)!], s: W.hold.s } : { h: W.hold.soon, s: W.hold.run };
+    case 'result': {
+      const { ok, promised, metered } = view.outcome!;
+      if (!ok) return { h: W.result.notOk, s: whyLost(view, t)! };
+      return { h: W.result.ok, s: promised - metered > 0.01 ? W.result.nearly : t.lessons[3]!.text };
+    }
     case 'story': return { h: W.story.h, s: W.story.s };
     case 'done': return { h: W.done.h[levelOf(view)!], s: t.lessons[view.section === 'ahead' ? 1 : 2]!.text };
     case 'explain': return W.explain[stage as keyof typeof W.explain];

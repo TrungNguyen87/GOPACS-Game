@@ -430,13 +430,22 @@
 .wall .message strong { display: inline-block; margin-top: 20px; font: 800 40px/1 var(--display); color: var(--good); }
 .wall .message.gone strong { position: absolute; right: 28px; bottom: 30px; rotate: -9deg; margin: 0; padding: 12px 26px; border: 7px solid var(--ink); border-radius: 12px; color: var(--ink); font-size: 46px; }
 
+/* Two messages for one day: nothing else, so that everybody reads them. */
+.wall .called-twice .messages { grid-template-columns: 1fr 1fr; gap: 56px; align-content: center; }
+.wall .called-twice .message { padding: 52px 52px 60px; }
+.wall .called-twice .message header { gap: 14px 28px; font-size: 64px; }
+.wall .called-twice .message header small { font-size: 38px; }
+.wall .called-twice .message p { margin-top: 40px; }
+.wall .called-twice .message p b { padding: 18px 30px; font-size: 68px; }
+
 .wall .talk { grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; }
 .wall .talk .head { width: 100%; }
 .wall .talk .head h1 { font-size: 88px; }
 .wall .talk .talkers { height: 100%; }
-.wall .hint-line { font: 800 56px/1.1 var(--display); opacity: 0; transition: opacity 1s; }
-.wall .hint-line.on { opacity: 1; }
-.wall .shown-twice { grid-template-rows: auto auto 1fr; }
+.wall .hint-line { font: 800 56px/1.1 var(--display); }
+.wall .later { opacity: 0; transition: opacity 1s; }
+.wall .later.on { opacity: 1; }
+.wall .shown-twice { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .wall .twice { display: grid; grid-template-columns: 230px 1fr; gap: 40px; align-items: center; padding: 34px 40px; border-radius: 24px; background: var(--soft); border-top: 18px solid var(--contract); }
 /* Safari gives a drawing without a size the width of the whole card. */
 .wall .twice .door { width: 230px; height: 230px; }
@@ -558,6 +567,7 @@
 .wall .column em { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font: 700 32px/1.1 var(--display); color: #fff; }
 .wall .column-text { position: absolute; left: 0; right: 0; top: 24px; z-index: 1; text-align: center; font: 800 84px/1 var(--display); }
 .wall .column-text small { display: block; padding: 0 20px; font: 700 50px/1.15 var(--display); }
+.wall .hour.over .column-text small { display: inline; padding: 0; }
 .wall .hour.ok.now:not(.quiet) .column, .wall .hour.ok.past:not(.quiet) .column { background: var(--good-soft); }
 /* The red may rise behind it. */
 .wall .hour.over .column-text:not(:empty) { left: 50%; right: auto; top: 18px; translate: -50% 0; padding: 8px 24px 6px; border-radius: 14px; background: #fff; white-space: nowrap; }
@@ -591,6 +601,7 @@
 .wall .result-bill { display: flex; align-items: baseline; gap: 24px; padding: 16px 34px 18px; border-radius: 20px; background: var(--soft); font: 700 42px/1.2 var(--display); }
 .wall .result-bill b { font-size: 76px; line-height: 1; }
 .wall .result-bill span { font: 500 38px/1.2 var(--text); }
+.wall .result-bill small { margin-left: auto; font: 500 34px/1.2 var(--text); }
 
 /* ---------------------------------------------------------------- the talk at the end */
 .wall .heard { align-content: center; display: grid; gap: 34px; }
@@ -618,6 +629,8 @@
 .wall .money-both .money.contract { grid-template-columns: 420px 160px 420px 1fr; }
 .wall .money-both .money p { padding-left: 28px; font: 700 40px/1.15 var(--display); }
 .wall .money-both .money.three { grid-template-columns: 364px 110px 460px 110px 364px; }
+/* Who pays whom is the question: arrows, amounts and notes come with the answer. */
+.wall .unanswered :is(.flow, .party span, .party small, .money > p) { visibility: hidden; }
 .wall .choice-card { background: var(--soft); border-top: 18px solid var(--contract); }
 .wall .choice-card.redispatch { border-color: var(--redispatch); }
 .wall .choice-card h2 { font-size: 56px; }
@@ -626,6 +639,7 @@
 .wall .bill > div { display: grid; grid-template-columns: 640px 1fr 220px; align-items: center; gap: 32px; font: 700 38px/1.15 var(--display); }
 .wall .bill > .contract { --tone: var(--contract); }
 .wall .bill > .redispatch { --tone: var(--redispatch); }
+.wall .bill small { display: block; margin-top: 4px; font: 500 32px/1.15 var(--text); }
 .wall .bill i { height: 72px; }
 .wall .bill em { display: block; height: 100%; border-radius: 0 12px 12px 0; background: var(--tone); animation: wall-fill 1s ease both; }
 .wall .bill .ghost em { background: color-mix(in srgb, var(--tone) 18%, #fff); box-shadow: inset 0 0 0 4px var(--tone); }

@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { statusOf, toldAt } from '../../src/client/control/bar';
+import { losesOf } from '../../src/client/control/drawer';
+import { timeLeft } from '../../src/client/control/next';
+import { wordsEn as w } from '../../src/client/control/words.en';
+import { en as t } from '../../src/client/text/en';
+import { HOUR_MS } from '../../src/core/engine';
+import type { ControlView } from '../../src/core/view';
+import { goTo, playThrough, World } from './world';
+
+/** Everybody signs a bid of 20 above the cost. */
+function room(n = 12) {
+  const world = new World();
+  const host = world.host();
+  const phones = Array.from({ length: n }, (_, i) => world.join(`P${i}`));
+  goTo(world, host, 'auction:winter/open');
+  return { world, host, phones };
+}
+
+describe('who is ready, next to the clock', () => {
+  it('names the last few, and counts them as long as there are many', () => {
+    const { world, host, phones } = room();
+    const status = () => statusOf(host.view!, t, w);
+    const bid = (i: number) => phones[i]!.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: 20, final: true });
+    expect(status()).toEqual({ big: '0 of 12 ready', small: '12 still busy' });
+    for (let i = 0; i < 10; i++) bid(i);
+    world.pass(200);
+    expect(status()).toEqual({ big: '10 of 12 ready', small: 'Waiting for P10 and P11' });
+    phones[11]!.close();
+    world.pass(200);
+    expect(status()!.small).toMatch(/^Waiting for P10 · 1 phone has no connection$/);
+    // The rest of the time runs out.
+    world.pass(80_000);
+    expect(host.view!.over).toBe(true);
+    expect(status()!.small).toMatch(/^Not finished: P10 · /);
+  });
+
+  it('says nothing while nobody has anything to do', () => {
+    const { world, host, phones } = room();
+    goTo(world, host, 'award:winter/show');
+    expect(statusOf(host.view!, t, w)).toBeNull();
+    phones[0]!.close();
+    world.pass(200);
+    expect(statusOf(host.view!, t, w)).toEqual({ small: '1 phone has no connection' });
+  });
+
+  it('tells how many have predicted the result', () => {
+    const { world, host, phones } = room();
+    for (const p of phones) p.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: 20, final: true });
+    goTo(world, host, 'hold:evening/ready');
+    const free = phones.filter((p) => p.view!.tickets.length === 0);
+    free[0]!.send({ t: 'guess', at: 'hold:evening/ready', holds: true });
+    world.pass(200);
+    expect(statusOf(host.view!, t, w)!.big).toBe(`1 of ${free.length} have answered`);
+  });
+});
+
+describe('a delivery, for somebody who stands with their back to the big screen', () => {
+  it('is told from the countdown to the last hour', () => {
+    const { world, host, phones } = room();
+    for (const p of phones) p.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: 20, final: true });
+    goTo(world, host, 'hold:evening/run');
+    const [quiet, own] = host.view!.hold!;
+    const at = (ms: number) => {
+      world.pass(ms - world.now);
+      return toldAt(host.view!, world.now, t, w);
+    };
+    expect(at(quiet!.startsAt - 2500).big).toBe('3');
+    expect(at(quiet!.startsAt + 1000)).toEqual({ big: '19:00', small: w.results.wait });
+    expect(at(own!.startsAt - 500)).toEqual({ big: '20:00', small: t.wall.hold.soon });
+    expect(at(own!.startsAt + 300).small).toMatch(/^Hold! Still \d+\u00a0MW above the line\.$/);
+    for (const p of phones) if (p.view!.tickets.length > 0) p.send({ t: 'hold', down: true });
+    expect(at(own!.startsAt + 900).small).toBe('Hold! Below the line.');
+    // After the last hour nobody has to hold any more.
+    expect(at(own!.startsAt + HOUR_MS + 100).small).not.toMatch(/^Hold!/);
+  });
+
+  it('has both sides in level 2', () => {
+    const { world, host, phones } = room();
+    goTo(world, host, 'order:eagles/open');
+    phones.forEach((p, i) => p.send({ t: 'bid', at: 'order:eagles/open', action: i % 2 ? 'less' : 'more', margin: 20, final: true }));
+    goTo(world, host, 'hold:eagles/run');
+    const hour = host.view!.hold!.find((h) => h.why === 'redispatch')!;
+    world.pass(hour.startsAt + 200 - world.now);
+    for (const p of phones) if (p.view!.tickets[0]?.action === 'less') p.send({ t: 'hold', down: true });
+    world.pass(300);
+    expect(toldAt(host.view!, world.now, t, w).small).toMatch(/^Hold! Kadijk: (\d+) of \1\u00a0MW\. Elsewhere: 0 of \d+\u00a0MW\.$/);
+  });
+});
+
+describe('a shortcut says what is lost with it', () => {
+  const { host, world } = room(3);
+  const views = playThrough(world, host);
+  const lost = (at: string, over: 'round' | 'level') => losesOf(views.findLast((v: ControlView) => v.at === at)!, over, w.sheet);
+  const { early, example } = w.sheet.loses;
+
+  it('only as long as the question or the example is still to come', () => {
+    expect([lost('auction:winter/open', 'level'), lost('call:evening/shown', 'round'), lost('question:early/open', 'round')]).toEqual([early, early, early]);
+    expect([lost('hold:evening/ready', 'round'), lost('call:sunday/shown', 'level')]).toEqual([null, null]);
+    expect([lost('surprise:eagles/show', 'round'), lost('debate:late/open', 'round')]).toEqual([example, example]);
+    // Whoever ends the whole level has no next round that builds on it.
+    expect([lost('surprise:eagles/show', 'level'), lost('order:eagles/open', 'round'), lost('order:clouds/open', 'round')]).toEqual([null, null, null]);
+  });
+});
+
+it('the time that is left is never less than nothing, and stands still during a pause', () => {
+  expect(timeLeft({ endsAt: null, pausedLeft: null }, 5000)).toBe(0);
+  expect(timeLeft({ endsAt: 9000, pausedLeft: null }, 5000)).toBe(4000);
+  expect(timeLeft({ endsAt: 4000, pausedLeft: null }, 5000)).toBe(0);
+  expect(timeLeft({ endsAt: null, pausedLeft: 1234.6 }, 5000)).toBe(1235);
+});

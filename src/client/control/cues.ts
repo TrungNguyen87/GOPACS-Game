@@ -14,6 +14,8 @@ export interface Cue {
   say: string | ((f: Facts) => string);
   /** What to look at, in the room or on this screen. */
   watch?: string;
+  /** Instead of `watch`, when the first vote was so clear that there was no second one. */
+  agreed?: string;
   /** What would give something away, or teach something wrong. */
   dont?: string;
   /** Questions that people ask at this step. */

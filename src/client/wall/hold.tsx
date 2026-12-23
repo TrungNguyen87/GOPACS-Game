@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'preact/hooks';
 import { HOLD, HOUR_MS } from '../../core/engine';
 import { DAYS, SEASONS } from '../../core/scenario';
 import type { HoldHour, ScreenView } from '../../core/view';
 import { KADIJK } from '../areas';
 import { City } from '../art/city';
 import { Sign } from '../art/icons';
-import { levelOf } from '../reads';
+import { heldIn, isEnough, levelOf, pricePaid } from '../reads';
 import { useT } from '../text/lang';
 import { Beam } from '../ui/charts';
+import { useNow } from '../ui/controls';
 import { otherAction, sceneOf, Work } from './boards';
 import { Head, type SceneProps } from './stage';
 
@@ -72,7 +72,7 @@ function Pairs({ view }: { view: ScreenView }) {
   return (
     <Work class="hold-ready">
       <Head view={view} />
-      <div class={`pairs${rows > 5 ? ' many' : rows > 3 ? ' some' : ''}`}>
+      <div class={`pairs${rows > 5 ? ' many' : rows > 4 ? ' some' : ''}`}>
         {[shown.slice(0, rows), shown.slice(rows)].map((column, c) => column.length > 0 && (
           <ul key={c}>
             <li class="pairs-head"><span>{t.LESS.less}</span><span>{t.LESS.more}</span></li>
@@ -91,23 +91,11 @@ function Pairs({ view }: { view: ScreenView }) {
 /** Both sides of the scales of the country, from what happens in Kadijk and elsewhere. */
 const countryOf = (view: ScreenView, relief: number, counter: number) => (SEASONS[view.season!].action === 'less' ? { less: relief, more: counter } : { less: counter, more: relief });
 
-/** Re-renders often enough for a clock that runs a quarter-hour per second. */
-function useNow(serverNow: () => number): number {
-  const [now, setNow] = useState(serverNow);
-  useEffect(() => {
-    const id = setInterval(() => setNow(serverNow()), 100);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
-
-/** An hour is fine when at least nine tenths is delivered. */
-const NEARLY = 0.1;
-
 export function HoldBoard({ view, serverNow }: SceneProps) {
   const t = useT();
   const H = t.wall.hold;
-  const now = useNow(serverNow);
+  // Often enough for a clock that runs a quarter-hour per second.
+  const now = useNow(serverNow, 100);
   const hours = view.hold!;
   const first = hours[0]!.startsAt;
   const last = hours.at(-1)!.startsAt + HOUR_MS;
@@ -115,24 +103,22 @@ export function HoldBoard({ view, serverNow }: SceneProps) {
   const runs = (h: HoldHour) => now >= h.startsAt && now < h.startsAt + HOUR_MS;
   // In a quiet hour nobody has to hold, so then the headline does not ask for it.
   const wanted = hours.some((h) => runs(h) && h.why !== 'quiet');
-  // One button serves all hours of a player, so an hour stays still until the one before it is over.
-  // When its own time is over people let go, but what the meter saw stays.
-  const live = (h: HoldHour) => (now < h.startsAt - HOLD.gap ? { relief: 0, counter: 0 } : now < h.startsAt + HOUR_MS ? h : h.read);
-  const tooMuch = (h: HoldHour) => h.why !== 'tennet' && h.need - live(h).relief > h.need * NEARLY;
+  const live = (h: HoldHour) => heldIn(h, now);
+  const tooMuch = (h: HoldHour) => h.why !== 'tennet' && !isEnough(live(h).relief, h.need);
 
   const panel = (h: HoldHour) => {
     const { relief } = live(h);
     const left = Math.max(0, h.need - relief);
     const quarter = Math.min(HOLD.quarters, Math.max(0, Math.floor((now - h.startsAt) / HOLD.quarter)));
     const state = runs(h) ? 'now' : now < h.startsAt ? 'later' : 'past';
-    const ok = left <= h.need * NEARLY;
+    const ok = isEnough(relief, h.need);
     const tennet = h.why === 'tennet';
     return (
       <div key={h.hour} class={`hour ${state} ${ok ? 'ok' : 'over'} ${h.why}`}>
         <header><b class="num">{t.span(h.hour)}</b><span>{tennet ? t.phone.call.tennet : h.why === 'quiet' ? '' : h.why === 'redispatch' ? t.area.kadijk : t.phone.call.operator}</span></header>
         <div class="column">
           <i class="excess" style={{ height: `${ok ? 0 : (left / (h.need * 1.15)) * 62}%` }} />
-          <span class="column-text">{h.why === 'quiet' ? <small>{H.quiet}</small> : ok ? <><Sign name="yes" /> {H.ok}</> : tennet ? H.toGo(t.mw(left)) : `+${t.mw(left)}`}</span>
+          <span class="column-text">{h.why === 'quiet' ? <small>{H.quiet}</small> : ok ? <><Sign name="yes" /> {H.ok}</> : tennet ? H.toGo(t.mw(left)) : <>{t.mw(left)} <small>{H.tooMuch}</small></>}</span>
           <i class="cable" />
           <em>{tennet ? H.tennet : t.wall.warmup.limit(h.limit)}</em>
         </div>
@@ -170,10 +156,13 @@ interface Meter { hour: number; name: string; need: number; promised: number; me
 export function Result({ view }: SceneProps) {
   const t = useT();
   const R = t.wall.result;
-  const { ok, hours, unsolved, bill, agreed } = view.outcome!;
+  const { ok, hours, unsolved, bill } = view.outcome!;
   const { action } = SEASONS[view.season!];
   const level = levelOf(view)!;
-  const fine = hours.every((h) => h.why === 'tennet' || h.relief >= h.need * (1 - NEARLY));
+  const price = pricePaid(view.outcome!, level);
+  /** The first time that redispatch is paid for, it is time to compare. */
+  const before = view.day === 'eagles' && price !== null ? view.facts?.contractPrice ?? 0 : 0;
+  const fine = hours.every((h) => h.why === 'tennet' || isEnough(h.relief, h.need));
   // Every MWh that was promised is in one of these, also the other half of redispatch.
   const meters: Meter[] = hours.flatMap(({ hour, why, need, relief, counter }) => {
     const here = { hour, need, promised: need - unsolved, metered: relief };
@@ -209,7 +198,7 @@ export function Result({ view }: SceneProps) {
           </div>
         ))}
       </div>
-      <p class="result-bill">{R.bill[level]} <b class="num">{t.f.eur(bill)}</b>{agreed.mwh > 0 && <span>{R.perMwh(agreed.bill / agreed.mwh)}</span>}</p>
+      <p class="result-bill">{R.bill[level]} <b class="num">{t.f.eur(bill)}</b>{price !== null && <span>{R.perMwh(price)}</span>}{before > 0 && <small>{R.earlier(before)}</small>}</p>
     </Work>
   );
 }

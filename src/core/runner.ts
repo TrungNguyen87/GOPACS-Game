@@ -22,6 +22,10 @@ export interface RoomIO<Conn> {
   send(conn: Conn, data: string): void;
   /** Close for good: the client must not reconnect. */
   close(conn: Conn): void;
+  /** Time of the last heartbeat, which does not reach the room itself; 0 when there was none. Without this, no connection is ever given up. */
+  beat?(conn: Conn): number;
+  /** Close a connection that has given up; whoever is still there can come back. */
+  hangUp?(conn: Conn): void;
   /** Remember who is behind a connection, also when the server sleeps in between. */
   identify(conn: Conn, who: Who): void;
   save(): void;
@@ -40,6 +44,9 @@ export const MAX_SCREENS = 20;
 /** A person cannot do more than this; a broken or hostile phone can. */
 const MAX_MESSAGES = 40;
 const MESSAGE_WINDOW_MS = 2000;
+/** Every screen gives a sign of life each 15 seconds, or each minute when its browser saves power in the background. */
+const SILENT_MS = 90_000;
+const LISTEN_EVERY_MS = 5000;
 
 interface Line {
   actor: Actor | null;
@@ -47,6 +54,8 @@ interface Line {
   seen: Seen | null;
   /** Last view sent, to leave out updates that change nothing for this screen. */
   sent: string;
+  /** When it last said something, apart from the heartbeat. */
+  heard: number;
   windowStart: number;
   messages: number;
 }
@@ -59,6 +68,7 @@ interface Line {
 export class RoomRunner<Conn> {
   private readonly lines = new Map<Conn, Line>();
   private wake: number | undefined;
+  private listened = 0;
   private readonly wall: Throttle;
   private readonly crowd: Throttle;
 
@@ -72,7 +82,8 @@ export class RoomRunner<Conn> {
 
   /** A connection opened, or was found again after the server slept. */
   attach(conn: Conn, who: Who | null): void {
-    this.lines.set(conn, { actor: who?.actor ?? null, seen: who?.seen ?? null, sent: '', windowStart: 0, messages: 0 });
+    const heard = (who && this.io.beat?.(conn)) || this.io.now();
+    this.lines.set(conn, { actor: who?.actor ?? null, seen: who?.seen ?? null, sent: '', heard, windowStart: 0, messages: 0 });
     if (!who) return;
     if (isPerson(who.actor)) this.room.setOnline(who.actor, true, this.io.now());
     else this.countScreens();
@@ -82,8 +93,10 @@ export class RoomRunner<Conn> {
     const line = this.lines.get(conn);
     const now = this.io.now();
     if (!line || !this.mayTalk(line, now)) return;
+    line.heard = now;
     const msg = parseClientMsg(raw);
     if (!msg) return;
+    this.dropSilent(now);
     this.room.tick(now);
     if (msg.t === 'watch') {
       if (line.actor === null) this.onWatch(conn, line);
@@ -109,8 +122,25 @@ export class RoomRunner<Conn> {
 
   onWake(): void {
     this.wake = undefined;
-    this.room.tick(this.io.now());
+    const now = this.io.now();
+    this.dropSilent(now);
+    this.room.tick(now);
     this.afterChange();
+  }
+
+  /**
+   * A phone that falls asleep or walks out of the Wi-Fi says no goodbye, and its connection can
+   * stay open for minutes. Nobody should wait for it, and the computer should take over.
+   */
+  private dropSilent(now: number): void {
+    const { beat, hangUp } = this.io;
+    if (!beat || now < this.listened + LISTEN_EVERY_MS) return;
+    this.listened = now;
+    const silent = [...this.lines].filter(([conn, line]) => now - Math.max(line.heard, beat(conn)) > SILENT_MS);
+    for (const [conn] of silent) {
+      hangUp?.(conn);
+      this.onClose(conn);
+    }
   }
 
   /** Close every connection, for example because the room is deleted. */
@@ -196,7 +226,7 @@ export class RoomRunner<Conn> {
       if (changes.crowd && !changes.all) this.crowd.soon();
       if (changes.save) this.io.save();
     }
-    const wake = this.room.nextWakeAt();
+    const wake = this.room.nextWakeAt(this.io.now());
     if (wake !== this.wake) {
       this.wake = wake;
       this.io.wakeAt(wake);

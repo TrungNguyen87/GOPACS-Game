@@ -42,9 +42,11 @@ export function LookUp({ children }: { children?: ComponentChildren }) {
   );
 }
 
-export function Points({ n, tried = false }: { n: number | null | undefined; tried?: boolean }) {
-  const t = useT();
-  return n ? <b class="points">{(tried ? t.phone.ask.tried : t.phone.judge.points)(n)}</b> : null;
+/** What this moment brought. Nothing is worth a line too: otherwise the score drops and nobody knows why. */
+export function Points({ n, why = 'plain', helped = false }: { n: number | null; why?: keyof Texts['phone']['points']; helped?: boolean }) {
+  const P = useT().phone;
+  if (helped) return <p class="note">{P.helped}</p>;
+  return n === null ? <p class="note">{P.uncounted}</p> : <b class={`points${n === 0 ? ' none' : ''}`}>{P.points[n === 0 ? 'plain' : why](n)}</b>;
 }
 
 export function TicketCard({ ticket }: { ticket: Ticket }) {
@@ -70,7 +72,10 @@ type CustomerState = keyof Texts['phone']['state'];
 function stateOf(view: PlayerView, place: Place): CustomerState {
   if (!view.season) return 'free';
   const mine = view.tickets.filter((x) => placeFor(view.season!, x.action) === place);
-  if (view.section === 'intra') return mine.length === 0 ? 'free' : mine[0]!.action === 'more' ? 'bought' : 'sold';
+  const intra = view.section === 'intra';
+  // Nobody knows yet whether it is taken.
+  if (view.waiting && placeFor(view.season, view.waiting) === place) return intra ? 'order' : 'bid';
+  if (intra) return mine.length === 0 ? 'free' : mine[0]!.action === 'more' ? 'bought' : 'sold';
   if (mine.length > 0) return 'called';
   if (place !== 'kadijk' || !view.contract?.chosen) return 'free';
   // Before the phones have rung nobody knows whether this contract is needed.

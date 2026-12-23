@@ -103,10 +103,10 @@ describe('explaining to a neighbour', () => {
     const host = world.host();
     const [anna, bram] = [world.join('Anna'), world.join('Bram')];
     goTo(world, host, 'explain/swap');
-    anna.send({ t: 'heard', items: [0, 2] });
+    anna.send({ t: 'heard', at: 'explain/swap', items: [0, 2] });
     goTo(world, host, 'explain/last');
     expect(host.view!.heard).toBeNull();
-    bram.send({ t: 'heard', items: [2] });
+    bram.send({ t: 'heard', at: 'explain/last', items: [2] });
     goTo(world, host, 'explain/shown');
     expect(host.view!.heard).toEqual({ part: [0.5, 0, 1, 0], listeners: 2 });
   });

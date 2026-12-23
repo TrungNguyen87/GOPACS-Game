@@ -10,6 +10,7 @@ export const cuesEn: Cues = {
     name: 'Everybody joins',
     say: 'Scan the code and type your first name. The computer plays the companies that are missing.',
     watch: 'A phone that does not connect: ask a neighbour to help, or let two people share one phone.',
+    dont: 'Do not discuss the answers to the three questions. They come back at the end.',
   },
   'warmup/story': {
     name: '18:00, everybody cooks',
@@ -28,7 +29,7 @@ export const cuesEn: Cues = {
   },
   'warmup/dark': {
     name: 'Power cut',
-    say: 'There was enough electricity in the country. But this one cable could not carry it. That is grid congestion, and you are going to prevent it.',
+    say: 'Did the country run out of electricity just now? … No, there was enough. But this one cable could not carry it. That is grid congestion, and you are going to prevent it.',
     watch: 'Let the silence do its work before you speak.',
   },
   'meet/show': {
@@ -44,12 +45,12 @@ export const cuesEn: Cues = {
   // ------------------------------------------------------------ level 1
   'level:ahead/show': {
     name: 'Level 1: goal and actions',
-    say: 'Level 1 is the day before. Your goal: keep the cable to Kadijk under its limit. You sell a promise, and if you are called, you deliver.',
+    say: 'Your goal in level 1: keep the cable to Kadijk under its limit. Months before, you sell a promise. If you are called the day before, you deliver.',
     watch: 'Read the three actions aloud. The same card stays on the phones, under “Goal”.',
   },
   'who:winter/open': {
     name: 'Which button helps?',
-    say: 'Tonight Kadijk wants more than the cable can carry. You have four buttons. Which one helps? Try it.',
+    say: 'On a winter evening Kadijk wants more than the cable can carry. You have four buttons. Which one helps? Try it.',
     watch: 'They may try more than one. Only the first tap counts for the percentage that comes next.',
     dont: 'Do not say which button is right.',
   },
@@ -61,7 +62,7 @@ export const cuesEn: Cues = {
   'auction:winter/request': {
     name: 'The flex request',
     say: (f) => `The grid operator asks for ${mw(f.request)} less in Kadijk, on winter evenings, at least one hour per call. You do not sell electricity. You sell a promise: “If you call me, I will use less.”`,
-    watch: 'Also read “at least one hour per call” aloud. The question after the auction is about it.',
+    watch: 'Read this aloud first, also “at least one hour per call”: after Next the clock starts at once.',
     dont: 'Do not call this a daily auction. It is held once, months before, for a contract of years.',
   },
   'auction:winter/open': {
@@ -80,14 +81,14 @@ export const cuesEn: Cues = {
   },
   'question:cheapest/shown': {
     name: 'Answer: not on price alone',
-    say: (f) => `It can stop for only ${num(f.decoyHours * 60)} minutes, and the grid operator needs an hour. First: does it fit? Only then: what does it cost?`,
+    say: (f) => `That station can stop for only ${num(f.decoyHours * 60)} minutes, and the grid operator needs an hour. First: does it fit? Only then: what does it cost?`,
   },
   'award:winter/show': {
     name: 'Who gets a contract?',
     say: 'The cheapest bids that fit get a contract: a capacity steering contract, CSC for short.',
     watch: 'Ask who has a contract. Hands up.',
     asks: [
-      { q: 'Why not me?', a: 'Your price was above the last one that was needed. In level 2 everybody can take part again.' },
+      { q: 'Why not me?', a: 'Your price was above the last one that was needed, or somebody with the same price was earlier. Later in the game you can take part again.' },
       { q: 'Does it really go this fast?', a: 'No. After a real bid you hear within 14 days, and how the bids are weighed is not public.' },
       { q: 'Is this the price of electricity?', a: 'No. It is only the price of the promise.' },
     ],
@@ -113,7 +114,7 @@ export const cuesEn: Cues = {
   },
   'question:early/shown': {
     name: 'Answer: no, the market is still open',
-    say: 'No. The day-ahead market is open until 12:00. Whoever was called simply buys less, and the market takes care of the rest.',
+    say: 'No. Until 12:00 everybody can buy power for tomorrow on the day-ahead market. Whoever was called simply buys less, and the market takes care of the rest.',
     watch: 'Remember the percentage: in level 2 you can use it.',
   },
   'hold:evening/ready': {
@@ -129,13 +130,13 @@ export const cuesEn: Cues = {
   'result:evening/show': {
     name: 'The meter',
     say: 'The meter has the last word, every quarter-hour. Only what was measured is paid.',
-    watch: 'Not held? One company that lets go is enough. Do not look for who it was.',
+    watch: 'Not held? The reason is above. Did somebody let go? Do not look for who it was.',
     asks: [{ q: 'What if a real company does not deliver?', a: 'It is not paid for that time, and it can cost money. And the grid operator has to find another solution.' }],
   },
   'call:tennet/tennet': {
     name: '23:41, TenneT calls',
     say: 'Another day. It is 23:41, two days before. TenneT runs the national high-voltage grid, and that is full too. TenneT may use your contract as well.',
-    watch: 'Phones ring again. They pick up, and the game goes on by itself.',
+    watch: 'Phones ring again. After twelve seconds the game goes on by itself.',
   },
   'call:tennet/ring': {
     name: '06:52, your own grid operator calls',
@@ -157,8 +158,8 @@ export const cuesEn: Cues = {
   },
   'hold:tennet/ready': {
     name: 'Thumbs ready',
-    say: 'The same companies, but two hours this time: 18:00 for TenneT and 20:00 for Kadijk. At 19:00 nobody holds.',
-    watch: 'Look at your phone: which hours are yours? After Next nothing stops the countdown.',
+    say: 'Two hours this time: 18:00 for TenneT and 20:00 for Kadijk. At 19:00 nobody holds. Look at your phone: which hours are yours?',
+    watch: 'Nothing to deliver? Those people say on their phones whether the line will hold. After Next nothing stops the countdown.',
   },
   'hold:tennet/run': {
     name: 'Delivery',
@@ -167,7 +168,8 @@ export const cuesEn: Cues = {
   },
   'result:tennet/show': {
     name: 'The meter',
-    say: 'At 18:00 you helped the whole country, at 20:00 your own district. One contract, two grid operators.',
+    say: '18:00 was for the high-voltage grid, 20:00 for your own district. One contract, two grid operators.',
+    watch: 'Not held? The reason is above. Did somebody let go? Do not look for who it was.',
   },
   'story:summer/show': {
     name: 'Summer: too much sun',
@@ -177,6 +179,7 @@ export const cuesEn: Cues = {
   'auction:summer/request': {
     name: 'A new request, now for MORE',
     say: (f) => `In spring there was a new flex request: ${mw(f.request)} more from the grid, on sunny days. The winter contracts promised less, so they do not help here.`,
+    watch: 'After Next the clock starts at once.',
     dont: 'Do not say which of the four buttons that is.',
   },
   'auction:summer/open': {
@@ -186,7 +189,7 @@ export const cuesEn: Cues = {
   },
   'award:summer/show': {
     name: 'Who gets a contract?',
-    say: 'Same cable, opposite problem. So now a contract goes to companies that can use more when the sun shines.',
+    say: 'Same cable, opposite problem. Solar power that is used in Kadijk does not have to go through the cable. So now a contract goes to companies that can use more when the sun shines.',
   },
   'call:sunday/ring': {
     name: '06:52, phones ring',
@@ -200,7 +203,7 @@ export const cuesEn: Cues = {
   'hold:sunday/ready': {
     name: 'Thumbs ready',
     say: 'Holding the button now means: using more. First a quiet hour, 12:00. Then your hour, 13:00.',
-    watch: 'After Next the countdown runs, and nothing stops it.',
+    watch: 'Nothing to deliver? Those people say on their phones whether the line will hold. After Next nothing stops the countdown.',
   },
   'hold:sunday/run': {
     name: 'Delivery',
@@ -210,11 +213,12 @@ export const cuesEn: Cues = {
   'result:sunday/show': {
     name: 'The meter',
     say: 'Using more at the right moment relieves the cable as well.',
+    watch: 'Not held? The reason is above. Did somebody let go? Do not look for who it was.',
   },
   'done:ahead/show': {
     name: 'Level 1: the result',
     say: 'Level 1 is done. Remember this: in the auction you sell a promise, not electricity. The call comes before 07:00, the day before.',
-    watch: 'A star is missing? The screen says why. This is the best moment for a break.',
+    watch: 'A star is missing? The reason is above, after “No star”. This is the best moment for a break.',
     asks: [{ q: 'So this is the day-ahead auction?', a: 'No. The day-ahead auction sells electricity, every day at 12:00. You are about to hear it close.' }],
   },
 
@@ -236,22 +240,25 @@ export const cuesEn: Cues = {
   'debate:late/open': {
     name: 'Vote: must somebody else use more?',
     say: (f) => `Kadijk must use ${mw(f.need)} less. Must somebody elsewhere use ${mw(f.need)} more? Vote for yourself, and do not talk yet.`,
-    watch: 'You can already see the right answer. Keep a straight face.',
+    watch: 'Keep a straight face: you can see the right answer. Are 85% or more right? Then the talking and the second vote are skipped.',
     dont: 'Do not use the word “balance”.',
   },
   'debate:late/talk': {
     name: 'Convince your neighbour',
-    say: 'The room is divided. Find somebody who voted differently, and convince each other.',
-    watch: 'Walk around. Halfway, ask aloud: “What closed at 12:00?” Find somebody who explains it well.',
+    say: 'What did your neighbour vote, and why? Convince each other. In a moment we vote again.',
+    watch: 'Walk around. Halfway, ask aloud: “What closed at 12:00 yesterday?” Find somebody who explains it well.',
+    dont: 'Do not explain anything before they have voted again.',
   },
   'debate:late/again': {
     name: 'Vote again',
     say: 'Vote once more. You may change your mind.',
+    watch: 'The bars start with the first vote and move when somebody votes again. Anyone who does nothing keeps their first answer.',
   },
   'debate:late/shown': {
     name: 'Answer: yes, MW for MW',
-    say: 'At 06:52 the market was still open, so it found the balance. At 16:00 everybody has bought and sold. What you take away here, you must add somewhere else.',
-    watch: 'First ask: who changed, and why? Give them time to answer before you explain it yourself.',
+    say: 'In level 1 the answer was no. Now it is yes. Who can explain that? … At 06:52 the market was still open, so it found the balance. At 16:00 everybody has bought and sold. What you take away here, you must add somewhere else.',
+    watch: 'Stop after the question. Let two or three people answer before you say the rest.',
+    agreed: 'Nearly everybody was right at once. Let one of them explain it before you do.',
   },
   'level:intra/show': {
     name: 'Level 2: goal and actions',
@@ -266,17 +273,18 @@ export const cuesEn: Cues = {
   'order:eagles/open': {
     name: 'Place orders',
     say: (f) => `Two things at the same moment: ${mw(f.need)} less in Kadijk, and ${mw(f.need)} more elsewhere. Choose one customer and name your price. You may change it until time is up.`,
-    watch: 'Is one side short? Say which one. Add 20 seconds if it helps, but only once.',
+    watch: 'Everybody ready? The clock runs on, because they may still change their price. One side short? Say which one, and add 20 seconds, but only once.',
     asks: [{ q: 'Why would I pay to help?', a: 'You get extra power, and for less than the normal price.' }],
   },
   'match:eagles/inside': {
     name: 'Step 1: sellers in Kadijk',
-    say: 'First the cheapest sellers in Kadijk. Look at the cable. And now look at the scales: the country is out of balance.',
+    say: 'First the cheapest sellers in Kadijk. That relieves the cable. But look at the scales: now the country is out of balance.',
   },
   'match:eagles/both': {
     name: 'Step 2: buyers elsewhere',
-    say: 'Now the best buyers elsewhere, with just as many MW. The scales are level again.',
-    asks: [{ q: 'Why was my order not used?', a: 'You were too greedy, or there were too few orders on the other side. Your phone says which.' }],
+    say: 'Now the best buyers elsewhere, with just as many MW. So the country is in balance again.',
+    dont: 'Do not say yet what the grid operator pays. That is the next question.',
+    asks: [{ q: 'Why was my order not used?', a: 'Others had a better price, or the same price but earlier. Or there were too few orders on the other side. Your phone says which.' }],
   },
   'question:spread/open': {
     name: 'Question: what does the operator pay?',
@@ -284,24 +292,24 @@ export const cuesEn: Cues = {
   },
   'question:spread/shown': {
     name: 'Answer: the difference',
-    say: (f) => (f.buys >= 0
-      ? `${f.supposed ? 'Suppose the' : 'The'} sellers get ${eur(f.sells)}, the buyers pay ${eur(f.buys)}. The grid operator pays the difference. That is called the spread.`
-      : `The sellers get ${eur(f.sells)}, and this time the buyers get ${eur(-f.buys)} as well. The grid operator pays both.`),
+    say: (f) => (f.buys < 0
+      ? `The sellers get ${eur(f.sells)}, and this time the buyers get ${eur(-f.buys)} as well. The grid operator pays both.`
+      : `${f.supposed ? 'Suppose the' : 'The'} sellers get ${eur(f.sells)}, the buyers pay ${eur(f.buys)}. The grid operator pays the difference. That is called the spread.`),
   },
   'hold:eagles/ready': {
     name: 'Find your partner',
     say: 'Look for the name on your phone, and wave. You deliver at the same moment: 19:00.',
-    watch: 'They can stay in their seats. Partner not found? Just hold the button.',
+    watch: 'They can stay seated. Partner not found? Just hold. The others say on their phones whether it will work. After Next nothing stops the countdown.',
   },
   'hold:eagles/run': {
     name: 'Delivery',
-    say: 'Hold! Both sides, together!',
+    say: 'Thumbs ready… and hold! Both sides, together!',
     watch: 'Look at the scales: when one side lets go, the country tips over.',
   },
   'result:eagles/show': {
     name: 'The meter',
     say: 'Both have to be right: the cable and the country. And look at what one MWh cost.',
-    watch: 'Compare that with level 1. The difference comes back at the end of this level.',
+    watch: 'Compare the price with level 1. Not held? The reason is above. Do not look for who let go.',
   },
   'surprise:frost/show': {
     name: '21:00, colder than forecast',
@@ -310,7 +318,7 @@ export const cuesEn: Cues = {
   'order:frost/open': {
     name: 'Place orders',
     say: 'You know how it works now. Look at both columns: where are you needed?',
-    watch: 'Is one side short? Say which one.',
+    watch: 'Everybody ready? The clock runs on, because they may still change their price. Is one side short? Say which one.',
   },
   'question:noord/open': {
     name: 'Question: an order from Noord?',
@@ -327,14 +335,16 @@ export const cuesEn: Cues = {
   'hold:frost/ready': {
     name: 'Find your partner',
     say: 'Look for the name on your phone. You deliver together at 19:00.',
+    watch: 'Nothing to deliver? Those people say on their phones whether the line will hold. After Next nothing stops the countdown.',
   },
   'hold:frost/run': {
     name: 'Delivery',
-    say: 'Hold! Both sides, together!',
+    say: 'Thumbs ready… and hold! Both sides, together!',
   },
   'result:frost/show': {
     name: 'The meter',
     say: 'Was the cable fine? Was the country fine? Both count.',
+    watch: 'Not held? The reason is above. Did somebody let go? Do not look for who it was.',
   },
   'surprise:clouds/show': {
     name: '11:00, the clouds stay away',
@@ -344,7 +354,7 @@ export const cuesEn: Cues = {
   'order:clouds/open': {
     name: 'Place orders',
     say: 'Think before you choose: what helps now?',
-    watch: 'Now Kadijk needs buyers, and the sellers are elsewhere. Many people get it wrong first.',
+    watch: 'Now Kadijk needs buyers, and the sellers are elsewhere. Many people get it wrong first. Is one side short? Say which one.',
   },
   'match:clouds/both': {
     name: 'The match',
@@ -353,20 +363,25 @@ export const cuesEn: Cues = {
   'hold:clouds/ready': {
     name: 'Find your partner',
     say: 'Look for the name on your phone. You deliver together at 14:00.',
+    watch: 'Nothing to deliver? Those people say on their phones whether the line will hold. After Next nothing stops the countdown.',
   },
   'hold:clouds/run': {
     name: 'Delivery',
-    say: 'Hold! Both sides, together!',
+    say: 'Thumbs ready… and hold! Both sides, together!',
   },
   'result:clouds/show': {
     name: 'The meter',
-    say: 'Too much sun, solved with batteries, cooling and laundry.',
+    say: 'Batteries, cooling and laundry can take up too much sun, as long as everybody holds.',
+    watch: 'Not held? The reason is above. Did somebody let go? Do not look for who it was.',
   },
   'done:intra/show': {
     name: 'Level 2: the result',
-    say: 'Level 2 is done. Remember this: on the day itself every MW here needs its opposite elsewhere, and the grid operator pays the difference.',
+    say: 'Level 2 is done. Remember this: once the day-ahead market has closed, every MW here needs its opposite elsewhere, and the grid operator pays the difference.',
     watch: 'Compare the two prices per MWh. Is the day itself more expensive? Ask why.',
-    asks: [{ q: 'Then why not use contracts for everything?', a: 'A forecast is never perfect. And a contract also costs money when nothing happens.' }],
+    asks: [
+      { q: 'Why is the day itself more expensive?', a: 'With a contract one company changes its plan before the market closes. On the day itself two must act, and it has to be worth it for both.' },
+      { q: 'Then why not use contracts for everything?', a: 'A forecast is never perfect. And a contract also costs money when nothing happens.' },
+    ],
   },
 
   // ------------------------------------------------------------ looking back
@@ -376,7 +391,8 @@ export const cuesEn: Cues = {
   },
   'again:place/shown': {
     name: 'Answer: one cable',
-    say: 'One cable is full, in one place. Compare the two bars: that is what you have learned.',
+    say: 'One cable is full, in one place. The country has enough electricity.',
+    watch: 'Two bars? Compare them: before the game, and now.',
   },
   'again:contract/open': {
     name: 'The same question: what do you win?',
@@ -387,8 +403,8 @@ export const cuesEn: Cues = {
     say: 'A contract, not a sale. The call comes later, the day before.',
   },
   'again:opposite/open': {
-    name: 'The same question: why the opposite?',
-    say: 'And the last one: why must somebody across town use more at the same moment?',
+    name: 'The same question: and elsewhere?',
+    say: 'And the last one: does anything have to happen elsewhere at that moment?',
   },
   'again:opposite/shown': {
     name: 'Answer: the balance',
@@ -397,7 +413,7 @@ export const cuesEn: Cues = {
   'explain/ready': {
     name: 'Phones down, make pairs',
     say: 'Put your phones face down and make pairs. One explains GOPACS, the other listens. Then you swap.',
-    watch: 'Wait until it is quiet. After Next the turns follow each other by themselves.',
+    watch: 'Same language together, if possible. One person left over? One group of three. Wait until it is quiet: after Next the turns follow by themselves.',
   },
   'explain/first': {
     name: 'Left explains',
@@ -419,12 +435,12 @@ export const cuesEn: Cues = {
   },
   'explain/shown': {
     name: 'What the room said',
-    say: 'The shortest bar is what most of you forgot. Who can explain that one?',
+    say: 'The shortest bar was said least often. Who can explain that one?',
   },
   'final/room': {
     name: 'What this room did',
     say: 'This is what you did together.',
-    watch: 'Talk about before and after: what has this room learned?',
+    watch: 'Ask two people what they have learned. Are there percentages? Compare before and after.',
   },
   'final/names': {
     name: 'Who stood out',
@@ -438,11 +454,11 @@ export const cuesEn: Cues = {
   },
   'debrief/clocks-answer': {
     name: 'Our answer: the market was open, or closed',
-    say: 'It depends on the clock: before 12:00 the market finds the balance, after that you have to do it yourself.',
+    say: 'It depends on the clock: before 12:00 the market finds the balance, after that the grid operator has to arrange it, MW for MW.',
   },
   'debrief/choice': {
     name: 'Talk: contract or redispatch?',
-    say: 'Which of the two would suit your own organisation, and why?',
+    say: 'Which of the two would suit a company that you know, and why?',
     watch: 'There is no right answer here. Ask for reasons.',
   },
   'debrief/money': {
@@ -475,6 +491,6 @@ export const cuesEn: Cues = {
   },
   'reality/show': {
     name: 'This is real',
-    say: 'These are real flex requests on GOPACS Auctions. Is there one in your region? Thank you for playing!',
+    say: 'These are real flex requests on GOPACS Auctions. The companies and prices in our game were invented. Is there a request in your region? Thank you for playing!',
   },
 };

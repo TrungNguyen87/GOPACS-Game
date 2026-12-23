@@ -18,6 +18,9 @@ export const wordsEn = {
   reads: 'The room reads',
   sees: 'The room sees',
   steps: (n: number, of: number) => `step ${n} of ${of}`,
+  /** Above the card, while something else than the game is on the big screen. */
+  again: 'Shown once more. The game is paused.',
+  covered: 'This card is for when you go back to the game.',
 
   // ------------------------------------------------------------ the bar
   mode: {
@@ -30,13 +33,14 @@ export const wordsEn = {
   clock: {
     open: 'time to answer',
     talk: 'time to talk',
+    tap: 'time to tap',
     ring: 'phones are ringing',
     by: 'goes on by itself',
     over: 'time is up',
     paused: 'paused',
     none: 'no clock',
     since: (time: string) => `${time} on this step`,
-    real: 'real time',
+    real: 'until the meter',
     reading: 'time to read',
   },
   pause: 'Pause',
@@ -46,6 +50,10 @@ export const wordsEn = {
   everybody: 'Everybody is ready',
   busy: (n: number) => (n === 1 ? '1 still busy' : `${n} still busy`),
   waiting: (names: readonly string[]) => `Waiting for ${list(names)}`,
+  notDone: (names: readonly string[]) => `Not finished: ${list(names)}`,
+  notDoneN: (n: number) => `${n} not finished`,
+  offline: (n: number) => (n === 1 ? '1 phone has no connection' : `${n} phones have no connection`),
+  guessed: (n: number, of: number) => `${n} of ${of} have answered`,
   next: {
     next: 'Next',
     then: (name: string) => `then: ${name}`,
@@ -99,7 +107,7 @@ export const wordsEn = {
     none: 'Nobody has joined yet.',
     offline: 'no connection',
     remove: (name: string) => `Remove ${name}`,
-    sure: (name: string) => `Remove ${name} from the game?`,
+    sure: (name: string) => `Remove ${name} from the game? That phone cannot come back.`,
     yes: 'Remove',
     computers: (n: number) => (n === 1 ? '1 company is played by the computer' : `${n} companies are played by the computer`),
   },
@@ -107,7 +115,7 @@ export const wordsEn = {
   // ------------------------------------------------------------ the run sheet
   sheet: {
     h: 'Run sheet',
-    s: 'Read ahead or look back. This changes nothing in the game.',
+    s: 'Read ahead or look back. This changes nothing in the game. The minutes are playing time. Talking comes on top.',
     minutes: (n: number) => `${n} min`,
     result: 'Result',
     now: 'now',
@@ -121,6 +129,11 @@ export const wordsEn = {
     level: { ahead: 'Finish level 1 now', intra: 'Finish level 2 now' } satisfies Record<Level, string>,
     end: 'Skip the rest of this part',
     sure: (minutes: number, name: string) => `This saves about ${minutes} min and goes to “${name}”. You cannot go back.`,
+    /** What a shortcut also leaves out, when the rest of the game builds on it. */
+    loses: {
+      example: 'This also leaves out the vote, the goal and the example of level 2. The next round builds on them.',
+      early: 'This also leaves out the question “must somebody else use more?”. Level 2 comes back to it.',
+    },
     yes: 'Yes, go there',
     parts: {
       join: 'Joining, warm-up, customers',
@@ -149,7 +162,7 @@ export const wordsEn = {
     frost: 'Again too much use, and an order from the wrong place.',
     clouds: 'Everything the other way round.',
     check: 'Shows what the room has learned.',
-    talk: 'Four cards more to talk about.',
+    talk: 'Three cards more to talk about.',
   } satisfies Record<PartKey, string>,
 
   // ------------------------------------------------------------ before the start
@@ -160,7 +173,7 @@ export const wordsEn = {
     blocked: 'The browser did not open a new window. Allow pop-ups for this page, or use the address below.',
     other: 'On another computer? Go there to',
     code: 'and type',
-    twice: 'Does the projector show this page as well? Then it copies your screen. Press Windows + P and choose Extend. On a Mac: switch off mirroring.',
+    twice: 'Does the projector show this page as well? Then it copies your screen. Press Windows + P and choose Extend. On a Mac: switch off mirroring. Not possible? Then choose Lead a game on your phone instead.',
     see: (code: string) => `Do you see ${code} on the big screen, in large letters?`,
     test: 'Test the sound',
     testS: 'A phone rings on the big screen. Do you hear it at the back of the room?',
@@ -217,10 +230,15 @@ export const wordsEn = {
     below: 'Below the line.',
     above: (x: number) => `Still ${mw(x)} above the line.`,
     holding: (n: number, of: number) => `${n} of ${of} are holding.`,
-    first: (part: string) => `${part} right first time.`,
+    hold: (text: string) => `Hold! ${text}`,
+    wait: 'Nobody holds. Wait.',
+    toGoTennet: (x: number) => `Still ${mw(x)} to go for TenneT.`,
+    doneTennet: 'Enough for TenneT.',
+    right: (part: string) => `${part} had it right.`,
     contracts: (n: number, x: number, of: number) => `${n} contracts: ${num(x)} of ${mw(of)}.`,
     lastIn: (x: number) => `Highest price that won: ${eur(x)}.`,
     firstOut: (x: number) => `Lowest price that did not: ${eur(x)}.`,
+    tooLate: (x: number) => `Another bid of ${eur(x)} came later, and lost.`,
     picked: (n: number, of: number) => `${n} of ${of} picked up.`,
     called: (n: number, x: number) => `${n} companies called, ${mw(x)}.`,
     missing: (x: number) => `${mw(x)} is missing.`,
@@ -231,21 +249,33 @@ export const wordsEn = {
     pairs: (names: string) => `Partners: ${names}.`,
     inside: (x: number, need: number) => `Kadijk: ${num(x)} of ${mw(need)}.`,
     outside: (x: number, need: number) => `Elsewhere: ${num(x)} of ${mw(need)}.`,
+    scales: (less: number, more: number) => `On the scales: ${mw(less)} less, ${mw(more)} more.`,
     solved: (x: number, need: number) => `Matched: ${num(x)} of ${mw(need)}.`,
-    money: (sells: number, buys: number) => (buys >= 0
-      ? `The sellers get ${eur(sells)}, the buyers pay ${eur(buys)}. The grid operator pays ${eur(sells - buys)}.`
-      : `The sellers get ${eur(sells)}, the buyers get ${eur(-buys)}. The grid operator pays ${eur(sells - buys)}.`),
+    lastSell: (x: number) => `Highest price that won for sellers: ${eur(x)}.`,
+    lastBuy: (x: number) => `Lowest price that won for buyers: ${eur(x)}.`,
     held: 'The line held.',
     notHeld: 'The line did not hold.',
-    metered: (x: number, of: number) => `Delivered: ${num(x)} of ${num(of)}\u00a0MWh.`,
+    /** What the meter saw, against what was needed: in one hour, or on one side of a trade. */
+    hour: (time: string, place: string, x: number, need: number) => `${time}, for ${place}: ${num(x)} of ${mw(need)}.`,
+    side: (place: string, action: string, x: number, need: number) => `${place}: ${action}, ${num(x)} of ${mw(need)}.`,
+    /** "The contracts cost €4,600: €105 per MWh." */
+    cost: (what: string, total: number, price: number | null) => `${what} ${eur(total)}${price === null ? '' : `: ${eur(price)} per MWh`}.`,
     price: (x: number) => `${eur(x)} per MWh.`,
     prices: (ahead: number, intra: number) => `${eur(ahead)} per MWh in level 1, ${eur(intra)} in level 2.`,
     star: (name: string) => `Star: ${name}.`,
     noStar: (name: string) => `No star: ${name}.`,
     votes: (before: string, after: string) => `Right: first ${before}, now ${after}.`,
-    both: (before: string, after: string) => `Before the game ${before} right, now ${after}.`,
-    least: (text: string) => `Said least often: ${text}.`,
+    onlyVote: (part: string) => `First vote: ${part}, so no second vote was needed.`,
+    both: (before: string, after: string) => `Of everybody who answered both times: ${before} right before the game, now ${after}.`,
+    least: (text: string, part: string) => `Said least often: ${text} (${part}).`,
     rounds: (n: number, of: number) => `The line held in ${n} of ${of} rounds.`,
+    learned: (shifts: readonly { key: string; before: string; after: string }[]) => `Right answers at the start and now: ${shifts.map((x) => `${x.key} ${x.before} and ${x.after}`).join(', ')}.`,
+    paid: {
+      ahead: (x: number) => `Level 1: the grid operator paid ${eur(x)}.`,
+      intra: (x: number) => `Level 2: the grid operator paid the difference, ${eur(x)}.`,
+    } satisfies Record<Level, (x: number) => string>,
+    requests: (n: number, x: number, why: string) => `${n} requests, ${mw(x)} in total, ${why}.`,
+    largest: (places: readonly string[]) => `The biggest: ${list(places)}.`,
   },
   /** To say when nobody joined in: the usual words would not be true. */
   nobody: {

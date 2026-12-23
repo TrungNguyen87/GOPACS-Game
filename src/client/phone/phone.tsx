@@ -12,6 +12,7 @@ import { recall, remember } from '../storage';
 import { chooseLang, startLang, TextContext, TEXTS, usePageLang, useT } from '../text/lang';
 import { Connecting } from '../ui/connecting';
 import { useSecondsLeft } from '../ui/controls';
+import { Safe } from '../ui/safe';
 import { isSecret, LevelCard, Sheet } from './card';
 import { Head, TimeBar, useSkipped } from './frame';
 import { MeetPanel, Panel } from './panels';
@@ -111,7 +112,7 @@ export function PhoneScreen({ session, lang, onLang }: { session: Session<Player
                 <LevelCard level={level} secret={isSecret(view)} />
                 <div class="ph-act"><button type="button" class="btn" onClick={() => setIntro(null)}>{t.phone.meet.go}</button></div>
               </>
-            ) : <Panel view={view} send={send} serverNow={serverNow} turned={turned} onHelp={() => setSheet('game')} />}
+            ) : <Safe at={view.at}><Panel view={view} send={send} serverNow={serverNow} turned={turned} onHelp={() => setSheet('game')} /></Safe>}
         </main>
         <Spoken />
         {!first && !turned && WITH_FOOTER.includes(kind) && <Customers view={view} />}

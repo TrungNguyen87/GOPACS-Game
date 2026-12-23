@@ -44,6 +44,7 @@ export function Explain({ view }: SceneProps) {
 // ---------------------------------------------------------------- what this room did
 
 const LEVELS: readonly Level[] = ['ahead', 'intra'];
+const MOST_NAMES = 3;
 
 export function Final({ view }: SceneProps) {
   const t = useT();
@@ -62,8 +63,10 @@ export function Final({ view }: SceneProps) {
           {cards.map(({ title, list, class: c }, i) => list && (
             <div key={c} class={`card winner ${c}`} style={{ animationDelay: `${i * 0.7}s` }}>
               <span>{title}</span>
-              <h2 class={list.names.length > 1 ? 'several' : ''}>{list.names.slice(0, 3).map((name) => <span key={name}>{name}</span>)}</h2>
-              {list.names.length > 3 && <p>{F.others(list.names.length - 3)}</p>}
+              {/* Three names out of ten who did equally well would be unfair. */}
+              {list.names.length > MOST_NAMES
+                ? <h2>{F.several(list.names.length)}</h2>
+                : <h2 class={list.names.length > 1 ? 'several' : ''}>{list.names.map((name, x) => <span key={x}>{name}</span>)}</h2>}
               <b class="num">{F.of(list.value)}</b>
             </div>
           ))}
@@ -133,8 +136,9 @@ export function Debrief({ view }: SceneProps) {
     );
     body = <div class="two">{vote(true, M.vote.early, t.q.early.options(NO_FACTS)[1]!, early)}{vote(false, M.vote.late, t.q.late.options(NO_FACTS)[0]!, late)}</div>;
   } else if (card === 'money') {
+    // The question is who pays whom, so the arrows and the amounts come with the answer.
     body = (
-      <div class="money-both">
+      <div class={`money-both${answered ? '' : ' unanswered'}`}>
         <b>{M.ahead}</b>
         <Contracts sum={bills.ahead ? t.f.eur(bills.ahead.paid) : undefined} />
         <b class="redispatch">{M.intra}</b>
@@ -154,12 +158,13 @@ export function Debrief({ view }: SceneProps) {
     body = <div class="two">{list(t.phone.ticket.contract, M.choice.contract, 'contract')}{list(t.phone.ticket.redispatch, M.choice.redispatch, 'redispatch')}</div>;
   } else if (card === 'bill') {
     const rows = [
-      ...(bills.ahead ? [{ name: M.ahead, sum: bills.ahead.paid, tone: 'contract' }] : []),
-      ...(waited !== null ? [{ name: M.waited, sum: waited, tone: 'ghost contract' }] : []),
-      ...(bills.intra ? [{ name: M.intra, sum: bills.intra.paid, tone: 'redispatch' }, { name: M.atCost, sum: bills.intra.atCost, tone: 'ghost redispatch' }] : []),
+      ...(bills.ahead ? [{ name: M.ahead, sum: bills.ahead.paid, price: bills.ahead.price, tone: 'contract' }] : []),
+      ...(waited !== null ? [{ name: M.waited, sum: waited, price: null, tone: 'ghost contract' }] : []),
+      ...(bills.intra ? [{ name: M.intra, sum: bills.intra.paid, price: bills.intra.price, tone: 'redispatch' }, { name: M.atCost, sum: bills.intra.atCost, price: null, tone: 'ghost redispatch' }] : []),
     ];
     const most = Math.max(1, ...rows.map((x) => x.sum));
-    body = <div class="bill">{rows.map((x) => <div key={x.name} class={x.tone}><span>{x.name}</span><i><em style={{ width: `${(Math.max(0, x.sum) / most) * 100}%` }} /></i><b class="num">{t.f.eur(x.sum)}</b></div>)}</div>;
+    // The levels did not solve the same number of MWh, so the length of a bar alone would say the wrong thing.
+    body = <div class="bill">{rows.map((x) => <div key={x.name} class={x.tone}><span>{x.name}{x.price !== null && <small>{t.wall.result.perMwh(x.price)}</small>}</span><i><em style={{ width: `${(Math.max(0, x.sum) / most) * 100}%` }} /></i><b class="num">{t.f.eur(x.sum)}</b></div>)}</div>;
   } else {
     body = <ul class="left-out">{M.left.map((x) => <li key={x}>{x}</li>)}</ul>;
   }

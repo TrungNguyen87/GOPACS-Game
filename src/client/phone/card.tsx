@@ -82,8 +82,9 @@ export function Sheet({ view, lang, general, onClose }: { view: PlayerView; lang
   return (
     <div class="sheet" role="dialog" aria-modal="true" aria-label={game ? t.phone.sheet.h : t.phone.goal}>
       <div ref={top} class="sheet-text" tabIndex={-1}>
-        {game || !level ? <HowItWorks lang={lang} /> : <LevelCard level={level} secret={isSecret(view)} />}
+        {/* Above the card, because below it nobody finds it. */}
         {!game && <button type="button" class="link" onClick={() => setGame(true)}>{t.phone.sheet.h}</button>}
+        {game || !level ? <HowItWorks lang={lang} /> : <LevelCard level={level} secret={isSecret(view)} />}
       </div>
       <button type="button" class="btn" onClick={onClose}>{t.phone.sheet.back}</button>
     </div>

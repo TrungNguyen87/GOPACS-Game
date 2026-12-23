@@ -2,9 +2,10 @@
 
 *[Nederlands](SPELERS.md)*
 
-This is a game about traffic jams on the power grid. You play it with the whole room, each on your
-own phone, in 35 to 60 minutes. You do not need to know anything about electricity, and you do not
-have to learn this guide by heart: your phone always tells you what to do.
+This is a game about traffic jams on the power grid, and about GOPACS: the platform with which grid operators
+solve them, together with companies. You play it with the whole room, each on your own phone, in 35 to 60 minutes.
+You do not need to know anything about electricity, and you do not have to learn this guide by heart: your phone
+always tells you what to do.
 
 ![Five moments on a phone](images/phones.jpg)
 
@@ -33,9 +34,9 @@ much. You decide which customer helps, and for what price.
 ## Joining
 
 1. Scan the QR code on the big screen. Or go to the address below it and type the code.
-2. Type your first name. You need no app and no account, and everything is deleted within a day.
-3. While you wait, your phone asks three questions and lets you practise the button. You get no points for
-   that, and nobody sees your answers.
+2. Type your first name. You need no app and no account, and everything is deleted the next day.
+3. While you wait, you practise the button. In a longer game your phone also asks three questions. They give no
+   points, and nobody sees your answers.
 
 You choose English or Dutch at the top of your phone. Keep the page open and the screen on.
 
@@ -46,11 +47,11 @@ You choose English or Dutch at the top of your phone. Keep the page open and the
 **What you do**
 
 1. **Choose.** You have four buttons: LESS or MORE, for each of your two customers. Which one helps Kadijk?
-2. **Sign a bid.** The grid operator holds an auction. You do not sell electricity there. You sell a
-   promise: “If you call me, I will use less.” Put your profit on top of the costs, and hold the
-   button to sign. A signed bid is final.
-3. **Pick up.** It is 06:52, the day before. If your phone rings, you have been called.
-4. **Hold.** Keep the button down during your hour. An hour takes four seconds.
+2. **Sign a bid.** The story starts months earlier. The grid operator holds an auction, for contracts that last for
+   years. You do not sell electricity there. You sell a promise: “If you call, I will use less.” Put your profit
+   on top of the costs, and hold the button to sign. A signed bid is final.
+3. **Pick up.** Now it is 06:52, the day before. If your phone rings, you have been called.
+4. **Hold.** Keep the button down during your hour, and not before. An hour takes four seconds.
 
 **What happens then**
 
@@ -62,6 +63,7 @@ You choose English or Dutch at the top of your phone. Keep the page open and the
 | get a contract | you can be called, and then you cannot refuse |
 | get no contract | your phone stays silent. You predict whether the others will manage, and in level 2 you can take part again |
 | keep holding | the cable gets relief, and you are paid for what the meter measures |
+| press too early | it does not count. Let go, and press again when your hour begins |
 | let go too soon | that time is not paid, and the cable can go over its limit for everybody |
 
 **What to expect.** An auction, a phone that rings or stays silent, and one winter evening on which it
@@ -74,7 +76,8 @@ together before the hour comes.
 
 **What you do**
 
-1. **Vote.** You get one question. Then you try to convince somebody who voted differently, and you vote again.
+1. **Vote.** You get one question. Is the room divided? Then you try to convince somebody who voted differently, and
+   you vote again.
 2. **Place an order.** Choose one of your customers. With LESS you *sell* power that the customer had already
    bought. With MORE you *buy* extra power. Name your price. You may change it until time is up.
 3. **Find your partner.** If your order is used, your phone gives you the name of your partner in the room.
@@ -85,9 +88,9 @@ together before the hour comes.
 | If… | then… |
 |---|---|
 | you are too greedy | others go first, and your order is not used |
-| there are too few orders on the other side | your order is not used either, however good your price was |
-| you both hold | the problem is solved, and you are both paid for what the meter measures |
-| one of you lets go | that time is not paid, and the room gets into trouble |
+| too few others place an order | your order may not be used, however good your price was |
+| you both hold | the problem is solved, and you both earn something on what the meter measures |
+| one of you lets go | that time earns nothing, and the room gets into trouble |
 
 **What to expect.** One to three surprises, each at a different moment. Everybody can take part again, with or
 without a contract. There is more at stake here than the cable alone. What that is, you find out by voting.
@@ -104,17 +107,19 @@ without a contract. There is more at stake here than the cable alone. What that 
 | **Predicting.** If you have nothing to deliver: did you see the result coming? | 10 |
 
 Being fast gives no points. Your customers can be expensive or cheap, but that does not matter: you are
-judged on what was possible with them.
+judged on what was possible with them. Your phone shows a percentage: your points, divided by the points that you
+could have earned. So your score can also go down.
 
 **The room collects stars**, up to three per level: for enough offers, for keeping your word, and for
-understanding why. At the end the big screen names three people: the best nose for prices, the best
+understanding why. At the end the big screen shows who stood out: the best nose for prices, the best
 insight and the most reliable. Nobody is shown as the worst.
 
 ## Good to know
 
 - **Look at the big screen** when your phone has nothing for you to do. The story is told there.
 - **Talking is allowed**, except when the game master asks for silence. In some steps you even have to.
-- **Is everybody ready?** Then the clock stops early. So answer when you know it, but do not rush.
+- **Is everybody ready?** Then the clock stops early, except when you place orders. So answer when you know it, but do
+  not rush.
 - **Cannot hold a button?** Tap “Cannot hold? Tap here.” below it. Then one tap is enough.
 - **Lost the connection, or closed the page?** Load the page again, or scan the code again with the same phone.
   Your name, your customers and your points are still there.
@@ -132,7 +137,7 @@ insight and the most reliable. Nobody is shown as the worst.
    years: the grid operator may call it. That call comes before 07:00, the day before. The day-ahead market
    for electricity is then still open, until 12:00. So whoever is called simply buys less, and the market finds the
    balance. That is why nobody else had to do anything.
-3. **Redispatch (level 2).** On the day itself everybody has already bought and sold, and the country is in balance. If Kadijk
+3. **Redispatch (level 2).** Once that market has closed, everybody has bought and sold, and the country is in balance. If Kadijk
    uses less now, somebody elsewhere has to use more at the same moment, MW for MW. So there were always two goals: relieve
    the cable, and keep the country in balance. The grid operator pays the difference between the two prices, the *spread*. In the end
    that is part of everybody’s grid tariff.
@@ -143,9 +148,10 @@ insight and the most reliable. Nobody is shown as the worst.
 | In the game | In reality |
 |---|---|
 | The auction takes 75 seconds, and you see the bids of the others afterwards | You hear from the grid operator within 14 days, and you do not see the other bids |
-| After the check whether a bid fits, the lowest price wins | The grid operator chooses the best fit. How it weighs the bids is not public |
+| After the check whether a bid fits, the lowest prices win, and every winner gets the price it asked | The grid operator chooses the best fit. How it weighs the bids is not public |
 | A call asks for a number of MW less or more | A call sets a limit on your connection: at most, or at least, so many MW |
 | You place an order on your phone | Orders go through a *congestion service provider* (CSP) and a trading platform, or through TenneT |
+| The line holds when nine tenths is delivered | The meter checks every company by itself |
 | Whoever does not deliver only misses the money | Not delivering can also cost money |
 | All companies and prices are invented | Real contract prices are confidential, and redispatch was much more expensive in 2026 |
 

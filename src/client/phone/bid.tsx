@@ -77,7 +77,7 @@ function PriceForm({ view, send, action, live, onDone, children }: Pick<PanelPro
   return (
     <>
       <Sum view={view} action={action} margin={margin} />
-      <Margin value={margin} max={MARGIN.max} step={MARGIN.step} label={B.profit} from={B.safe} to={B.greedy} tone={tone} onChange={(m) => { setMargin(m); draft(bid(m, false)); }} />
+      <Margin value={margin} max={MARGIN.max} step={MARGIN.step} label={B.profit} from={B.safe} to={B.greedy} less={B.less} more={B.more} tone={tone} onChange={(m) => { setMargin(m); draft(bid(m, false)); }} />
       {children}
       <div class="ph-act">
         {live}
@@ -102,13 +102,16 @@ function OutCard({ onBack }: { onBack?: () => void }) {
   return <div class="done-card"><h1>{B.outDone}</h1>{onBack && <button type="button" class="btn quiet" onClick={onBack}>{B.outBack}</button>}</div>;
 }
 
+/** In winter everybody starts with a price on the screen that is no bid yet. In summer they first choose a customer. */
+export const sawExample = (view: PlayerView): boolean => view.season === 'winter';
+
 /** Time is up, and this price was never signed or placed. Does it count? */
 function Closed({ view }: { view: PlayerView }) {
   const t = useT();
   const { mode, now } = view.bid!;
   const contract = mode === 'contract';
   if (now.out) return <OutCard />;
-  if (!now.counts || !now.action) return <div class="done-card"><h1>{contract ? t.phone.award.none : t.phone.match.none}</h1>{contract && <p>{t.phone.award.noneS}</p>}</div>;
+  if (!now.counts || !now.action) return <div class="done-card"><h1>{contract ? t.phone.award.none : t.phone.match.none}</h1>{contract && sawExample(view) && <p>{t.phone.award.noneS}</p>}</div>;
   return (
     <div class={`done-card ${contract ? 'contract' : 'redispatch'}`}>
       <Offer view={view} action={now.action} />
@@ -155,6 +158,7 @@ export function AuctionPanel(props: PanelProps) {
       <div class="done-card contract">
         <Sign name="yes" />
         <h1>{B.signed}</h1>
+        <Offer view={view} action={action} />
         <p>{promise}</p>
         <p class="yours">{B.yours(t.f.eur(priceOf(view, action, now.margin)))}</p>
         <p>{B.signedS}</p>

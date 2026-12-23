@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAREFUL } from '../../src/core/bots';
-import { HOUR_MS, hourStart, pressCounts } from '../../src/core/engine';
+import { GOOD_ENOUGH, HOUR_MS, hourStart, pressCounts } from '../../src/core/engine';
 import { Random } from '../../src/core/random';
 import { DAYS, placeFor } from '../../src/core/scenario';
 import { bidPoints } from '../../src/core/score';
@@ -187,7 +187,8 @@ describe('the auction', () => {
       // With the same price the first bid wins, and the winners were first here. But when the
       // others at 120 are enough without this one, 120 was the most.
       const most = r.chosen && won - r.mw < 12 ? 160 : 120;
-      expect(r).toMatchObject({ limit: most, free: false });
+      expect(r).toMatchObject({ limit: most });
+      expect(r.best?.next ?? null).toBe(r.chosen ? most : null);
     }
     expect(results.some((r) => r.limit === 160)).toBe(true);
   });
@@ -226,6 +227,21 @@ describe('a call', () => {
     }
   });
 
+  it('counts also when nobody picked up, and the phone says that it was missed', () => {
+    const world = new World();
+    const host = world.host();
+    const phones = Array.from({ length: 12 }, (_, i) => world.join(`P${i}`));
+    goTo(world, host, 'auction:winter/open');
+    for (const p of phones) p.send(contractBid(20, true));
+    goTo(world, host, 'call:evening/ring');
+    const called = phones.filter((p) => p.view!.ringing !== null);
+    expect(called.length).toBeGreaterThan(1);
+    called[0]!.send({ t: 'accept', at: 'call:evening/ring' });
+    goTo(world, host, 'call:evening/shown');
+    for (const p of phones) expect(p.view!.missed).toBe(called.indexOf(p) > 0);
+    for (const p of called) expect(p.view!.tickets.length).toBeGreaterThan(0);
+  });
+
   it('can come twice: first TenneT, then the own operator with the complete list', () => {
     const { world, host, anna } = single();
     const bram = world.join('Bram');
@@ -249,6 +265,43 @@ describe('a call', () => {
   });
 });
 
+describe('what the computer does for a phone that is gone', () => {
+  it('is no merit and no fault of the player: no points, and no praise', () => {
+    const world = new World({ sunday: false, clouds: false });
+    const host = world.host();
+    const phones = Array.from({ length: 12 }, (_, i) => world.join(`P${i}`));
+    let anna = phones[0]!;
+    const back = (at: string) => {
+      goTo(world, host, at);
+      anna = world.join('P0');
+      world.pass(100);
+      return anna.view!;
+    };
+    goTo(world, host, 'auction:winter/open');
+    anna.close();
+    for (const p of phones.slice(1)) p.send(contractBid(40, true));
+    let view = back('award:winter/show');
+    expect(view.contract!.price).not.toBeNull();
+    expect(view.contract!.points).toBeNull();
+    expect(view.helped).toBe(true);
+    expect(phones[1]!.view!.helped).toBe(false);
+
+    goTo(world, host, 'order:eagles/open');
+    phones.slice(1).forEach((p, i) => p.send({ t: 'bid', at: 'order:eagles/open', action: i % 2 ? 'less' : 'more', margin: 20, final: true }));
+    anna.send({ t: 'bid', at: 'order:eagles/open', action: 'more', margin: 0, final: true });
+    goTo(world, host, 'hold:eagles/run');
+    expect(anna.view!.tickets.length).toBeGreaterThan(0);
+    anna.close();
+    view = back('result:eagles/show');
+    expect(view.helped).toBe(true);
+    expect(view.earnings!.every((e) => e.quarters.every(Boolean))).toBe(true);
+    expect(view.delivered).toBeNull();
+    // The others were there and did nothing. Still the one that was gone is not the most reliable.
+    goTo(world, host, 'final/names');
+    expect(host.view!.review!.best.deliver).toBeNull();
+  });
+});
+
 describe('nobody has to join in', () => {
   it('and staying out of redispatch leaves the MW to others', () => {
     const { world, host, anna } = single();
@@ -261,7 +314,7 @@ describe('nobody has to join in', () => {
     goTo(world, host, 'match:frost/both');
     expect(world.state.days.frost!.orders[0]).toBeUndefined();
     // The phone shows what would have been possible; that chance was there, so it counts.
-    expect(anna.view!.order).toMatchObject({ price: null, chosen: false, filled: 0 });
+    expect(anna.view!.order).toMatchObject({ price: null, chosen: false, used: 0 });
     expect(anna.view!.tickets.some((t) => t.why === 'redispatch')).toBe(false);
   });
 
@@ -449,10 +502,12 @@ describe('a phone tells afterwards', () => {
 
   it('that any price would have won, when there was too little without this one', () => {
     const { phones } = twelve((p, seat) => p.send({ t: 'bid', at, action: seat === 0 ? 'less' : 'more', margin: 30, final: true }));
-    const { price, limit, chosen, free, points } = phones[0]!.view!.order!;
-    expect({ chosen, free, points }).toEqual({ chosen: true, free: true, points: 100 });
-    expect(limit).toBe(price);
-    expect(phones.slice(1).some((p) => p.view!.order!.free)).toBe(false);
+    const alone = phones[0]!.view!.order!;
+    expect(alone).toMatchObject({ chosen: true, best: { next: null } });
+    // The slider went on, so there was more to earn.
+    expect(alone.limit).toBe(alone.own + 150);
+    expect(alone.points).toBe(20);
+    for (const p of phones.slice(1)) expect(p.view!.order!.best?.next).not.toBeNull();
   });
 
   it('who stayed out the better of two chances', () => {
@@ -714,6 +769,51 @@ describe('holding the line', () => {
     expect(read()).toBe('0000');
   });
 
+  it('does not count when it came too early, until the player lets go and presses again', () => {
+    const early = (after: 'keeps holding' | 'presses again') => {
+      const { world, host, anna, until, start, evening } = atRun();
+      until(start + 500);
+      anna.send({ t: 'hold', down: true });
+      if (after === 'presses again') {
+        until(evening + 900);
+        anna.send({ t: 'hold', down: false });
+        until(evening + 1200);
+        anna.send({ t: 'hold', down: true });
+      }
+      until(evening + HOUR_MS);
+      goTo(world, host, 'result:evening/show');
+      return anna.view!.earnings!.map((e) => [e.quarters.map(Number).join(''), e.early]);
+    };
+    expect(early('keeps holding')).toEqual([['0000', true]]);
+    expect(early('presses again')).toEqual([['0111', false]]);
+  });
+
+  it('is enough with nine tenths of what was agreed, because nobody has perfect thumbs', () => {
+    const seen = new Set<string>();
+    for (const quarters of [4, 3, 2, 1, 0]) {
+      for (const others of ['hold', 'hold not']) {
+        const world = new World();
+        const host = world.host();
+        const phones = Array.from({ length: 20 }, (_, i) => world.join(`P${i}`));
+        goTo(world, host, 'auction:winter/open');
+        for (const p of phones) p.send(contractBid(20, true));
+        goTo(world, host, 'hold:evening/run');
+        const called = phones.filter((p) => p.view!.tickets.length > 0);
+        const evening = hourStart(world.state.days.evening!.startsAt!, 1);
+        world.pass(evening - world.now);
+        called.forEach((p, i) => (i === 0 ? quarters > 0 : others === 'hold') && p.send({ t: 'hold', down: true }));
+        world.pass(quarters * 1000);
+        called[0]!.send({ t: 'hold', down: false });
+        goTo(world, host, 'result:evening/show');
+        const { ok, hours: [hour] } = host.view!.outcome!;
+        const part = hour!.relief / hour!.need;
+        expect(ok, `${part}`).toBe(part >= GOOD_ENOUGH);
+        seen.add(part === 1 ? 'all' : ok ? 'nearly all' : part > 0.5 ? 'a bit too little' : 'far too little');
+      }
+    }
+    expect([...seen].sort()).toEqual(['a bit too little', 'all', 'far too little', 'nearly all']);
+  });
+
   it('may start in the pause before the own hour, and in level 2 during the countdown', () => {
     const { anna, until, evening, read } = atRun();
     until(evening - 1000);
@@ -788,11 +888,11 @@ describe('the end of a level', () => {
     host.send({ t: 'jump', at: 'result:evening/show', over: 'level' });
     world.pass(300);
     expect(host.view!.at).toBe('done:ahead/show');
-    expect(host.view!.level).toMatchObject({ level: 'ahead', stars: { offers: true, delivered: false, understood: true }, insight: { first: 7 / 12, last: 7 / 12 } });
+    expect(host.view!.level).toMatchObject({ level: 'ahead', stars: { offers: true, delivered: false, understood: true }, insight: { first: null, last: 7 / 12 } });
     const { called } = world.state.days.evening!;
     const { won } = world.state.seasons.winter!;
     phones.forEach((p, seat) => {
-      expect(p.view!.deeds).toEqual({ deals: Number(won.includes(seat)), of: 1, quarters: called.some((c) => c.seat === seat) ? 4 : 0, held: 0, profit: 0 });
+      expect(p.view!.deeds).toEqual({ deals: Number(won.includes(seat)), of: 1, quarters: called.some((c) => c.seat === seat) ? 4 : 0, held: 0, profit: 0, game: p.view!.tally!.score });
     });
   });
 

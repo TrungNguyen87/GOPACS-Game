@@ -1,14 +1,15 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { ClientMsg } from '../../core/protocol';
-import type { ControlView } from '../../core/view';
+import type { ControlView, ScreenView } from '../../core/view';
 import { Sign } from '../art/icons';
 import { later } from '../ui/later';
+import { Safe } from '../ui/safe';
 import { useFor } from './bar';
 import { isDelivering } from './next';
 import { useWords } from './words';
 
 /** The scenes of the big screen are only fetched where somebody wants to see the small copy. */
-const WallPicture = later<{ view: ControlView; joinOrigin: string; serverNow: () => number; online: boolean }>(() => import('../wall/wall').then((m) => m.WallPicture));
+const WallPicture = later<{ view: ScreenView; joinOrigin: string; serverNow: () => number; online: boolean }>(() => import('../wall/wall').then((m) => m.WallPicture));
 
 /** A window of its own, so that it can be dragged to the projector. False when the browser refuses. */
 export const openWall = (code: string): boolean => window.open(`/screen/${code}`, `gopacs-${code}`, 'popup,width=1280,height=720') !== null;
@@ -43,11 +44,23 @@ export function WallStatus({ view, send, nameOf }: { view: ControlView; send: (m
 export function Picture({ view, joinOrigin, serverNow }: { view: ControlView; joinOrigin: string; serverNow: () => number }) {
   const w = useWords();
   const [large, setLarge] = useState(false);
-  // While the room looks back, this screen stays with the game: it does not have the old picture.
-  if (view.past) return null;
+  useEffect(() => {
+    if (!large) return;
+    // Before the keys of the page: Escape closes what lies on top.
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      setLarge(false);
+    };
+    window.addEventListener('keydown', close, true);
+    return () => window.removeEventListener('keydown', close, true);
+  }, [large]);
   return (
     <button type="button" class={`picture-copy${large ? ' large' : ''}`} onClick={() => setLarge(!large)} aria-label={`${w.wall.picture}. ${large ? w.wall.smaller : w.wall.larger}`} title={large ? w.wall.smaller : w.wall.larger}>
-      <span inert={!isDelivering(view)}><WallPicture view={view} joinOrigin={joinOrigin} serverNow={serverNow} online /></span>
+      <span inert={!isDelivering(view)}>
+        <Safe at={`${view.shows} ${view.cover}`}><WallPicture view={view.again ?? view} joinOrigin={joinOrigin} serverNow={serverNow} online /></Safe>
+      </span>
+      {large && <b class="smaller" aria-hidden="true"><Sign name="no" /> {w.wall.smaller}</b>}
     </button>
   );
 }

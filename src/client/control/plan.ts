@@ -57,16 +57,16 @@ export const blockAt = (plan: readonly Block[], beat: string): number => plan.fi
 export const hourOf = (day: DayId): number => DAYS[day].hours.at(-1)!.hour;
 
 /** By hand, everything that is said around a step takes about as long again as this part of it. */
-const TALKING = 0.7;
-/** The conversation at the end has no clock. */
-const MINUTES_PER_CARD = 2;
+const TALKING = 0.65;
+/** The conversation at the end has no clock. The last card is only a list to look at. */
+const minutesFor = (card: string): number => (card === 'left' ? 1 : 2);
 
 /** Minutes until the end, with the talking: `minutes` is only what the clocks and the texts take. */
 export function expected({ parts, beat, stage, minutes, auto }: Pick<ControlView, 'parts' | 'beat' | 'stage' | 'minutes' | 'auto'>): number {
   const talk = buildScript(parts).find((b) => b.kind === 'debrief')!;
   const passed = beat === talk.id ? talk.stages.findIndex((s) => s.id === stage) : beat === 'reality' ? talk.stages.length : 0;
-  const cards = talk.stages.slice(passed).filter((s) => !cardOf(s.id).answered).length;
-  return Math.round(minutes * (auto ? 1 : 1 + TALKING) + cards * MINUTES_PER_CARD);
+  const cards = talk.stages.slice(passed).filter((s) => !cardOf(s.id).answered);
+  return Math.round(minutes * (auto ? 1 : 1 + TALKING) + cards.reduce((sum, s) => sum + minutesFor(s.id), 0));
 }
 
 /** Position of a step within its block, counted in steps that the game master sees. */

@@ -8,11 +8,11 @@ in December 2026.
 
 1. **Place.** The cable is full in one place. The country has enough electricity.
 2. **Contract.** In the auction you sell a promise, not electricity. The call comes before 07:00, the day before.
-3. **Redispatch.** On the day itself every MW here needs its opposite elsewhere. The grid operator pays the difference.
+3. **Redispatch.** Once the day-ahead market has closed, every MW here needs its opposite elsewhere. The grid operator pays the difference.
 4. **Meter.** The meter has the last word, every quarter-hour.
 
-The game asks about 1 to 3 on the phones before it starts and, in a game of 45 minutes or more, again
-at the end, so the room can see what it has learned.
+In a game of 45 minutes or more, the phones ask about 1 to 3 before the start and again at the end, so the room can
+see what it has learned.
 
 ## Two levels, with a door between them
 
@@ -54,7 +54,7 @@ less. Must somebody elsewhere use 5 MW more?”* At 06:52 the day before the ans
 
 | Part | Playing time | What happens | What it teaches |
 |---|---|---|---|
-| Lobby | while people arrive | Scan, a test call, three questions, practise the button | Everybody's phone works |
+| Lobby | while people arrive | Scan, a test call, practise the button, and three questions *(45 min and longer)* | Everybody's phone works |
 | Start | 1½ min | Everybody holds a button to push the load under the limit, then lets go. Two customers each | A cable has a limit, and only together you stay under it |
 | **Level 1** | | | |
 | Auction | 3 min | Which button helps? Bid on a flex request | It must fit first, then the price counts |
@@ -63,11 +63,11 @@ less. Must somebody elsewhere use 5 MW more?”* At 06:52 the day before the ans
 | A sunny Sunday *(45 min and longer)* | 3 min | Same cable, too much solar power, new auction | The mirror image: now MORE helps |
 | Result of level 1 | ½ min | Up to three stars | |
 | **Level 2** | | | |
-| Sea eagles | 6 min | 12:00 the market closes, 16:00 wind turbines stop, vote, talk, vote again, orders in pairs, delivery | Every MW needs its opposite; the spread |
+| Sea eagles | 6½ min | 12:00 the market closes, 16:00 wind turbines stop, vote, talk, vote again, orders in pairs, delivery | Every MW needs its opposite; the spread |
 | Colder than forecast *(60 min)* | 3 min | A cheap solution comes from an area that is full as well | No new congestion elsewhere |
 | The clouds stay away *(45 min and longer)* | 2½ min | More sun than forecast: redispatch the other way round | Sell and buy change places |
 | Result of level 2 | ½ min | Up to three stars, and what it cost next to level 1 | |
-| **End** | 3 to 4½ min and the talk | The same three questions, explain it to your neighbour, results, talk cards | Saying it aloud makes it stick |
+| **End** | 3 to 4½ min and the talk | The same three questions *(45 min and longer)*, explain it to your neighbour, results, talk cards | Saying it aloud makes it stick |
 
 The playing time is the time of the clocks and of reading; talking comes on top. The game master chooses 35, 45 or 60 minutes,
 or picks the rounds. `src/core/script.ts` is this table in code.
@@ -95,14 +95,17 @@ lead at the same time, and the first can take the lead back.
 
 The timeline is a fixed list of steps. A step has a clock for the players, or time to read, or neither.
 
-- **Time for the players** (answering, bidding, ringing, delivering) ends by itself in both cases: at zero, or as soon as everybody is ready.
+- **Time for the players** (answering, bidding, ringing, delivering) ends by itself in both cases: at zero, or as soon as everybody is ready. With orders
+  only at zero, because they may be changed until time is up.
 - **What comes after it** waits for *Next* by hand, and comes by itself in automatic.
 - **Time to read** exists only in automatic. By hand the game waits.
 - **Some steps always wait** for the game master: the lobby and the talk cards at the end. Nobody can say how long a good conversation takes.
-- **Some steps always follow** each other: a phone that rings, a delivery, and the two turns in *explain it to your neighbour*. There the timing is the scene.
+- **Some steps always follow** each other: letting go in the warm-up, a phone that rings, a delivery, and the two turns in *explain it to your neighbour*. There the
+  timing is the scene. When TenneT rings, the game master tells a story, so that step always takes its twelve seconds.
 
 The switch works at any moment. A round or a level can be finished early, and a round can be left out as long as it has not begun. There is no way
-back, because bids and answers have been given. An earlier step can be shown again, and the game stands still meanwhile.
+back, because bids and answers have been given. An earlier step can be shown again. The clock stands still meanwhile, as in a break, and goes on by itself
+when the room is back. A clock that the game master had stopped by hand stays where it was.
 
 ## What is real
 
@@ -138,7 +141,8 @@ operator pays the difference.
 
 ## Rules we made up
 
-Here the real rules are not public, or too slow for a workshop. The debrief says so aloud on its last card.
+Here the real rules are not public, or too slow for a workshop. The last talk card, which is in every game, lists what the game leaves out, and at the last step
+the game master says aloud that the companies and prices were invented.
 
 - **All prices, costs and companies.** Fees in real contracts are confidential. Redispatch is cheaper here than
   in reality: about €200 for every MWh that is solved, against €392 in 2025 and about €900 in 2026.
@@ -146,7 +150,7 @@ Here the real rules are not public, or too slow for a workshop. The debrief says
   least, so many MW. Only redispatch asks for a change compared with the plan.
 - **Only users take part.** In reality generators can too: a wind farm that makes less counts as a buy order.
 - **How a bid wins.** Real operators look for the best fit and do not publish how they weigh. In the
-  game a bid must fit and then the lowest price wins.
+  game a bid must fit. Then the lowest prices win until there are enough MW, and every winner gets the price it asked.
 - **One price per MWh for a contract.** Real contracts mix a fixed fee per MW per month, a fee per call and a
   fee per MW for every quarter-hour delivered.
 - **Speed.** The auction closes after 75 seconds and the result is immediate. In reality you hear
@@ -154,6 +158,8 @@ Here the real rules are not public, or too slow for a workshop. The debrief says
 - **You see each other's bids** after the clock has stopped. In reality you do not.
 - **The power price is always €150.** In reality it changes every quarter-hour.
 - **Every MW in Kadijk counts fully.** In reality the place on the grid decides how well a MW helps.
+- **The line holds at nine tenths.** Nobody has perfect thumbs, so in every hour at least 90% of what was agreed is enough. In reality
+  every company is checked by itself, and a quarter-hour counts completely or not at all.
 - **No penalty.** Whoever does not deliver only misses the fee, and for redispatch the operator still pays the
   difference that was agreed. In reality the payment follows when an order is accepted, and too little delivery
   can lead to a financial correction and imbalance costs afterwards
@@ -165,11 +171,12 @@ Here the real rules are not public, or too slow for a workshop. The debrief says
 
 ## Choices
 
-**Scores.** A price earns up to 100 points: the closer to the best price that would still have
-won, if everybody else had done the same, the more. Asking your costs is safe but earns little; asking
+**Scores.** A price earns up to 100 points: the part of the profit that the best possible price would have earned, given what
+everybody else did. An order that was used only partly counts for the MW that were used. Asking your costs is safe but earns little; asking
 too much earns nothing. Whoever could not have won anything gets no points and loses none. Insight and
 reliability together count about as much as prices. Whoever has nothing to deliver predicts whether the line will
-hold, for a few points. There are no points for speed, there is no ranking
+hold, for a few points. What the computer did for a phone that was gone does not count for its player. A phone shows a percentage of what was possible, so
+that joining late or having no contract is no handicap. There are no points for speed, there is no ranking
 during the game, and the room's result comes before the three names at the end.
 
 **Stars.** The room earns up to three per level. *Enough offers*: every request was filled and no MW was left unsolved.
@@ -181,6 +188,9 @@ every ten more. Below ten players the computer adds companies, clearly labelled.
 
 **Nobody has to bid.** An untouched phone does nothing. A price somebody has set counts when the
 clock stops, even without the last tap. The computer plays only for a phone that has lost its connection.
+
+**No talk without a difference of opinion.** When at least 85% is right in the first vote of level 2, there is nobody left to convince. Then the game skips the
+talk and the second vote.
 
 **The game master decides the pace.** Every clock can be paused or made longer, except during a delivery. *Next* asks
 for a second press when people are still busy, and at the start. A step does not listen to *Next* in its first second,
@@ -217,6 +227,6 @@ To let people compare notes, the terms are these pairs everywhere:
 | LESS, MORE | MINDER, MEER |
 
 **Privacy.** The game asks for a first name only. A room and everything in it is deleted 24
-hours after it was opened. There are no accounts, cookies or trackers. A phone remembers the
+hours after it was opened. If people are still playing then, it is deleted at most 12 hours later. There are no accounts, cookies or trackers. A phone remembers the
 language, whether you tap or hold, and its place in the game, all in its own browser. It does not
 remember the name.

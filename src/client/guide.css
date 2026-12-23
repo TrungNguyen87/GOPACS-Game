@@ -36,6 +36,11 @@ th, td { text-align: left; vertical-align: top; padding: .5rem .9rem .5rem 0; bo
 th { font-family: var(--display); font-weight: 700; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
 th:empty { padding: 0; }
 
+/* On a phone a wide picture is there to swipe through, large enough to read. */
+@media screen and (max-width: 40rem) {
+  main p:has(> img) { overflow-x: auto; }
+  main p:has(> img) img { max-width: none; width: 100rem; }
+}
 @media (max-width: 40rem) {
   .contents ol { columns: 1; }
   /* Three columns do not fit on a phone: every row becomes a card. */
@@ -53,6 +58,8 @@ th:empty { padding: 0; }
   body { font-size: 9.6pt; line-height: 1.34; }
   /* Without page numbers a list of chapters is of no use on paper. */
   .top, .contents { display: none; }
+  /* On paper there is no link to the other guides. */
+  h1 + p:has(> em:only-child) { display: none; }
   main { width: auto; }
   main { padding: 0; }
   main > :is(p, ul, ol, blockquote, nav) { max-width: none; }

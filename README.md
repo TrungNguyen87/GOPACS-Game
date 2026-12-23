@@ -14,7 +14,7 @@ GOPACS does it in reality. Everybody plays on their own phone after scanning a Q
 - **By hand or automatic.** The game master takes the room through the timeline, or the game goes on by itself
 - **3 to 100 players, 35 to 60 minutes**, depending on the rounds you choose
 - **English and Dutch.** Every screen has its own language, and it can change at any moment
-- **No app, no accounts.** Players only type a first name, and everything is deleted after 24 hours
+- **No app, no accounts.** Players only type a first name, and everything is deleted the next day
 - **Up to date as of December 2026**, including GOPACS Auctions (October 2026) and calls by TenneT (November 2026)
 
 ![The control screen: the timeline, what to say, the big screen in small, the clock, and the button Next](docs/images/control.jpg)
@@ -36,11 +36,14 @@ beforehand: their phone tells them what to do. The last page of their guide has 
 
 ## Try it
 
-Install [Node.js](https://nodejs.org) 22.19 or newer, and type in this folder:
+Get the project first: on GitHub press **Code**, then **Download ZIP**, and unpack it. Install [Node.js](https://nodejs.org)
+22.19 or newer. Open a terminal window in the folder of the project, and type this once:
 
 ```bash
 npm install
 ```
+
+Then start it:
 
 ```bash
 npm run dev
@@ -52,6 +55,7 @@ appear together, and the computer plays the other people.
 ## Play it with a group
 
 Read the [guide for the game master](docs/GAME-MASTER.md) first. It explains how to set up the screens and how to lead the game.
+For both options you need the project and `npm install`, as above.
 
 ### Option 1: on your own laptop
 
@@ -86,11 +90,14 @@ Works everywhere, also when phones use mobile data. You need a
 npx wrangler login
 ```
 
-Then put the game online. The command prints the address.
+Then put the game online:
 
 ```bash
 npm run deploy
 ```
+
+With a new account it first asks for a name on `workers.dev`. Say yes, and choose a short one: people who cannot scan the code have
+to type it. Then it prints the address of the game.
 
 Anybody who knows the address can open a game. If you do not want that, set an organiser key. The
 first page then asks for it before somebody leads a game; players never need it.
@@ -107,7 +114,8 @@ Good to know:
   4,000 changes, and [100,000 a day are free](https://developers.cloudflare.com/durable-objects/platform/pricing/).
   Nobody has tried it on a real account yet, so rehearse with the number of players you expect (see below).
 - **Never deploy during a game.** Phones reconnect by themselves, but it disturbs the players.
-- **Where is the data?** A game runs and is stored inside the EU, and is deleted 24 hours after it was opened.
+- **Where is the data?** A game runs and is stored inside the EU, and is deleted 24 hours after it was opened. If people are still
+  playing then, it is deleted at most 12 hours later. So open a new game on the day itself.
 - **Company networks** sometimes block new `workers.dev` addresses. For regular use, connect a domain
   of your own in the Cloudflare dashboard.
 
@@ -180,7 +188,7 @@ dat in het echt doet. Iedereen speelt mee op de eigen telefoon na het scannen va
 - **Met de hand of automatisch.** De spelleider neemt de zaal mee door de tijdlijn, of het spel gaat vanzelf verder
 - **3 tot 100 spelers, 35 tot 60 minuten**, afhankelijk van de rondes die je kiest
 - **Nederlands en Engels.** Elk scherm heeft zijn eigen taal, en die kan op elk moment wisselen
-- **Geen app, geen accounts.** Spelers typen alleen een voornaam, en alles is na 24 uur weg
+- **Geen app, geen accounts.** Spelers typen alleen een voornaam, en alles wordt de volgende dag gewist
 - **Bijgewerkt tot december 2026**, met GOPACS Auctions (oktober 2026) en afroepen door TenneT (november 2026)
 
 ![Het regiescherm: de tijdlijn, wat je kunt zeggen, het grote scherm in het klein, de klok, en de knop Verder](docs/images/regie.jpg)
@@ -195,11 +203,14 @@ spelers is er een [korte handleiding](docs/SPELERS.md) ([pdf](docs/SPELERS.pdf))
 vertelt wat ze moeten doen. Op de laatste pagina ervan staan de antwoorden. Het spel laat de handleidingen ook zelf zien, op
 `/spelleider` en `/spelers`.
 
-**Zelf proberen.** Installeer [Node.js](https://nodejs.org) 22.19 of nieuwer en typ in deze map:
+**Zelf proberen.** Haal eerst het project op: druk op GitHub op **Code** en dan op **Download ZIP**, en pak het uit. Installeer
+[Node.js](https://nodejs.org) 22.19 of nieuwer. Open een terminalvenster in de map van het project en typ dit één keer:
 
 ```bash
 npm install
 ```
+
+Start het daarna:
 
 ```bash
 npm run dev
@@ -208,7 +219,7 @@ npm run dev
 Open http://localhost:8787, kies rechtsboven **Nederlands** en dan **Probeer het in je eentje**. Je ziet het
 regiescherm, het grote scherm en een telefoon bij elkaar, en de computer speelt de anderen.
 
-**Met een groep, op je eigen laptop.** Zitten alle telefoons op dezelfde wifi, dan is je laptop genoeg. Vraagt de firewall of het programma het netwerk
+**Met een groep, op je eigen laptop.** Ook hiervoor heb je het project en `npm install` nodig, zoals hierboven. Zitten alle telefoons op dezelfde wifi, dan is je laptop genoeg. Vraagt de firewall of het programma het netwerk
 mag gebruiken, sta dat dan toe.
 
 ```bash
@@ -234,11 +245,14 @@ spel dan online met een [Cloudflare-account](https://dash.cloudflare.com/sign-up
 npx wrangler login
 ```
 
-Zet het spel daarna online. Het commando laat het adres zien.
+Zet het spel daarna online:
 
 ```bash
 npm run deploy
 ```
+
+Bij een nieuw account vraagt het eerst om een naam op `workers.dev`. Zeg ja en kies een korte: wie de code niet kan scannen, moet die
+overtypen. Daarna verschijnt het adres van het spel.
 
 Iedereen die het adres kent, kan een spel openen. Wil je dat niet, stel dan een sleutel in; alleen wie een
 spel leidt, moet die invullen.
@@ -253,7 +267,8 @@ npx wrangler secret put HOST_KEY
   4.000 wijzigingen op, en [100.000 per dag zijn gratis](https://developers.cloudflare.com/durable-objects/platform/pricing/).
   Op een echt account is dit nog niet geprobeerd, dus oefen eerst met zoveel spelers als je verwacht.
 - **Zet nooit een nieuwe versie online tijdens een spel.** Telefoons maken vanzelf weer verbinding, maar het stoort de spelers.
-- **Waar staan de gegevens?** Binnen de EU, en alles wordt 24 uur na het openen van het spel verwijderd.
+- **Waar staan de gegevens?** Binnen de EU, en alles wordt 24 uur na het openen van het spel gewist. Wordt er dan nog gespeeld, dan
+  gebeurt dat hoogstens 12 uur later. Open dus een nieuw spel op de dag zelf.
 - **Bedrijfsnetwerken** blokkeren nieuwe adressen op `workers.dev` soms. Speel je vaker, koppel dan een eigen
   domein in het dashboard van Cloudflare.
 - **Oefen met automatische spelers.** Dit laat 30 spelers meedoen. Typ het in een tweede venster, met de code van

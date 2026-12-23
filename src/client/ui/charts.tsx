@@ -1,4 +1,4 @@
-import type { Chart } from '../../core/engine';
+import { GOOD_ENOUGH, type Chart } from '../../core/engine';
 import { SEASONS, type Action } from '../../core/scenario';
 import type { BoardBid } from '../../core/view';
 import { Glyph, type GlyphName } from '../art/icons';
@@ -181,6 +181,8 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
       {blocks}
       <line class="axis" x1="0" x2={width} y1={zero} y2={zero} />
       <line class="need" x1={needX} x2={needX} y1="34" y2={height - bottom + 8} />
+      {/* People meet this picture in the auction. The cheap bids stand on the left, so there is room above them. */}
+      {tone === 'contract' && needX > widthOf(t.wall.board.axes, 26) && <text x="0" y="64" font-size="26">{t.wall.board.axes}</text>}
       <text x={needX + (flag ? -12 : 12)} y="28" font-size="30" class="strong" text-anchor={flag ? 'end' : 'start'}>{needText}</text>
       {/* On top of the dashed line. */}
       {labels.map((l) => <text key={`${l.text} ${l.x}`} x={l.x} y={l.y} font-size={l.size} text-anchor={l.anchor} class="strong halo">{l.text}</text>)}
@@ -192,12 +194,15 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
 
 /**
  * The country as a see-saw. MW less on one side need as many MW more on the other,
- * otherwise it tips over. `null` is a side nobody has filled in yet.
+ * otherwise it tips over. `null` is a side nobody has filled in yet. What is enough for the
+ * meter hardly tips it.
  */
 export function Beam({ less, more, width = 760 }: { less: number; more: number | null; width?: number }) {
   const t = useT();
   const level = more !== null && Math.abs(less - more) < 0.05;
-  const tilt = level || more === null ? 0 : Math.sign(less - more) * -9;
+  const nearly = more !== null && !level && Math.min(less, more) >= GOOD_ENOUGH * Math.max(less, more);
+  const tilt = level || more === null ? 0 : Math.sign(less - more) * (nearly ? -2 : -9);
+  const verdict = t.wall.beam[level ? 'country' : nearly ? 'nearly' : 'off'];
   const side = (x: number, action: Action, mw: number | null) => (
     <g transform={`translate(${x} 0) rotate(${-tilt})`}>
       <rect x="-118" y="-116" width="236" height="104" rx="14" class={mw === 0 ? 'weight empty' : 'weight'} />
@@ -206,7 +211,7 @@ export function Beam({ less, more, width = 760 }: { less: number; more: number |
     </g>
   );
   return (
-    <svg class="chart beam" viewBox={`0 0 ${width} ${more === null ? 262 : 300}`} role="img" aria-label={`${t.mw(less)} ${t.less.less}, ${more === null ? '?' : t.mw(more)} ${t.less.more}. ${level ? t.wall.beam.country : t.wall.beam.off}`}>
+    <svg class="chart beam" viewBox={`0 0 ${width} ${more === null ? 262 : 300}`} role="img" aria-label={`${t.mw(less)} ${t.less.less}, ${more === null ? '?' : t.mw(more)} ${t.less.more}. ${verdict}`}>
       <g class="arm" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${width / 2}px 176px` }}>
         <g transform={`translate(${width / 2} 176)`}>
           <rect x={-width / 2 + 20} y="-10" width={width - 40} height="18" rx="9" class="plank" />
@@ -215,7 +220,7 @@ export function Beam({ less, more, width = 760 }: { less: number; more: number |
         </g>
       </g>
       <path d={`M${width / 2} 182L${width / 2 - 44} 252H${width / 2 + 44}z`} class="plank" />
-      {more !== null && <text x={width / 2} y="288" font-size="30" text-anchor="middle" class="strong">{level ? t.wall.beam.country : t.wall.beam.off}</text>}
+      {more !== null && <text x={width / 2} y="288" font-size="30" text-anchor="middle" class="strong">{verdict}</text>}
     </svg>
   );
 }

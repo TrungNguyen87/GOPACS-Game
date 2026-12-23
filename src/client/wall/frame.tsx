@@ -34,7 +34,7 @@ export function Strip({ view }: { view: ScreenView }) {
       <ol>
         {t.strip.rail[level].map((s, i) => (
           <li key={i} class={i === now ? 'now' : i < now ? 'past' : ''} aria-current={i === now ? 'step' : undefined}>
-            {i === DOOR[level] ? <i class="door"><Door open={level === 'ahead'} /></i> : <i>{i < now && <Sign name="yes" />}</i>}
+            {i === DOOR[level] ? <i class="door"><Door open={level === 'ahead' && now < DOOR.ahead} /></i> : <i>{i < now && <Sign name="yes" />}</i>}
             <b>{s.name}</b>
             <span>{s.sub}</span>
           </li>

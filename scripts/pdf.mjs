@@ -37,7 +37,9 @@ if (!chrome) {
 const server = createServer(async (request, response) => {
   const path = normalize(new URL(request.url, 'http://localhost').pathname);
   const file = join(SITE, extname(path) ? path : `${path}.html`);
-  const body = await readFile(file).catch(() => null);
+  let body = await readFile(file).catch(() => null);
+  // The PDF would remember the address of this server, and that is gone in a moment.
+  if (body && file.endsWith('.html')) body = String(body).replace(/<a href="\/[^"]*">([\s\S]*?)<\/a>/g, '$1');
   response.writeHead(body ? 200 : 404, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
 });
 await new Promise((ready) => server.listen(0, '127.0.0.1', ready));

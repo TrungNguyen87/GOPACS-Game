@@ -46,7 +46,8 @@ describe('the guides', () => {
 
   it.each(LANGS)('%s: the guide for players keeps the answers for the last page', (lang) => {
     const [before, after] = read(PLAYERS[lang]).split(' --- ');
-    const secret = lang === 'en' ? /balance|redispatch|elsewhere/i : /balans|redispatch|ergens anders/i;
+    // Hemweg is on the other side of the city, and that is no secret.
+    const secret = lang === 'en' ? /balance|redispatch|elsewhere|other side/i : /balans|redispatch|ergens anders|aan de andere kant(?! van de stad)/i;
     expect(before).not.toMatch(secret);
     expect(after).toMatch(secret);
   });

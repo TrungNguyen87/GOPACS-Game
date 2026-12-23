@@ -81,14 +81,14 @@ export function LevelDone({ view }: SceneProps) {
         )}
       </ul>
       <ul class="done-rounds">
-        {rounds.map(({ day, outcome: { ok } }, i) => (
-          <li key={day} class={ok ? 'held' : 'lost'}><Sign name={ok ? 'yes' : 'no'} /><p>{t.round(i + 1)} · {t.day[day]}<b>{ok ? D.held : D.notHeld}</b></p></li>
+        {rounds.map(({ day, outcome: { ok } }) => (
+          <li key={day} class={ok ? 'held' : 'lost'}><Sign name={ok ? 'yes' : 'no'} /><p>{t.day[day]}<b>{ok ? D.held : D.notHeld}</b></p></li>
         ))}
       </ul>
       <div class="done-end">
-        {bill && (earlier
-          ? <p class="done-bill both"><span class="what">{D.billPer}</span><span>{t.level.ahead.n}<b class="num">{t.f.eur(earlier.paid / earlier.mwh)}</b></span><span class="now">{t.level.intra.n}<b class="num">{t.f.eur(bill.paid / bill.mwh)}</b></span></p>
-          : <p class="done-bill">{D.bill}<b class="num">{t.f.eur(bill.paid)}</b>{t.wall.result.perMwh(bill.paid / bill.mwh)}</p>)}
+        {bill && (earlier && earlier.price !== null && bill.price !== null
+          ? <p class="done-bill both"><span class="what">{D.billPer}</span><span>{t.level.ahead.n}<b class="num">{t.f.eur(earlier.price)}</b></span><span class="now">{t.level.intra.n}<b class="num">{t.f.eur(bill.price)}</b></span></p>
+          : <p class="done-bill">{D.bill}<b class="num">{t.f.eur(bill.paid)}</b>{bill.price !== null && t.wall.result.perMwh(bill.price)}</p>)}
         <p class="remember"><b>{D.remember}</b>{headOf(view, t).s}</p>
       </div>
     </section>

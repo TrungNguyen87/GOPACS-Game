@@ -85,19 +85,39 @@ export function contractBids(season: Season, state: SeasonState): ContractBid[] 
 }
 
 /**
- * A winner keeps winning up to the offer with which the others would cover the need on
- * their own. `offers` are only the ones that can be used.
+ * With which price would each winner have earned most, given what all others did? For every
+ * place in the queue the best price is that of the next one in line. Further back the price
+ * is better, but the last order may be used only partly. `offers` are only those that can be
+ * used; `parts`: the last one in is used partly, as with orders and not with contracts.
  */
-export function bestPrices(offers: readonly Offer[], side: Side, need: number, won: ReadonlySet<string>): BestPrices {
+export function bestPrices(offers: readonly Offer[], side: Side, need: number, won: ReadonlySet<string>, costOf: (seat: number) => number, parts: boolean): BestPrices {
   const order = meritOrder(offers, side);
+  const sign = side === 'sell' ? 1 : -1;
   const best: BestPrices = {};
   for (const mine of order) {
     if (!won.has(mine.id)) continue;
-    let mw = 0;
-    const rival = order.find((o) => o !== mine && (mw += o.mw) >= need);
-    // At the same price the one who came first goes first.
-    const step = rival && rival.seq < mine.seq ? MARGIN.step : 0;
-    best[seatOf(mine.id)!] = rival ? rival.price + (side === 'sell' ? -step : step) : null;
+    const seat = seatOf(mine.id)!;
+    const cost = costOf(seat);
+    const others = order.filter((o) => o !== mine);
+    // Nobody can ask more than the slider allows.
+    const edge = cost + sign * MARGIN.max;
+    let top = -Infinity;
+    let before = 0;
+    // The last round, without a rival, is behind everybody else.
+    for (const rival of [...others, null]) {
+      if (before >= need) break;
+      // At the same price the one who came first goes first.
+      const price = rival ? rival.price - (rival.seq < mine.seq ? sign * MARGIN.step : 0) : edge;
+      const asked = Math.min(sign * price, sign * edge) * sign;
+      const mw = parts ? Math.min(mine.mw, need - before) : mine.mw;
+      const profit = mw * sign * (asked - cost);
+      // As much profit with less power would be no better advice.
+      if (profit > top) {
+        top = profit;
+        best[seat] = { price: asked, mw, next: rival?.price ?? null };
+      }
+      before += rival?.mw ?? 0;
+    }
   }
   return best;
 }
@@ -109,7 +129,9 @@ export function bestPrices(offers: readonly Offer[], side: Side, need: number, w
 export function closeAuction(s: State, season: Season, absent: (seat: number) => boolean): void {
   const state = s.seasons[season]!;
   s.seats.forEach((_, seat) => {
-    if (!state.bids[seat] && !state.out.includes(seat) && absent(seat)) placeContractBid(s, season, seat, startMargin(s, seat), true);
+    if (state.bids[seat] || state.out.includes(seat) || !absent(seat)) return;
+    placeContractBid(s, season, seat, startMargin(s, seat), true);
+    if (!isComputer(s, seat)) state.bids[seat]!.helped = true;
   });
   const request = requestOf(season, state);
   const bids = contractBids(season, state).filter((b) => misfit(request, b) === null);
@@ -117,7 +139,7 @@ export function closeAuction(s: State, season: Season, absent: (seat: number) =>
   state.won = result.won.map((id) => seatOf(id)!);
   state.contracted = result.mw;
   state.limit = result.limit;
-  state.best = bestPrices(bids, 'sell', request.mw, new Set(result.won));
+  state.best = bestPrices(bids, 'sell', request.mw, new Set(result.won), (seat) => contractCost(season, seat), false);
 }
 
 // ---------------------------------------------------------------- a day: either a call, or a surprise and orders
@@ -127,6 +149,7 @@ export function prepareDay(s: State, day: DayId): DayState {
   return (s.days[day] = {
     ...(level === 'ahead' ? callFor(s, day) : { callMw: 0, called: [], needMw: round(REDISPATCH_SHARE * s.seats.length) }),
     accepted: [],
+    silent: [],
     orders: {},
     out: [],
     match: null,
@@ -134,7 +157,9 @@ export function prepareDay(s: State, day: DayId): DayState {
     links: [],
     startsAt: null,
     held: {},
+    early: {},
     meter: null,
+    helped: [],
   });
 }
 
@@ -246,7 +271,9 @@ export function bookOf(s: State, day: DayId, seat: number): Book {
 export function closeOrders(s: State, day: DayId, absent: (seat: number) => boolean): void {
   const state = s.days[day]!;
   s.seats.forEach((_, seat) => {
-    if (!state.orders[seat] && !state.out.includes(seat) && absent(seat)) placeOrder(s, day, seat, shortSide(tanks(s, day)), startMargin(s, seat), true);
+    if (state.orders[seat] || state.out.includes(seat) || !absent(seat)) return;
+    placeOrder(s, day, seat, shortSide(tanks(s, day)), startMargin(s, seat), true);
+    if (!isComputer(s, seat)) state.orders[seat]!.helped = true;
   });
   const { sells, buys } = orderOffers(s, day);
   const match = matchRedispatch(problemOf(day, state.needMw), sells, buys);
@@ -255,7 +282,8 @@ export function closeOrders(s: State, day: DayId, absent: (seat: number) => bool
   const won = (fills: readonly { offerId: string }[]) => new Set(fills.map((f) => f.offerId));
   // Nobody wins with an order from an area that is full itself.
   const usable = buys.filter((o) => seatOf(o.id) !== null);
-  state.best = { ...bestPrices(sells, 'sell', match.mw, won(match.sells)), ...bestPrices(usable, 'buy', match.mw, won(match.buys)) };
+  const costOf = (action: Action) => (seat: number) => orderCost(DAYS[day].season, seat, action);
+  state.best = { ...bestPrices(sells, 'sell', match.mw, won(match.sells), costOf('less'), true), ...bestPrices(usable, 'buy', match.mw, won(match.buys), costOf('more'), true) };
 }
 
 export function problemOf(day: DayId, mw: number) {
@@ -319,7 +347,11 @@ export function addHeld(s: State, dayId: DayId, seat: number, from: number, to: 
   const mine = ticketsOf(s, dayId, seat).map((t) => t.i);
   const held = (day.held[seat] ??= Array.from({ length: DAYS[dayId].hours.length * HOLD.quarters }, () => 0));
   for (const i of mine) {
-    if (!pressCounts(day.startsAt!, i, from, mine)) continue;
+    if (!pressCounts(day.startsAt!, i, from, mine)) {
+      const begins = hourStart(day.startsAt!, i);
+      if (from < begins && to >= begins + HOLD.enough) (day.early[seat] ??= []).push(i);
+      continue;
+    }
     for (let q = 0; q < HOLD.quarters; q++) {
       const start = hourStart(day.startsAt!, i) + q * HOLD.quarter;
       held[i * HOLD.quarters + q]! += Math.max(0, Math.min(to, start + HOLD.quarter) - Math.max(from, start));
@@ -342,6 +374,7 @@ export function shareSoFar(day: DayState, seat: number, i: number, since: number
 export function readMeters(s: State, dayId: DayId, automatic: (seat: number) => boolean): void {
   const day = s.days[dayId]!;
   day.meter = {};
+  day.helped = s.seats.map((_, seat) => seat).filter((seat) => !isComputer(s, seat) && automatic(seat));
   for (let seat = 0; seat < s.seats.length; seat++) {
     const held = day.held[seat] ?? [];
     day.meter[seat] = Array.from({ length: DAYS[dayId].hours.length * HOLD.quarters }, (_, k) => automatic(seat) || (held[k] ?? 0) >= HOLD.enough);
@@ -381,12 +414,28 @@ export interface DayOutcome {
   agreed: { mwh: number; bill: number };
 }
 
-/** An hour is fine when at least this part of what had to happen did happen. */
-const GOOD_ENOUGH = 0.9;
+/** An hour is fine when at least this part of what had to happen did happen: nobody has perfect thumbs. */
+export const GOOD_ENOUGH = 0.9;
 
-export function outcomeOf(s: State, dayId: DayId): DayOutcome | null {
-  const day = s.days[dayId];
-  if (!day?.meter) return null;
+/** After the meter has been read nothing changes any more on a day, and every phone asks for it at every step. */
+const results = new WeakMap<object, { outcome: DayOutcome; atCost: number }>();
+
+function resultOf(s: State, dayId: DayId): { outcome: DayOutcome; atCost: number } | null {
+  const meter = s.days[dayId]?.meter;
+  if (!meter) return null;
+  const known = results.get(meter) ?? { outcome: workOutOutcome(s, dayId), atCost: workOutAtCost(s, dayId) };
+  results.set(meter, known);
+  return known;
+}
+
+/** What the day brought; null while the meter has not been read. */
+export const outcomeOf = (s: State, dayId: DayId): DayOutcome | null => resultOf(s, dayId)?.outcome ?? null;
+
+/** The bill for the same MWh if everybody had asked exactly its own cost. */
+export const billAtCost = (s: State, dayId: DayId): number => resultOf(s, dayId)!.atCost;
+
+function workOutOutcome(s: State, dayId: DayId): DayOutcome {
+  const day = s.days[dayId]!;
   const { action } = SEASONS[DAYS[dayId].season];
   const { mw, unsolvedMw, spread } = day.match ?? { mw: 0, unsolvedMw: day.needMw - day.callMw, spread: 0 };
   // By index of the hour on the wall, because a quiet hour in between has no outcome.
@@ -414,8 +463,7 @@ export function outcomeOf(s: State, dayId: DayId): DayOutcome | null {
   return out;
 }
 
-/** The bill for the same MWh if everybody had asked exactly its own cost. */
-export function billAtCost(s: State, dayId: DayId): number {
+function workOutAtCost(s: State, dayId: DayId): number {
   const day = s.days[dayId]!;
   const { level, season } = DAYS[dayId];
   if (level === 'ahead') {

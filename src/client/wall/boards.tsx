@@ -4,7 +4,7 @@ import type { ScreenView } from '../../core/view';
 import { LOOK, PLACES } from '../areas';
 import { City } from '../art/city';
 import { CompanyTile, Sign } from '../art/icons';
-import { EXAMPLE, headOf, takenMw } from '../reads';
+import { EXAMPLE, headOf, stillWinter, takenMw } from '../reads';
 import { useT } from '../text/lang';
 import { Beam, LoadChart, MeritChart, mwRange, priceRange } from '../ui/charts';
 import { Head, type SceneProps } from './stage';
@@ -117,12 +117,6 @@ function Stamps({ n, of }: { n: number; of: number }) {
   );
 }
 
-/** In summer, whoever still thinks of winter presses the wrong button first. This is their part of the room. */
-function stillWinter({ taps }: ScreenView): number {
-  const all = taps?.reduce((a, b) => a + b, 0) ?? 0;
-  return all > 0 ? taps![helpingMove('winter')]! / all : 0;
-}
-
 export function Award({ view }: SceneProps) {
   const t = useT();
   const bids = view.bids!;
@@ -141,11 +135,16 @@ export function Award({ view }: SceneProps) {
 // ---------------------------------------------------------------- the call, after everybody picked up
 
 export function Called({ view }: SceneProps) {
+  const { companies } = view.call!;
+  // With two messages the chart would already tell which one counts.
+  if (view.day === 'tennet' && companies > 0) {
+    return <Work class="called-twice"><Head view={view} /><Messages view={view} shown={false} /></Work>;
+  }
   return (
     <Work class="split">
       <Head view={view} />
       <LoadChart chart={view.chart!} width={1040} height={600} />
-      <div class="side">{view.call!.companies > 0 && <Messages view={view} shown={false} />}</div>
+      <div class="side">{companies > 0 && <Messages view={view} shown={false} />}</div>
     </Work>
   );
 }

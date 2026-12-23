@@ -49,7 +49,7 @@ describe('the results in words', () => {
 
   it('are complete sentences at every step, in both languages', () => {
     for (const lang of ['en', 'nl'] as const) {
-      for (const view of views) for (const line of inWords(view, TEXTS[lang], WORDS[lang])) expect(line, view.at).toMatch(/^[^a-z].{4,160}\.$/);
+      for (const view of views) for (const line of inWords(view, TEXTS[lang], WORDS[lang])) expect(line, view.at).toMatch(/^[^a-z].{4,190}\.$/);
     }
     expect(views.every((v) => inWords(v, TEXTS.en, WORDS.en).every((x) => !/undefined|NaN|Infinity|null/.test(x)))).toBe(true);
   });
@@ -57,11 +57,15 @@ describe('the results in words', () => {
   it('say what is in the picture', () => {
     expect(say('award:winter/show')[0]).toMatch(/^\d+ contracts: 20 of 20\u00a0MW\.$/);
     expect(say('call:evening/shown')).toEqual([expect.stringMatching(/^\d+ companies called, 16\u00a0MW\.$/)]);
-    expect(say('match:eagles/both')).toEqual(['Matched: 10 of 10\u00a0MW.', expect.stringMatching(/^The sellers get €.* The grid operator pays €.*\.$/)]);
+    // On the first day the money is the question that follows, so it is not told yet.
+    expect(say('match:eagles/both')).toEqual(['Matched: 10 of 10\u00a0MW.', expect.stringMatching(/^Highest price that won for sellers: €/), expect.stringMatching(/^Lowest price that won for buyers: −?€/)]);
+    expect(say('match:frost/both').at(-1)).toMatch(/^The grid operator pays the difference: €[\d,]+\.$/);
     expect(say('hold:evening/ready')[0]).toMatch(/^Called: P\d+/);
     expect(say('hold:eagles/ready')).toEqual([expect.stringMatching(/^Partners: .+ with .+\.$/)]);
-    expect(say('result:evening/show')).toContain('Delivered: 16 of 16\u00a0MWh.');
-    expect(say('done:ahead/show')).toHaveLength(4);
+    expect(say('result:evening/show')).toEqual(['The line held.', '20:00, for Kadijk: 16 of 16\u00a0MW.', expect.stringMatching(/^The contracts cost €[\d,]+: €\d+ per MWh\.$/)]);
+    expect(say('result:tennet/show').slice(1, 3)).toEqual(['18:00, for TenneT: 20 of 20\u00a0MW.', '20:00, for Kadijk: 20 of 20\u00a0MW.']);
+    expect(say('result:eagles/show').slice(1, 3)).toEqual(['Kadijk: LESS, 10 of 10\u00a0MW.', 'Elsewhere: MORE, 10 of 10\u00a0MW.']);
+    expect(say('done:ahead/show')).toEqual([/^Star: /, /^Star: /, /^Star: /, /^\d+% knew /, /^The grid operator paid €[\d,]+: €\d+ per MWh\.$/].map((x) => expect.stringMatching(x)));
     expect(say('final/names').length).toBeGreaterThan(0);
   });
 

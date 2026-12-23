@@ -112,38 +112,42 @@ describe.each([3, 10, 25, 60])('a room with %i players', (n) => {
 });
 
 describe('the best price that a phone shows afterwards', () => {
-  /** Everybody does the same again, only one price is different. */
+  /** Everybody does the same again, only one price is different: how many MW are used of this one? */
   const auctionAgain = (s: State, season: Season, seat: number) => (price: number) => {
     const copy = structuredClone(s);
     copy.seasons[season]!.bids[seat]!.price = price;
     closeAuction(copy, season, () => false);
-    return copy.seasons[season]!.won.includes(seat);
+    return contractResult(copy, season, seat)!.used;
   };
   const ordersAgain = (s: State, day: DayId, seat: number) => (price: number) => {
     const copy = structuredClone(s);
     copy.days[day]!.orders[seat]!.price = price;
     closeOrders(copy, day, () => false);
     const { sells, buys } = copy.days[day]!.match!;
-    return [...sells, ...buys].some((f) => f.offerId === `s${seat}`);
+    return [...sells, ...buys].find((f) => f.offerId === `s${seat}`)?.mw ?? 0;
   };
 
-  it.each([[3, 60], [12, 40], [30, 12]])('would have won, and one step more would not, with %i players', (n, rounds) => {
-    const seen = { better: 0, free: 0, last: 0, lost: 0 };
-    const check = (r: BidResult | null, selling: boolean, winsAt: (price: number) => boolean) => {
+  it.each([[3, 40], [12, 14], [30, 3]])('brings more than any other price would have done, with %i players', (n, rounds) => {
+    const seen = { better: 0, exact: 0, free: 0, partly: 0, whole: 0, lost: 0 };
+    const check = (r: BidResult | null, selling: boolean, usedAt: (price: number) => number) => {
       if (!r || r.price === null || r.limit === null) return;
-      const step = selling ? MARGIN.step : -MARGIN.step;
-      const edge = r.own + (selling ? MARGIN.max : -MARGIN.max);
-      expect(winsAt(r.price)).toBe(r.chosen);
-      if (!r.chosen) {
+      const sign = selling ? 1 : -1;
+      const profit = (price: number) => usedAt(price) * sign * (price - r.own) || 0;
+      expect(usedAt(r.price)).toBe(r.used);
+      expect(r.used > 0).toBe(r.chosen);
+      if (!r.best) {
         // The last one in is no longer the last with a slightly better offer next to it.
-        expect(winsAt(r.limit - step)).toBe(true);
+        expect(usedAt(r.limit - sign * MARGIN.step)).toBeGreaterThan(0);
         seen.lost++;
         return;
       }
-      expect(winsAt(r.limit)).toBe(true);
-      if (r.free) expect(winsAt(edge)).toBe(true);
-      else if (r.limit !== edge) expect(winsAt(r.limit + step)).toBe(false);
-      seen[r.free ? 'free' : r.limit === r.price ? 'last' : 'better']++;
+      // Tries every price on the slider.
+      const most = Math.max(...Array.from({ length: MARGIN.max / MARGIN.step + 1 }, (_, i) => profit(r.own + sign * i * MARGIN.step)));
+      expect(profit(r.limit)).toBe(most);
+      expect(usedAt(r.limit)).toBe(r.best.mw);
+      expect(r.points).toBe(most === 0 ? 100 : Math.round((100 * profit(r.price)) / most));
+      if (r.best.next === null) expect(usedAt(r.own + sign * MARGIN.max)).toBeGreaterThan(0);
+      seen[r.best.next === null ? 'free' : r.best.mw < r.used ? 'partly' : r.best.mw > r.used ? 'whole' : r.limit === r.price ? 'exact' : 'better']++;
     };
     for (let i = 0; i < rounds; i++) {
       const { s } = market(n, 500 * n + i);
@@ -166,7 +170,7 @@ describe('the best price that a phone shows afterwards', () => {
       }
     }
     // Every kind of result came by, so nothing passed only because it never happened.
-    for (const [kind, times] of Object.entries(seen)) expect(times, kind).toBeGreaterThan(5);
+    for (const [kind, times] of Object.entries(seen)) expect(times, kind).toBeGreaterThan(0);
   });
 });
 

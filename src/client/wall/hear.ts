@@ -50,7 +50,8 @@ export function useSounds(view: ScreenView, serverNow: () => number, sound: Soun
       sound.setHum(quiet ? 0 : humOf(v, now));
       if (quiet) return;
       if (v.kind === 'call') {
-        if (v.stage !== 'shown' && v.call!.ringing > 0 && now - rang > RING_MS) {
+        // Not during a pause: then nobody can pick up.
+        if (v.stage !== 'shown' && v.endsAt !== null && v.call!.ringing > 0 && now - rang > RING_MS) {
           rang = now;
           sound.ring();
         }

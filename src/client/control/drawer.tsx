@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { LENT_MS, type ClientMsg, type Lang } from '../../core/protocol';
+import { SEASONS } from '../../core/scenario';
 import type { Kind, Section } from '../../core/script';
 import type { ControlView, Facts } from '../../core/view';
 import { Sign, type SignName } from '../art/icons';
@@ -12,6 +13,7 @@ import { CUES } from './cues';
 import { blockAt, hourOf, type Block } from './plan';
 import { titleOf } from './timeline';
 import { useWords } from './words';
+import type { Words } from './words.en';
 import { openWall } from './wallstatus';
 
 export type DrawerName = 'sheet' | 'people' | 'lend' | 'picture' | 'more';
@@ -63,8 +65,9 @@ function Question({ ask, yes, onYes, onNo }: { ask: string; yes: string; onYes: 
 const SECTIONS: readonly Section[] = ['start', 'ahead', 'intra', 'end'];
 /** Steps with something that is worth seeing twice. */
 const AGAIN: readonly Kind[] = ['level', 'who', 'question', 'award', 'debate', 'match', 'result', 'done', 'surprise', 'again', 'explain', 'final'];
-/** Before a round is played nobody knows its numbers. */
-const UNKNOWN = { ...NO_FACTS, request: NaN, call: NaN, need: NaN, sells: NaN, buys: NaN, cable: NaN } satisfies Facts;
+/** Before a round is played nobody knows its numbers, except those of the power station that always joins. */
+const DECOY = SEASONS.winter.decoy!;
+const UNKNOWN = { ...NO_FACTS, request: NaN, call: NaN, need: NaN, sells: NaN, buys: NaN, cable: NaN, decoyPrice: DECOY.price, decoyHours: DECOY.maxHours } satisfies Facts;
 
 export function RunSheet({ view, plan, lang, send, onDone }: { view: ControlView; plan: readonly Block[]; lang: Lang; send: Send; onDone: () => void }) {
   const t = useT();
@@ -81,12 +84,13 @@ export function RunSheet({ view, plan, lang, send, onDone }: { view: ControlView
         {all.map(({ beat, at, last }, x) => {
           const cue = cues[at]!;
           const past = i < here || (i === here && x < now);
-          const over = i < here || (i === here && block.beats.findIndex((b) => b.id === beat.id) < block.beats.findIndex((b) => b.id === view.beat));
+          // A step that was cut short is behind us as well, but nobody has seen it.
+          const seen = past && (beat.id === view.beat || view.played.includes(beat.id));
           return (
             <li key={at} class={past ? 'past' : x === now ? 'now' : ''}>
-              <b>{past && <Sign name="yes" label={S.played} />}{cue.name}{x === now && <em>{S.now}</em>}</b>
+              <b>{seen && <Sign name="yes" label={S.played} />}{cue.name}{x === now && <em>{S.now}</em>}</b>
               {!past && x !== now && <p>{(typeof cue.say === 'string' ? cue.say : cue.say(UNKNOWN)).replace(/€?NaN/g, '…')}</p>}
-              {over && last && AGAIN.includes(beat.kind) && <button type="button" onClick={() => { send({ t: 'look', beat: beat.id }); onDone(); }}><Sign name="eye" /> {S.again}</button>}
+              {seen && beat.id !== view.beat && last && AGAIN.includes(beat.kind) && <button type="button" onClick={() => { send({ t: 'look', beat: beat.id }); onDone(); }}><Sign name="eye" /> {S.again}</button>}
             </li>
           );
         })}
@@ -104,7 +108,7 @@ export function RunSheet({ view, plan, lang, send, onDone }: { view: ControlView
               <header>
                 <button type="button" aria-expanded={opened === block.id} onClick={() => setOpened(opened === block.id ? plan[here]!.id : block.id)}>
                   <b>{titleOf(block, t, w)}</b>
-                  <small>{[block.day ? `${hourOf(block.day)}:00` : null, block.out ? S.leftOut : i < here ? S.played : i === here ? S.now : null, i < here ? null : S.minutes(block.minutes)].filter(Boolean).join(' · ')}</small>
+                  <small>{[block.day ? `${hourOf(block.day)}:00` : null, block.out ? S.leftOut : i < here ? S.played : i === here ? S.now : null, i < here || block.minutes === 0 ? null : S.minutes(block.minutes)].filter(Boolean).join(' · ')}</small>
                 </button>
                 {block.part && i > here && (
                   <button type="button" class="ctl-key" onClick={() => send({ t: 'setup', parts: { [block.part!]: block.out } })}>{block.out ? S.play : S.leave}</button>
@@ -119,6 +123,12 @@ export function RunSheet({ view, plan, lang, send, onDone }: { view: ControlView
   );
 }
 
+/** The first round of a level explains what the next ones build on. A shortcut has to say so before it is taken. */
+export function losesOf(view: ControlView, over: 'round' | 'level', { loses }: Words['sheet']): string | null {
+  if (levelOf(view) === 'ahead') return view.played.includes('question:early') ? null : loses.early;
+  return over === 'round' && view.day === 'eagles' && ['surprise', 'debate', 'level'].includes(view.kind) ? loses.example : null;
+}
+
 /** Over the rest of a round or a level: there is no way back, so it says where it leads and asks again. */
 export function Jumps({ view, lang, send, onDone }: { view: ControlView; lang: Lang; send: Send; onDone: () => void }) {
   const w = useWords();
@@ -130,7 +140,7 @@ export function Jumps({ view, lang, send, onDone }: { view: ControlView; lang: L
   if (to) {
     return (
       <Question
-        ask={S.sure(to.minutes, CUES[lang][to.at]!.name)} yes={S.yes} onNo={() => setAsks(null)}
+        ask={[S.sure(to.minutes, CUES[lang][to.at]!.name), losesOf(view, asks, S)].filter(Boolean).join(' ')} yes={S.yes} onNo={() => setAsks(null)}
         onYes={() => { send({ t: 'jump', at: view.at, over: asks }); onDone(); }}
       />
     );

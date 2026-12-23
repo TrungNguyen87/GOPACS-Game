@@ -7,11 +7,12 @@ import { useAwake, useSession, type Session } from '../session';
 import { recall, remember } from '../storage';
 import { chooseLang, startLang, TextContext, TEXTS, usePageLang } from '../text/lang';
 import { Connecting } from '../ui/connecting';
+import { Safe } from '../ui/safe';
 import { Bar, useNext } from './bar';
-import { CueCard } from './cue';
+import { CueCard, LobbyCard } from './cue';
 import { nameOf } from './cues';
 import { Drawer, Jumps, Key, Lend, More, People, RunSheet, type DrawerName } from './drawer';
-import { canLengthen, clockDoes } from './next';
+import { canLengthen, clockDoes, timeLeft } from './next';
 import { planOf } from './plan';
 import { Setup, WhoIsIn } from './setup';
 import { DoneAt, ModeSwitch, ShortLine, ThisRound, Timeline } from './timeline';
@@ -129,10 +130,14 @@ function useKeys(code: string, press: (key: string) => boolean): void {
   }, [code]);
 }
 
-/** After a click the button keeps the focus, and then the space bar would press that one instead of Next. */
+/** After a click a button or a check box keeps the focus, and then the space bar would press that one instead of Next. */
 const letGo = (e: MouseEvent) => {
-  if (e.detail > 0 && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  const at = document.activeElement;
+  if (e.detail > 0 && at instanceof HTMLElement && at.matches('button, input[type=checkbox]')) at.blur();
 };
+
+/** What is on the big screen now. */
+export const shown = ({ shows, cover }: Pick<ControlView, 'shows' | 'cover'>): string => `${shows} ${cover}`;
 
 const goFull = () => {
   if (document.fullscreenElement) void document.exitFullscreen();
@@ -157,6 +162,8 @@ function Desk({ session, joinOrigin, online, lang, onLang }: Props) {
   const named = (at: string) => nameOf(lang, at);
   const next = useNext(view, connected, serverNow, send, named);
   const lobby = view.kind === 'lobby';
+  // Without a big screen there is nothing to copy yet, and nothing to talk about.
+  const ready = !lobby || !online || view.screens.n > 0;
   const cover = (what: 'join' | 'break') => send({ t: 'cover', what: view.cover === what ? null : what });
   const toggle = (name: DrawerName) => setOpen(open === name ? null : name);
 
@@ -181,7 +188,7 @@ function Desk({ session, joinOrigin, online, lang, onLang }: Props) {
     if (does) send({ t: does });
   }
   function longer() {
-    if (canLengthen(view)) send({ t: 'longer' });
+    if (canLengthen(view)) send({ t: 'longer', at: view.at, left: timeLeft(view, serverNow()) });
   }
 
   return (
@@ -196,11 +203,12 @@ function Desk({ session, joinOrigin, online, lang, onLang }: Props) {
         </header>
         <div class="control-middle">
           <main>
-            {lobby ? <Setup view={view} lang={lang} onLang={onLang} send={send} joinOrigin={joinOrigin} online={online} onLend={() => setOpen('lend')} /> : <CueCard view={view} lang={lang} />}
+            {lobby ? <Setup view={view} lang={lang} onLang={onLang} send={send} joinOrigin={joinOrigin} online={online} onLend={() => setOpen('lend')} /> : <Safe at={shown(view)}><CueCard view={view} lang={lang} online={online} /></Safe>}
           </main>
           <aside>
-            {online && !(lobby && view.screens.n === 0) && <WallStatus view={view} send={send} nameOf={named} />}
-            {online && wide && !(lobby && view.screens.n === 0) && <Picture view={view} joinOrigin={joinOrigin} serverNow={serverNow} />}
+            {online && ready && <WallStatus view={view} send={send} nameOf={named} />}
+            {online && wide && ready && <Picture view={view} joinOrigin={joinOrigin} serverNow={serverNow} />}
+            {lobby && ready && <LobbyCard view={view} lang={lang} />}
             {lobby ? <WhoIsIn view={view} send={send} /> : (
               <div class="quick">
                 <Key sign="list" name={w.sheet.h} onPress={() => toggle('sheet')} />

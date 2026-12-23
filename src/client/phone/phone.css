@@ -208,7 +208,9 @@ p.time-bar { display: flex; align-items: center; justify-content: center; gap: 0
 .verdict .ticket { background: #fff; }
 .answer { display: flex; gap: 0.55rem; font: 700 1.2rem/1.25 var(--display); }
 .answer b { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; margin-top: -0.1rem; border-radius: 0.5rem; background: var(--good); color: #fff; }
-.points { justify-self: start; padding: 0.35rem 0.9rem; border-radius: 99px; background: var(--ink); color: #fff; font: 800 1.15rem/1.2 var(--display); animation: appear 0.4s 0.5s both; }
+.answer small { display: block; font: 500 1rem/1.3 var(--text); }
+.points { justify-self: start; align-self: start; padding: 0.35rem 0.9rem; border-radius: 99px; background: var(--ink); color: #fff; font: 800 1.15rem/1.2 var(--display); animation: appear 0.4s 0.5s both; }
+.points.none { background: none; box-shadow: inset 0 0 0 2px #8b96a0; color: var(--ink); }
 .earlier { padding-top: 0.6rem; border-top: 2px solid rgb(0 0 0 / 0.12); }
 .talk-panel { display: grid; justify-items: center; gap: 0.9rem; text-align: center; font-size: 1.15rem; }
 .talk-panel > .sign { font-size: 3.4rem; color: var(--level); }
@@ -231,6 +233,8 @@ p.time-bar { display: flex; align-items: center; justify-content: center; gap: 0
 .hold.redispatch.down { background: var(--redispatch); color: #fff; }
 .hold.contract.down { background: var(--contract); color: #fff; }
 .hold-panel { display: grid; gap: 1.6rem; justify-items: center; }
+/* The finger is on the button, but it does not count: that may not look like holding. */
+.hold-panel.early .hold { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 5px var(--over); }
 .hold-panel.go .hold { background: var(--ink); color: #fff; animation: go 0.5s infinite alternate; }
 @keyframes go { to { scale: 1.06; } }
 .hour-line { display: flex; gap: 0.5rem; width: 100%; margin: 0; padding: 0; list-style: none; }
@@ -258,6 +262,7 @@ p.time-bar { display: flex; align-items: center; justify-content: center; gap: 0
 .metered li { display: grid; place-items: center; height: 2.4rem; border-radius: 0.5rem; background: #fff; box-shadow: inset 0 0 0 2px #8b96a0; color: var(--ink-2); font-size: 1.15rem; }
 .metered li.ok { background: var(--good); box-shadow: none; color: #fff; }
 .profit { font: 700 1.2rem/1.2 var(--display); }
+.profit small { display: block; margin-top: 0.2rem; font: 500 1rem/1.35 var(--text); }
 .score { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.7rem 1rem; border-radius: 0.9rem; background: var(--soft); font: 700 1.1rem/1 var(--display); }
 .score b { flex: none; font-size: 2.4rem; line-height: 1; }
 .score small, .final-score small { display: block; margin-top: 0.3rem; font: 500 0.95rem/1.2 var(--text); }

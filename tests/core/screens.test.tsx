@@ -3,6 +3,8 @@ import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import { ControlScreen } from '../../src/client/control/control';
 import { nameOf } from '../../src/client/control/cues';
+import { inWords } from '../../src/client/control/summary';
+import { WORDS } from '../../src/client/control/words';
 import { wordsEn } from '../../src/client/control/words.en';
 import { wordsNl } from '../../src/client/control/words.nl';
 import { PhoneScreen } from '../../src/client/phone/phone';
@@ -128,7 +130,8 @@ function faults(name: string, draw: (lang: Lang) => ComponentChild, look: (text:
 const steps = GAME.control.map((m) => m.view.at);
 const tellsAt = steps.indexOf('debate:late/shown');
 const isEarly = (at: string) => steps.indexOf(at) < tellsAt;
-const secret = (at: string) => (text: string) => (isEarly(at) && /balan[cs]/i.test(text) ? 'gives away the second goal of level 2' : null);
+const SECRET = /balan[cs]|as it makes|als het opwekt|why must|waarom moet/i;
+const secret = (at: string) => (text: string) => (isEarly(at) && SECRET.test(text) ? 'gives away the second goal of level 2' : null);
 
 describe('every moment of a complete game', () => {
   it('was played', () => {
@@ -149,6 +152,23 @@ describe('every moment of a complete game', () => {
     // In the lobby there is a list of things to do instead of a step.
     const named = (at: string) => (text: string, lang: Lang) => (at === 'lobby/open' || text.includes(nameOf(lang, at)) ? null : 'the name of the step is missing');
     expect(GAME.control.flatMap((m) => faults(m.view.at, (lang) => drawControl(m, lang), named(m.view.at)))).toEqual([]);
+  });
+});
+
+describe('what the control screen tells about the big screen', () => {
+  const amounts = (text: string) => text.replace(/\u00a0/g, ' ').match(/[−-]?€[\d.,]*\d|\d+%/g) ?? [];
+
+  it.each(LANGS)('%s: has the same amounts and percentages', (lang) => {
+    const wrong: string[] = [];
+    for (const m of GAME.control) {
+      const shown = GAME.wall.findLast((x) => x.view.at === m.view.at);
+      // With a question the big screen shows how many people chose each answer. The part that was right follows from that.
+      if (!shown || m.view.kind === 'question') continue;
+      const wall = new Set(amounts(read(renderToString(<>{drawWall(shown, lang)}</>))));
+      const last = GAME.control.findLast((x) => x.view.at === m.view.at)!;
+      for (const line of inWords(last.view, { en, nl }[lang], WORDS[lang])) for (const x of amounts(line)) if (!wall.has(x)) wrong.push(`${m.view.at}: ${x} in “${line}”`);
+    }
+    expect([...new Set(wrong)]).toEqual([]);
   });
 });
 

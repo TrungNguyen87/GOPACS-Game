@@ -92,7 +92,10 @@ export function ThisRound({ view, plan, nameOf }: { view: ControlView; plan: rea
     // The small copy above this list comes and goes, so there is not always the same room for it.
     const watch = new ResizeObserver(([entry]) => {
       const box = entry!.target;
-      box.scrollTop = (box.children[Math.max(0, now - 1)] as HTMLElement).offsetTop;
+      const top = (box.children[Math.max(0, now - 1)] as HTMLElement).offsetTop;
+      box.scrollTop = top;
+      // Near the end of the list the first row in sight is cut as well.
+      box.classList.toggle('cut', top - box.scrollTop > 1);
     });
     watch.observe(list.current!);
     return () => watch.disconnect();

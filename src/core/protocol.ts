@@ -25,7 +25,8 @@ export type ClientMsg =
   | { t: 'next'; at: string }
   | { t: 'pause' }
   | { t: 'resume' }
-  | { t: 'longer' }
+  /** 20 seconds more. `left`: what the sender saw on the clock, in milliseconds. */
+  | { t: 'longer'; at: string; left: number }
   | { t: 'jump'; at: string; over: Jump }
   /** Show an earlier step once more on the big screen; null: back to the game. */
   | { t: 'look'; beat: string | null }
@@ -47,7 +48,7 @@ export type ClientMsg =
   /** Will the line hold? Asked of who has nothing to deliver. */
   | { t: 'guess'; at: string; holds: boolean }
   | { t: 'hold'; down: boolean }
-  | { t: 'heard'; items: number[] }
+  | { t: 'heard'; at: string; items: number[] }
   // the countdown on this screen ran out
   | { t: 'due' };
 
@@ -93,7 +94,6 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
     case 'watch':
     case 'pause':
     case 'resume':
-    case 'longer':
     case 'reclaim':
     case 'due':
       return { t };
@@ -113,6 +113,8 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
         ...(flag(m.sound) ? { sound: m.sound } : {}),
       };
     }
+    case 'longer':
+      return here && whole(m.left, 0, 3_600_000) ? { t, at, left: m.left } : null;
     case 'jump':
       return here && (m.over === 'round' || m.over === 'level') ? { t, at, over: m.over } : null;
     case 'next':
@@ -140,7 +142,7 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
     case 'hold':
       return flag(m.down) ? { t, down: m.down } : null;
     case 'heard':
-      return Array.isArray(m.items) && m.items.length <= 4 && m.items.every((i) => whole(i, 0, 3)) ? { t, items: [...new Set(m.items as number[])] } : null;
+      return here && Array.isArray(m.items) && m.items.length <= 4 && m.items.every((i) => whole(i, 0, 3)) ? { t, at, items: [...new Set(m.items as number[])] } : null;
     default:
       return null;
   }

@@ -1,4 +1,5 @@
 import { actsFor, perform, type Style } from '../../src/core/bots';
+import { timeLeft } from '../../src/client/control/next';
 import type { ClientMsg, ServerMsg } from '../../src/core/protocol';
 import type { Random } from '../../src/core/random';
 import { Room, type Actor } from '../../src/core/room';
@@ -13,6 +14,8 @@ export class Screen<View> {
   refused: string | null = null;
   gone = false;
   closed = false;
+  /** The last sign of life, when the phone has fallen asleep without closing its connection. */
+  asleepSince: number | null = null;
   views = 0;
   who: Who | null = null;
   onView: ((view: View) => void) | null = null;
@@ -74,6 +77,10 @@ export class World {
         if (!screen.closed) screen.receive(data);
       },
       close: (screen) => {
+        screen.closed = true;
+      },
+      beat: (screen) => screen.asleepSince ?? this.now,
+      hangUp: (screen) => {
         screen.closed = true;
       },
       identify: (screen, who) => {
@@ -173,6 +180,12 @@ export function autoplay(screen: Screen<PlayerView>, random: Random, style: Styl
     for (const act of actsFor(view, random, style, world.now)) world.at(act.after, () => perform(act, screen.view, view.at, (msg) => screen.send(msg)));
   };
   if (screen.view) screen.onView(screen.view);
+}
+
+/** The button "+20 s". */
+export function longer(host: Screen<ControlView>): void {
+  const view = host.view!;
+  host.send({ t: 'longer', at: view.at, left: timeLeft(view, host.world.now) });
 }
 
 /** The end of this step: when the clock is at zero, and one press later unless it goes on by itself. */

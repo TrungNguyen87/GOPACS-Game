@@ -3,7 +3,7 @@ import { QUESTIONS } from '../../src/core/questions';
 import { isHost, Room, SCREEN } from '../../src/core/room';
 import { RoomRunner } from '../../src/core/runner';
 import type { ControlView } from '../../src/core/view';
-import { ALL, goTo, World, type Screen } from './world';
+import { ALL, goTo, longer, World, type Screen } from './world';
 
 const press = (world: World, host: Screen<ControlView>) => {
   host.send({ t: 'next', at: host.view!.at });
@@ -57,7 +57,7 @@ describe('the clock', () => {
     expect(left).toBeGreaterThan(60_000);
     world.pass(600_000);
     expect(host.view!.over).toBe(false);
-    host.send({ t: 'longer' });
+    longer(host);
     host.send({ t: 'resume' });
     world.pass(200);
     expect(host.view!.endsAt! - world.now).toBeGreaterThan(left + 19_000);
@@ -74,7 +74,7 @@ describe('the clock', () => {
     goTo(world, host, 'auction:winter/open');
     world.pass(80_000);
     expect(host.view!.over).toBe(true);
-    host.send({ t: 'longer' });
+    longer(host);
     world.pass(200);
     expect(host.view).toMatchObject({ over: false, at: 'auction:winter/open' });
     expect(host.view!.endsAt! - world.now).toBeGreaterThan(19_000);
@@ -313,7 +313,21 @@ describe('the question of level 1 that comes back in level 2', () => {
   it('goes straight to the answer when nearly everybody has it right', () => {
     const { host } = answered([right, right, right, right, right, right, right, wrong]);
     expect(host.view!.at).toBe('debate:late/shown');
-    expect(host.view!.ask).toMatchObject({ right, before: 7 / 8 });
+    // One vote was enough, so there is no "first" to compare it with.
+    expect(host.view!.ask).toMatchObject({ right, before: null, counts: [7, 1], earlier: 0.5 });
+  });
+
+  it('is talked about when nobody has voted, because then nobody has thought about it yet', () => {
+    const world = new World();
+    const host = world.host();
+    const phones = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'debate:late/open');
+    expect(host.view!.next).toBe('debate:late/talk');
+    goTo(world, host, 'debate:late/again');
+    for (const p of phones) p.send({ t: 'answer', at: 'debate:late/again', pick: right });
+    goTo(world, host, 'done:intra/show');
+    // Nobody voted the first time, so there is one number and not a jump from nothing.
+    expect(host.view!.level!.insight).toEqual({ first: null, last: 1 });
   });
 });
 
@@ -369,10 +383,31 @@ describe('a room that is over', () => {
   it('tells every screen and closes the connections', () => {
     const world = new World();
     const screens = [world.host(), world.join('Anna')];
-    expect(world.runner.room.expired(world.now + 23 * 3600_000)).toBe(false);
-    expect(world.runner.room.expired(world.now + 24 * 3600_000)).toBe(true);
+    const { room } = world.runner;
+    const after = (hours: number) => room.expired(world.now + hours * 3600_000);
+    // Opened the evening before, and still being played: a game never stops in the middle.
+    expect([after(23), after(25), after(35.9), after(36)]).toEqual([false, false, false, true]);
     world.runner.shutDown();
     expect(screens.map((x) => [x.gone, x.closed])).toEqual([[true, true], [true, true]]);
+  });
+});
+
+describe('a room that everybody has left', () => {
+  it('is over a day after it was opened, but not within an hour after the last step', () => {
+    const world = new World();
+    const host = world.host();
+    const anna = world.join('Anna');
+    const opened = world.now;
+    const at = (hours: number) => opened + hours * 3600_000;
+    world.pass(at(23.5) - world.now);
+    host.send({ t: 'next', at: 'lobby/open' });
+    for (const screen of [host, anna]) screen.close();
+    const { room } = world.runner;
+    expect([room.expired(at(24)), room.expired(at(24.4)), room.expired(at(24.6))]).toEqual([false, false, true]);
+    // The server looks when the day is over, and after that every hour.
+    expect(room.nextWakeAt(at(2))).toBe(at(24));
+    expect(room.nextWakeAt(at(24))).toBe(at(25));
+    expect(room.nextWakeAt(at(25.5))).toBe(at(26));
   });
 });
 
@@ -383,9 +418,54 @@ describe('the game master', () => {
     world.join('Anna');
     goTo(world, host, 'auction:winter/open');
     const { endsAt } = host.view!;
-    host.send({ t: 'longer' });
+    longer(host);
     world.pass(200);
     expect(host.view!.endsAt).toBe(endsAt! + 20_000);
+    // Two control screens that hear the same key ask at the same moment, and that is one request.
+    const { at } = host.view!;
+    const twice = { t: 'longer', at, left: host.view!.endsAt! - world.now };
+    host.send(twice);
+    host.send(twice);
+    world.pass(200);
+    expect(host.view!.endsAt).toBe(endsAt! + 40_000);
+    // A press that arrives after the game went on says nothing about the next clock.
+    goTo(world, host, 'question:cheapest/open');
+    const next = host.view!.endsAt;
+    host.send({ t: 'longer', at, left: 0 });
+    world.pass(200);
+    expect(host.view!.endsAt).toBe(next);
+  });
+
+  it('keeps the extra time, also when everybody has answered already', () => {
+    const world = new World();
+    const host = world.host();
+    const phones = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'question:cheapest/open');
+    for (const p of phones) p.send({ t: 'answer', at: 'question:cheapest/open', pick: 1 });
+    world.pass(13_000);
+    expect(host.view!.over).toBe(true);
+    longer(host);
+    world.pass(100);
+    // They talk about it, and one of them thinks again.
+    phones[0]!.send({ t: 'answer', at: 'question:cheapest/open', pick: 2 });
+    world.pass(15_000);
+    expect(host.view!.over).toBe(false);
+    expect(phones[0]!.view!.ask!.pick).toBe(2);
+    world.pass(6_000);
+    expect(host.view!.over).toBe(true);
+  });
+
+  it('lets the last phone close a step early, also when there was extra time', () => {
+    const world = new World();
+    const host = world.host();
+    const phones = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'question:cheapest/open');
+    phones[0]!.send({ t: 'answer', at: 'question:cheapest/open', pick: 1 });
+    world.pass(12_000);
+    longer(host);
+    phones[1]!.send({ t: 'answer', at: 'question:cheapest/open', pick: 1 });
+    world.pass(2_500);
+    expect(host.view!.over).toBe(true);
   });
 
   it('cannot skip two steps with a double click', () => {
@@ -442,12 +522,13 @@ describe('the game master', () => {
     expect(host.view!.review!.days.map((d) => d.day)).toEqual(['evening']);
   });
 
-  it('can start with level 2 when everybody knows level 1', () => {
+  it('can start with level 2 when everybody knows level 1, in the way the guide describes', () => {
     const world = new World();
     const host = world.host();
     const anna = world.join('Anna');
     goTo(world, host, 'warmup/story');
-    expect(jump(world, host, 'level')).toBe('level:ahead/show');
+    expect(jump(world, host, 'round')).toBe('meet/show');
+    expect(press(world, host)).toBe('level:ahead/show');
     expect(jump(world, host, 'level')).toBe('gate/show');
     goTo(world, host, 'result:eagles/show');
     // Nobody has a contract, so the chart shows only the trade.

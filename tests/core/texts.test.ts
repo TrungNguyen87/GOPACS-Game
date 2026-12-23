@@ -5,6 +5,7 @@ import { wordsEn } from '../../src/client/control/words.en';
 import { wordsNl } from '../../src/client/control/words.nl';
 import { en } from '../../src/client/text/en';
 import { nl } from '../../src/client/text/nl';
+import type { Facts } from '../../src/core/view';
 
 /**
  * The compiler makes sure that every text exists in both languages. These tests make sure
@@ -29,7 +30,7 @@ const MADE = ALL.filter((p): p is { path: string; a: Fn; b: Fn } => typeof p.a =
 /** Something that is a name in a sentence and a number in a calculation. */
 const value = (name: string, number: number) => ({ toString: () => name, valueOf: () => number });
 const NUMBERS = [41, 52, 63, 74];
-const FACTS = { companies: 20, cable: 81, power: 152, request: 23, minHours: 1, call: 14, need: 9, sells: 2110, buys: 730, blockedPrice: 185, decoyPrice: 45, decoyHours: 0.25, supposed: false };
+const FACTS: Facts = { companies: 20, cable: 81, power: 152, request: 23, minHours: 1, call: 14, need: 9, sells: 2110, buys: 730, blockedPrice: 185, decoyPrice: 45, decoyHours: 0.25, supposed: false, contractPrice: 96 };
 
 const say = (f: Fn, args: unknown[]): string => {
   const said = f(...args);
@@ -38,7 +39,7 @@ const say = (f: Fn, args: unknown[]): string => {
 /** Finds arguments that this text can work with. */
 function argumentsFor(f: Fn): unknown[] {
   const plain = Array.from({ length: f.length }, (_, i) => value(`Name${'ABCD'[i]}`, NUMBERS[i]!));
-  for (const args of [plain, [FACTS], [['NameA', 'NameB']]]) {
+  for (const args of [plain, [FACTS], [['NameA', 'NameB']], [[{ key: 'NameA', before: 'NameB', after: 'NameC' }]]]) {
     try {
       if (!/undefined|NaN|\[object/.test(say(f, args))) return args;
     } catch { /* another kind of argument, then */ }
