@@ -165,7 +165,9 @@ export class Room {
     const tookOver = seat >= 0;
     if (!tookOver) seat = s.seats.push(null) - 1;
     const open = this.stage.seconds !== undefined && !s.over && (s.endsAt === null || s.endsAt - now > 5000);
-    const player: Player = { id: `p${++s.count}`, token, name: unique, seat, since: s.beat === 0 || open ? s.beat : s.beat + 1, tookOver };
+    // While a step is being explained, or between two votes, its clock still has to start: then nothing is missed.
+    const ahead = this.beat.stages.slice(s.stage + 1).some((x) => x.seconds !== undefined);
+    const player: Player = { id: `p${++s.count}`, token, name: unique, seat, since: s.beat === 0 || open || ahead ? s.beat : s.beat + 1, tookOver };
     s.seats[seat] = player.id;
     s.players.push(player);
     if (open) {
@@ -189,6 +191,12 @@ export class Room {
     for (const turn of TURNS) delete s.heard[turn][id];
     this.online.delete(id);
     this.down.delete(id);
+    if (this.delivering) {
+      // From here on the computer holds. What this player did is not for whoever gets the company next.
+      const day = s.days[this.beat.day!]!;
+      delete day.held[player.seat];
+      delete day.early[player.seat];
+    }
     this.touchAll();
   }
 
@@ -518,8 +526,9 @@ export class Room {
         break;
       case 'resume':
         if (s.pausedLeft === null) break;
-        // Going on is also the end of a break or a look back, or the game would go on behind it.
-        if (s.cover === 'break') s.cover = null;
+        // Going on is also the end of a break or a look back, or the game would go on behind it. Or behind the
+        // join code, when that was shown meanwhile.
+        if (this.away) s.cover = null;
         s.rest = false;
         s.look = null;
         this.resume(now);
@@ -539,10 +548,18 @@ export class Room {
       }
       case 'cover':
         // Nothing stops a delivery, so nothing covers it either: the room has to see its hour.
-        if (delivering && msg.what !== null) break;
+        if (delivering) break;
         this.turn(() => {
-          s.cover = msg.what;
-          if (msg.what !== 'join') s.rest = msg.what === 'break';
+          if (msg.on) {
+            s.cover = msg.what;
+            s.rest ||= msg.what === 'break';
+          } else if (msg.what === 'join') {
+            // Taking the code away during a break brings the break back.
+            if (s.cover === 'join') s.cover = s.rest ? 'break' : null;
+          } else if (s.rest) {
+            s.cover = null;
+            s.rest = false;
+          }
         }, now);
         break;
       case 'signal':

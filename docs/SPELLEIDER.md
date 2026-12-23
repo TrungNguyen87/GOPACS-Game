@@ -53,7 +53,7 @@ score. **De zaal** verzamelt tot drie sterren per level:
 | Ster | De zaal krijgt die als… |
 |---|---|
 | Genoeg aanbod | er elke keer genoeg biedingen of orders waren om het probleem op te lossen |
-| Woord gehouden | in elke ronde minstens negen tiende is geleverd van wat was beloofd |
+| Woord gehouden | in elk uur minstens negen tiende is geleverd van wat was beloofd, in level 2 aan beide kanten |
 | Begrepen waarom | meer dan de helft wist of iemand ergens anders meer moest verbruiken |
 
 Een gemiste ster is geen ramp. Het grote scherm vertelt waarom hij ontbreekt, en dat is een mooi begin van een gesprek.
@@ -118,6 +118,9 @@ Is iedereen er? Druk op **Start**, en druk nog een keer om te bevestigen. Wie la
    of geen geluid heeft.
 4. **De klok**, met *Pauze* en *+20 s*. Ernaast zie je wie er nog bezig is.
 5. **Verder.** Op de knop staat wat hij doet, en wat er daarna komt.
+
+Al het andere zit achter de drie puntjes (*Meer*) rechtsboven: de bel, het geluid, de talen en een lijst van alle toetsen. Leid je vanaf een telefoon, dan vind je
+daar ook het draaiboek, de spelers, de deelnamecode, de pauze en het grote scherm in het klein.
 
 ### Met de hand of automatisch
 
@@ -272,7 +275,7 @@ Vraag: *waarom is de dag zelf duurder?* Het antwoord staat bij de [vragen hieron
 | **Dezelfde vraag: wat zit er vol?** (**Antwoord: één kabel**), **Dezelfde vraag: wat win je?** (**Antwoord: een contract**) en **Dezelfde vraag: en ergens anders?** (**Antwoord: de balans**) | De drie vragen van voor de start nog eens beantwoorden | Je ziet wat de zaal toen antwoordde, en nu |
 | **Telefoons weg, maak tweetallen**, dan **Links legt uit**, **Wat is er vergeten?**, **Rechts legt uit**, **Wat is er vergeten?** | GOPACS aan elkaar uitleggen, elk 45 seconden. De luisteraar tikt aan wat ontbrak | Wat je hardop zegt, blijft hangen |
 | **Wat de zaal zei** | Zien wat het minst is gezegd | Begin het gesprek daar |
-| **Wat deze zaal deed** en **Wie er opvielen** | Klappen | Eerst het resultaat van de zaal, dan wie het best was in prijzen, in inzicht en in leveren. Meer mensen kunnen samen eerste zijn. Niemand wordt als slechtste getoond |
+| **Wat deze zaal deed** en **Wie er opvielen** | Klappen | Eerst het resultaat van de zaal, dan wie het best was in prijzen, in inzicht en in leveren. Er kunnen meerdere mensen samen eerste zijn. Niemand wordt als slechtste getoond |
 
 Dan komen de gesprekskaarten. Stel de vraag, wacht tot twee of drie mensen iets hebben gezegd, en druk pas dan op *Verder* voor ons antwoord. De eerste twee en de laatste zijn
 er altijd, de andere alleen in een spel van 60 minuten:

@@ -26,8 +26,8 @@ describe('messages from phones', () => {
       { t: 'jump', at: 'x/open', over: 'level' },
       { t: 'look', beat: 'award:winter' },
       { t: 'look', beat: null },
-      { t: 'cover', what: 'join' },
-      { t: 'cover', what: null },
+      { t: 'cover', what: 'join', on: true },
+      { t: 'cover', what: 'break', on: false },
       { t: 'signal', what: 'bell' },
       { t: 'lend', key: '0123456789abcdef' },
       { t: 'reclaim' },
@@ -47,7 +47,7 @@ describe('messages from phones', () => {
       { t: 'bid', at: 'x', action: 'less', margin: 1e9, final: true }, { t: 'bid', at: 'x', action: 'less', margin: 10 }, { t: 'hold' },
       { t: 'heard', items: [1] }, { t: 'heard', at: 'explain/swap', items: [9] }, { t: 'heard', at: 'explain/swap', items: [0, 1, 2, 3, 0] }, { t: 'host', token: '' }, { t: 'join', token: 'x'.repeat(65) }, { t: 'jump', at: 'x', over: 'everything' }, { t: 'jump', over: 'level' },
       { t: 'longer' }, { t: 'longer', at: 'x' }, { t: 'longer', left: 5 }, { t: 'longer', at: 'x', left: -1 }, { t: 'longer', at: 'x', left: 0.5 }, { t: 'longer', at: 'x', left: 1e9 },
-      { t: 'seen', at: 'x', visible: true }, { t: 'cover', what: 'x' }, { t: 'signal' }, { t: 'lend', key: 'short' }, { t: 'look' }, { t: 'guess', at: 'x' },
+      { t: 'seen', at: 'x', visible: true }, { t: 'cover', what: 'x', on: true }, { t: 'cover', what: 'join' }, { t: 'cover', what: null, on: false }, { t: 'signal' }, { t: 'lend', key: 'short' }, { t: 'look' }, { t: 'guess', at: 'x' },
     ]) expect(parse(bad)).toBeNull();
     for (const raw of ['', '{', 'ping', undefined, new ArrayBuffer(4), 'x'.repeat(5000), `{"t":"join","token":"a","name":"${'n'.repeat(5000)}"}`]) expect(parseClientMsg(raw)).toBeNull();
   });

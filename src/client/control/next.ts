@@ -1,5 +1,6 @@
 import { TURNS } from '../../core/script';
 import type { Cover } from '../../core/state';
+import type { ClientMsg } from '../../core/protocol';
 import type { ControlView } from '../../core/view';
 import type { Words } from './words.en';
 
@@ -86,12 +87,12 @@ export function clockFace(view: ControlView, seconds: number | null, since: numb
 export const timeLeft = ({ endsAt, pausedLeft }: Pick<ControlView, 'endsAt' | 'pausedLeft'>, now: number): number =>
   Math.round(Math.max(0, pausedLeft ?? (endsAt === null ? 0 : endsAt - now)));
 
-/** What the button for the join code or the break asks for. Taking the code away during a break brings the break back. */
-export function coverFor({ cover, rest }: Pick<ControlView, 'cover' | 'rest'>, key: Cover): Cover | null {
-  if (key === 'break') return rest ? null : 'break';
-  if (cover !== 'join') return 'join';
-  return rest ? 'break' : null;
-}
+/** What the button for the join code or the break asks for. */
+export const coverFor = ({ cover, rest }: Pick<ControlView, 'cover' | 'rest'>, what: Cover): ClientMsg =>
+  ({ t: 'cover', what, on: what === 'join' ? cover !== 'join' : !rest });
+
+/** At once, whatever lies on top of the game: an earlier step, a break, the join code, or two of them. */
+export const BACK_TO_GAME: ClientMsg = { t: 'look', beat: null };
 
 /** The server gives 20 seconds more only where players have a clock, also just after it has run out. */
 export const canLengthen = (view: ControlView): boolean => !isDelivering(view) && !view.reading && (view.endsAt !== null || view.pausedLeft !== null || view.over);

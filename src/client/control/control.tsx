@@ -165,8 +165,13 @@ function Desk({ session, joinOrigin, online, lang, onLang }: Props) {
   const lobby = view.kind === 'lobby';
   // Without a big screen there is nothing to copy yet, and nothing to talk about.
   const ready = !lobby || !online || view.screens.n > 0;
-  const cover = (key: Cover) => send({ t: 'cover', what: coverFor(view, key) });
+  const cover = (key: Cover) => send(coverFor(view, key));
   const toggle = (name: DrawerName) => setOpen(open === name ? null : name);
+  // The card counts along during a delivery, and on a phone a drawer lies on top of it. The copy of the big screen may stay.
+  const delivering = isDelivering(view);
+  useEffect(() => {
+    if (delivering) setOpen((name) => (name === 'picture' ? name : null));
+  }, [delivering]);
 
   useKeys(view.code, (key) => {
     const does: Record<string, () => void> = {

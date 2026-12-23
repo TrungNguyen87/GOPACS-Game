@@ -5,7 +5,7 @@ import { Sign } from '../art/icons';
 import { later } from '../ui/later';
 import { Safe } from '../ui/safe';
 import { useFor } from './bar';
-import { isDelivering } from './next';
+import { BACK_TO_GAME, isDelivering } from './next';
 import { useWords } from './words';
 
 /** The scenes of the big screen are only fetched where somebody wants to see the small copy. */
@@ -28,12 +28,12 @@ export function WallStatus({ view, send, nameOf }: { view: ControlView; send: (m
       {key && <button type="button" onClick={key.press}>{key.text}</button>}
     </p>
   );
-  const cover = view.cover && line('note', W.cover[view.cover], { text: W.back, press: () => send({ t: 'cover', what: null }) });
+  const back = { text: W.back, press: () => send(BACK_TO_GAME) };
   if (screens.n === 0) return line('bad', W.none, { text: W.open, press: () => void openWall(view.code) });
-  if (view.past) return line('note', W.look(nameOf(view.shows)), { text: W.back, press: () => send({ t: 'look', beat: null }) });
+  if (view.past && !view.cover) return line('note', W.look(nameOf(view.shows)), back);
   if (stuck && screens.at) return line('bad', W.old(nameOf(screens.at)));
   if (behind) return line('note', W.way);
-  if (cover) return cover;
+  if (view.cover) return line('note', W.cover[view.cover], back);
   if (!screens.visible) return line('bad', W.hidden);
   if (view.sound && !screens.sound) return line('bad', W.silent);
   if (!screens.full) return line('note', W.small);

@@ -57,7 +57,7 @@ function play(seed: number): string[] {
       ...(canLengthen(view) ? [['longer', 3, () => longer(host)] as const] : []),
       ...(played.length > 0 ? [['look', 5, say({ t: 'look', beat: r.pick(played) })] as const] : []),
       ['back', 2, say({ t: 'look', beat: null })],
-      ['cover', 4, say({ t: 'cover', what: r.pick(['join', 'break', null]) })],
+      ['cover', 4, say({ t: 'cover', what: r.pick(['join', 'break']), on: r.next() < 0.6 })],
       ['automatic', 4, say({ t: 'setup', auto: !auto })],
       ['rounds', 3, () => { const key = r.pick(PART_KEYS); host.send({ t: 'setup', parts: { [key]: !parts[key] } }); }],
       ['restart', 3, () => { world.restart(); host.send({ t: 'signal', what: 'bell' }); }],
@@ -116,7 +116,6 @@ function play(seed: number): string[] {
     same = host.view!.at === before.at ? same + 1 : 0;
     if (same > 40) {
       host.send({ t: 'look', beat: null });
-      host.send({ t: 'cover', what: null });
       host.send({ t: 'resume' });
       world.pass(120_000);
       host.send({ t: 'next', at: host.view!.at });

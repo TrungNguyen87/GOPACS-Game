@@ -115,7 +115,7 @@ export const nl: Texts = {
       why: () => 'De veiling levert een contract op. De afroep komt later: vóór\u00a007:00 uur, de dag ervoor.',
     },
     opposite: {
-      ask: () => 'Het is 16:00 uur. De netbeheerder betaalt een bakkerij om vanavond minder stroom te verbruiken. Moet er op dat moment ergens anders ook iets gebeuren?',
+      ask: () => 'Het is 16:00 uur. De netbeheerder betaalt een bakkerij om vanavond minder stroom te verbruiken. Moet er tegelijk ergens anders ook iets gebeuren?',
       options: () => ['Ja, iemand moet meer verbruiken', 'Ja, iemand moet ook minder verbruiken', 'Nee, minder verbruiken is genoeg', 'Dat weet ik nog niet'],
       why: () => 'Iedereen heeft voor vandaag al gekocht en verkocht, en het land was in balans. Dus bij elke MW minder hier hoort het omgekeerde ergens anders.',
     },
@@ -431,7 +431,7 @@ export const nl: Texts = {
         ahead: { yes: 'Genoeg biedingen voor de hele flexvraag.', no: 'Te weinig biedingen voor de hele flexvraag.' },
         intra: { yes: 'Elke keer genoeg orders aan beide kanten.', no: 'Niet elke keer genoeg orders aan beide kanten.' },
       },
-      delivered: { yes: 'Minstens negen tiende van wat was beloofd, is geleverd.', no: 'In minstens één uur is minder dan negen tiende geleverd.', none: 'Er was niets beloofd.' },
+      delivered: { yes: 'Minstens negen tiende van wat was beloofd, is geleverd.', no: { ahead: 'In minstens één uur is minder dan negen tiende geleverd.', intra: 'In minstens één uur leverde één kant minder dan negen tiende.' }, none: 'Er was niets beloofd.' },
       understood: (part) => `${part} wist of iemand ergens anders meer moest verbruiken.`,
       unasked: 'De belangrijkste vraag is overgeslagen.',
       held: 'gehouden',
@@ -639,6 +639,7 @@ export const nl: Texts = {
       lostS: 'Voorlopig blijft je telefoon stil. Later in het spel kun je weer meedoen.',
       none: 'Je hebt niet geboden',
       noneS: 'De prijs op je scherm was maar een voorbeeld.',
+      late: 'De veiling was al voorbij toen je binnenkwam. Later in het spel kun je meedoen.',
     },
     judge: {
       free: 'Er deden te weinig anderen mee: elke prijs was goed geweest.',
@@ -677,6 +678,7 @@ export const nl: Texts = {
     },
     uncounted: 'Deze telt niet mee voor je score.',
     helped: 'Je telefoon had geen verbinding, dus de computer deed dit voor je. Het telt niet mee voor je score.',
+    before: 'De computer deed dit voordat je binnenkwam. Het telt niet mee voor je score.',
     call: {
       operator: 'Netbeheerder',
       tennet: 'TenneT',
@@ -709,7 +711,7 @@ export const nl: Texts = {
       earlier: (right) => (right ? 'In level 1 (06:52 uur) zei je: Nee. Dat was toen goed.' : 'In level 1 (06:52 uur) zei je: Ja. Toen was Nee het goede antwoord.'),
     },
     gate: { h: 'De day-aheadmarkt is dicht', s: 'Met of zonder contract: in dit level kunnen je klanten allebei meedoen.' },
-    match: { chosen: 'Je order wordt gebruikt!', part: (n, of) => `GOPACS heeft maar ${num(n)} van je ${num(of)}\u00a0MW nodig.`, not: 'Je order wordt niet gebruikt', none: 'Je hebt geen order geplaatst', unplaced: 'Je plaatste de order niet, maar je laatste prijs telt wel mee.', wait: 'Zo meteen zie je of je order wordt gebruikt.' },
+    match: { chosen: 'Je order wordt gebruikt!', part: (n, of) => `GOPACS heeft maar ${num(n)} van je ${num(of)}\u00a0MW nodig.`, not: 'Je order wordt niet gebruikt', none: 'Je hebt geen order geplaatst', late: 'De tijd voor orders was al voorbij toen je binnenkwam.', unplaced: 'Je plaatste de order niet, maar je laatste prijs telt wel mee.', wait: 'Zo meteen zie je of je order wordt gebruikt.' },
     guess: {
       h: 'Jij hoeft deze keer niets te leveren',
       ask: { ahead: 'Houden de anderen de kabel onder de limiet?', tennet: 'Houdt de lijn het op beide uren, 18:00 en 20:00 uur?', intra: 'Houden de anderen de kabel én het land op orde?' },

@@ -145,7 +145,7 @@ export function inWords(view: Seen, t: Texts, w: Words, reality: Reality = SNAPS
       const star = (got: boolean | null, name: string, why: string) => (got ? R.star(name) : `${R.noStar(name)} ${why}`.trimEnd());
       return [
         star(stars.offers, D.stars.offers, D.offers[level].no),
-        star(stars.delivered, D.stars.delivered, bill ? D.delivered.no : D.delivered.none),
+        star(stars.delivered, D.stars.delivered, bill ? D.delivered.no[level] : D.delivered.none),
         star(stars.understood, D.stars.understood, last === null ? D.unasked : ''),
         ...(last === null ? [] : [first === null ? D.understood(pct(last)) : R.votes(pct(first), pct(last))]),
         // In the end only what one MWh cost can be compared.

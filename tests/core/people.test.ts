@@ -137,6 +137,49 @@ describe('latecomers', () => {
     expect(late.view!.contract).toMatchObject({ price: null, chosen: false, points: null });
   });
 
+  it('take part in all of an auction that is still being explained', () => {
+    const world = new World();
+    const host = world.host();
+    world.join('Anna');
+    goTo(world, host, 'auction:winter/request');
+    const [quiet, quick] = ['Quiet', 'Quick'].map((name) => world.join(name));
+    goTo(world, host, 'auction:winter/open');
+    quick!.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: 0, final: true });
+    goTo(world, host, 'award:winter/show');
+    // No computer bids for them, and what they do themselves counts.
+    expect(quiet!.view!).toMatchObject({ late: false, helped: false, contract: { price: null, points: null } });
+    expect(quick!.view!).toMatchObject({ late: false, contract: { price: quick!.view!.contract!.own, points: expect.any(Number) } });
+    // At the end of the level the auction for the summer has been added, for both of them.
+    goTo(world, host, 'done:ahead/show');
+    expect([quiet, quick].map((p) => p!.view!.tally!.market.of)).toEqual([100, 200]);
+  });
+
+  it('deliver themselves when they come in just before, and it counts', () => {
+    const world = new World();
+    const host = world.host();
+    world.join('Anna');
+    goTo(world, host, 'hold:evening/ready');
+    const all = Array.from({ length: 9 }, (_, i) => world.join(`Late ${i}`));
+    const [holds, forgets] = all.filter((p) => p.view!.tickets.length > 0);
+    const idle = all.find((p) => p.view!.tickets.length === 0)!;
+    // Nobody with something to deliver is asked how the others will do, and the other way round.
+    expect([holds!.view!.guess, idle.view!.guess]).toEqual([null, { holds: null, held: null }]);
+    idle.send({ t: 'guess', at: 'hold:evening/ready', holds: false });
+    goTo(world, host, 'hold:evening/run');
+    world.pass(holds!.view!.hold!.hours.find((h) => h.mine)!.startsAt - world.now);
+    holds!.send({ t: 'hold', down: true });
+    goTo(world, host, 'result:evening/show');
+    expect(holds!.view!).toMatchObject({ late: false, helped: false, delivered: 50 });
+    // Whoever did nothing in the step in which they came in, does not lose by it.
+    expect(forgets!.view!).toMatchObject({ late: false, helped: false, delivered: null });
+    expect(forgets!.view!.earnings!.flatMap((e) => e.quarters)).toEqual([false, false, false, false]);
+    expect(idle.view!.guess).toMatchObject({ holds: false });
+    expect(idle.view!.tally!.know.of).toBe(10);
+    // The card at the end of the level tells the same as the score.
+    goTo(world, host, 'done:ahead/show');
+    expect(holds!.view!.deeds!.quarters - forgets!.view!.deeds!.quarters).toBeGreaterThanOrEqual(4);
+  });
+
   it('lose nothing by a question that had already been asked, unless they answer it', () => {
     const world = new World();
     const host = world.host();
@@ -310,6 +353,29 @@ describe('a phone that comes back in the middle of a delivery', () => {
     expect(again.view!.deeds).toMatchObject({ quarters: 3, held: 1 });
   });
 
+  it('leaves nothing for whoever gets the company of somebody who was removed meanwhile', () => {
+    const world = new World(ALL);
+    const host = world.host();
+    const anna = world.join('Anna');
+    goTo(world, host, 'auction:winter/open');
+    anna.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: 0, final: true });
+    goTo(world, host, 'hold:tennet/run');
+    const [first] = anna.view!.hold!.hours.filter((h) => h.mine);
+    world.pass(first!.startsAt - 300 - world.now);
+    anna.send({ t: 'hold', down: true });
+    // Still in the first of two hours, so there is time enough to take over.
+    world.pass(3_800);
+    anna.send({ t: 'hold', down: false });
+    host.send({ t: 'remove', id: host.view!.people[0]!.id });
+    const cor = world.join('Cor');
+    expect(cor.view!.tickets).toHaveLength(2);
+    world.pass(12_000);
+    expect(host.view!.at).toBe('result:tennet/show');
+    // The room keeps what was held until then. Cor held nothing, so there are no points and no praise.
+    expect(cor.view!.earnings!.map((e) => e.quarters)).toEqual([[true, true, true, true], [false, false, false, false]]);
+    expect(cor.view!).toMatchObject({ delivered: null, helped: false, late: false });
+  });
+
   it('lets the computer finish for whoever comes in during the delivery', () => {
     const { world, host, run } = start();
     run()(1_500);
@@ -466,7 +532,7 @@ describe('leaving', () => {
     const host = world.host();
     const phone = world.join('Anna');
     const other = world.join('Bram');
-    for (const msg of [{ t: 'remove', id: 'p2' }, { t: 'next', at: 'lobby/open' }, { t: 'jump', at: 'lobby/open', over: 'level' }, { t: 'reclaim' }, { t: 'lend', key: 'k'.repeat(20) }, { t: 'cover', what: 'break' }, { t: 'setup', lang: 'nl', auto: true, parts: { sunday: false } }]) phone.send(msg);
+    for (const msg of [{ t: 'remove', id: 'p2' }, { t: 'next', at: 'lobby/open' }, { t: 'jump', at: 'lobby/open', over: 'level' }, { t: 'reclaim' }, { t: 'lend', key: 'k'.repeat(20) }, { t: 'cover', what: 'break', on: true }, { t: 'setup', lang: 'nl', auto: true, parts: { sunday: false } }]) phone.send(msg);
     world.pass(500);
     expect(host.view).toMatchObject({ at: 'lobby/open', lang: 'en', auto: false, cover: null, lentUntil: null, parts: { sunday: true } });
     expect(other.closed).toBe(false);

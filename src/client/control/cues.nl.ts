@@ -256,7 +256,7 @@ export const cuesNl: Cues = {
   },
   'debate:late/shown': {
     name: 'Antwoord: ja, MW voor MW',
-    say: 'De dag ervoor was het antwoord nee. Nu is het ja. Wie kan dat uitleggen? … Toen was de markt nog open, en die vond de balans. Nu heeft iedereen al gekocht en verkocht. Wat je hier weghaalt, moet er ergens anders bij.',
+    say: 'In level 1 was het antwoord nee. Nu is het ja. Wie kan dat uitleggen? … Toen was de markt nog open, en die vond de balans. Nu heeft iedereen al gekocht en verkocht. Wat je hier weghaalt, moet er ergens anders bij.',
     watch: 'Stop na de vraag. Laat twee of drie mensen antwoorden voordat je de rest zegt.',
     agreed: 'Bijna iedereen had het meteen goed. Laat een van hen het uitleggen voordat jij het doet.',
   },
@@ -304,7 +304,7 @@ export const cuesNl: Cues = {
   'hold:eagles/run': {
     name: 'Leveren',
     say: 'Duimen klaar… en houd vast! Beide kanten, samen!',
-    watch: 'Houd beide getallen hoog. Laat één kant los, dan raakt het land uit balans.',
+    watch: 'Moedig beide kanten aan. Laat één kant los, dan raakt het land uit balans.',
   },
   'result:eagles/show': {
     name: 'De meter',
@@ -404,7 +404,7 @@ export const cuesNl: Cues = {
   },
   'again:opposite/open': {
     name: 'Dezelfde vraag: en ergens anders?',
-    say: 'En de laatste: moet er op dat moment ergens anders ook iets gebeuren?',
+    say: 'En de laatste: moet er tegelijk ergens anders ook iets gebeuren?',
   },
   'again:opposite/shown': {
     name: 'Antwoord: de balans',
@@ -445,7 +445,7 @@ export const cuesNl: Cues = {
   'final/names': {
     name: 'Wie er opvielen',
     say: 'Drie manieren om hier goed in te zijn. Applaus!',
-    watch: 'Lees de namen voor van dit scherm. Zijn het er meer dan drie, dan toont het grote scherm alleen hoeveel.',
+    watch: 'Lees de namen voor van dit scherm. Staan er op een regel meer dan drie, dan toont het grote scherm alleen hoeveel.',
   },
   'debrief/clocks': {
     name: 'Praat: één vraag, twee antwoorden',

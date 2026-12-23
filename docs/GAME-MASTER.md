@@ -53,7 +53,7 @@ score. **The room** collects up to three stars per level:
 | Star | The room gets it if… |
 |---|---|
 | Enough offers | there were enough bids or orders to solve the problem, every time |
-| Kept our word | at least nine tenths of what was promised was delivered, in every round |
+| Kept our word | at least nine tenths of what was promised was delivered, in every hour and, in level 2, on both sides |
 | Understood why | more than half knew whether somebody elsewhere had to use more |
 
 A missing star is not a disaster. The big screen says why it is missing, and that is a good start for a conversation.
@@ -118,6 +118,9 @@ Is everybody there? Press **Start**, and press again to confirm. People who come
    another window or has no sound.
 4. **The clock**, with *Pause* and *+20 s*. Next to it you see who is still busy.
 5. **Next.** The button says what it does, and what comes after it.
+
+Everything else is behind the three dots (*More*) at the top right: the bell, the sound, the languages and a list of all keys. If you lead from a phone, you also
+find the run sheet, the players, the join code, the break and the big screen in small there.
 
 ### By hand or automatic
 

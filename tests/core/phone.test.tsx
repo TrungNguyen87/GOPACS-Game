@@ -91,6 +91,10 @@ describe('a price', () => {
     world.pass(80_000);
     expect(host.view!.over).toBe(true);
     expect(anna!.view!.waiting).toBe('less');
+    // And it stays one until the room hears who has a contract.
+    goTo(world, host, 'question:cheapest/open');
+    expect([anna!.view!.waiting, bram!.view!.waiting]).toEqual(['less', 'less']);
+    expect(read(anna!)).toContain('bid made');
   });
 
   it('below zero is money for whoever uses more, also when too few others joined in', () => {
@@ -106,6 +110,57 @@ describe('a price', () => {
     for (const p of [anna!, bram!, cato!]) expect(read(p)).not.toMatch(/−€/);
     expect(read(anna!)).toMatch(/you could even have been paid €\d+ for using more/);
     expect(read(anna!, 'nl')).toMatch(/je had zelfs €\s?\d+ kunnen krijgen om meer te verbruiken/);
+  });
+});
+
+describe('whoever comes in later', () => {
+  /** The first `n` people all take part; twelve of them leave no company to the computer. */
+  function game(n: number) {
+    const { world, host, phones } = room(n);
+    const all = (at: string, action: 'less' | 'more') => {
+      goTo(world, host, at);
+      phones.forEach((p, i) => p.send({ t: 'bid', at, action: at.startsWith('order') && i % 2 ? 'more' : action, margin: 20, final: true }));
+    };
+    return { world, host, all };
+  }
+
+  it('reads that it was over, or what the computer had done, and nothing about a price that was not theirs', () => {
+    for (const [n, winter, eagles] of [
+      [12, /No contract The auction was already over when you came in\. Later in the game you can take part\./, /You placed no order The time for orders was already over when you came in\./],
+      [1, /(You have a contract!|No contract) .*The computer did this before you came in\. It does not count for your score\./, /Your order is (not )?used.*The computer did this before you came in\./],
+    ] as const) {
+      const { world, host, all } = game(n);
+      all('auction:winter/open', 'less');
+      goTo(world, host, 'question:cheapest/open');
+      const first = world.join('First');
+      goTo(world, host, 'award:winter/show');
+      const texts = [read(first)];
+      expect(texts[0]).toMatch(winter);
+      all('order:eagles/open', 'less');
+      goTo(world, host, 'match:eagles/inside');
+      const second = world.join('Second');
+      goTo(world, host, 'match:eagles/both');
+      texts.push(read(second));
+      expect(texts[1]).toMatch(eagles);
+      for (const text of texts) expect(text).not.toMatch(/You (did not bid|asked|offered|could)|would have been accepted|nothing to earn|only an example/);
+      expect(read(second, 'nl')).toContain(n === 1 ? 'De computer deed dit voordat je binnenkwam.' : 'De tijd voor orders was al voorbij toen je binnenkwam.');
+    }
+  });
+
+  it('during the auction reads what was possible, and that it does not count', () => {
+    const { world, host, all } = game(12);
+    all('auction:winter/open', 'less');
+    const late = Array.from({ length: 6 }, (_, i) => world.join(`Late ${i}`));
+    goTo(world, host, 'award:winter/show');
+    const seen = new Set<boolean>();
+    for (const phone of late) {
+      const { limit, own } = phone.view!.contract!;
+      const text = read(phone);
+      expect(text).toContain(limit! > own ? `You did not bid The price on your screen was only an example. A price of €${limit} would have been accepted.` : 'With your customers there was nothing to earn.');
+      expect(text).toContain('This one does not count for your score.');
+      seen.add(limit! > own);
+    }
+    expect(seen.size).toBe(2);
   });
 });
 

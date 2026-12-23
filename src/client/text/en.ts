@@ -131,7 +131,7 @@ export const en = {
     },
     opposite: {
       // Without a hint that something has to: that is what the room finds out in level 2. The time tells that it is not a contract that was called the day before.
-      ask: () => 'It is 16:00. The grid operator pays a bakery to use less power this evening. Does anything have to happen elsewhere at that moment?',
+      ask: () => 'It is 16:00. The grid operator pays a bakery to use less power this evening. Does anything have to happen elsewhere at the same time?',
       options: () => ['Yes, somebody must use more', 'Yes, somebody must use less too', 'No, using less is enough', 'I do not know yet'],
       why: () => 'Everybody has already bought and sold for today, and the country was in balance. So every MW less here needs its opposite somewhere else.',
     },
@@ -450,7 +450,7 @@ export const en = {
         ahead: { yes: 'Enough bids for the whole flex request.', no: 'Too few bids for the whole flex request.' },
         intra: { yes: 'Every time enough orders on both sides.', no: 'Not every time enough orders on both sides.' },
       } satisfies Record<Level, { yes: string; no: string }>,
-      delivered: { yes: 'At least nine tenths of what was promised was delivered.', no: 'In at least one hour, less than nine tenths was delivered.', none: 'Nothing was promised.' },
+      delivered: { yes: 'At least nine tenths of what was promised was delivered.', no: { ahead: 'In at least one hour, less than nine tenths was delivered.', intra: 'In at least one hour, one side delivered less than nine tenths.' } satisfies Record<Level, string>, none: 'Nothing was promised.' },
       understood: (part: string) => `${part} knew whether somebody elsewhere had to use more.`,
       unasked: 'The key question was left out.',
       held: 'held',
@@ -662,6 +662,7 @@ export const en = {
       lostS: 'For now your phone stays silent. Later in the game you can take part again.',
       none: 'You did not bid',
       noneS: 'The price on your screen was only an example.',
+      late: 'The auction was already over when you came in. Later in the game you can take part.',
     },
     judge: {
       free: 'Too few others joined in: any price would have been accepted.',
@@ -703,6 +704,7 @@ export const en = {
     },
     uncounted: 'This one does not count for your score.',
     helped: 'Your phone had no connection, so the computer did this for you. It does not count for your score.',
+    before: 'The computer did this before you came in. It does not count for your score.',
     call: {
       operator: 'Grid operator',
       tennet: 'TenneT',
@@ -736,7 +738,7 @@ export const en = {
       earlier: (right: boolean): string => (right ? 'In level 1 (06:52) you said: No. That was right then.' : 'In level 1 (06:52) you said: Yes. The right answer then was No.'),
     },
     gate: { h: 'The day-ahead market is closed', s: 'With or without a contract: in this level both your customers can take part.' },
-    match: { chosen: 'Your order is used!', part: (n: number, of: number) => `GOPACS needs only ${num(n)} of your ${num(of)}\u00a0MW.`, not: 'Your order is not used', none: 'You placed no order', unplaced: 'You did not place it, but your last price counts.', wait: 'In a moment you see whether your order is used.' },
+    match: { chosen: 'Your order is used!', part: (n: number, of: number) => `GOPACS needs only ${num(n)} of your ${num(of)}\u00a0MW.`, not: 'Your order is not used', none: 'You placed no order', late: 'The time for orders was already over when you came in.', unplaced: 'You did not place it, but your last price counts.', wait: 'In a moment you see whether your order is used.' },
     guess: {
       h: 'You have nothing to deliver this time',
       ask: { ahead: 'Will the others keep the cable under its limit?', tennet: 'Will the others hold the line at both hours, 18:00 and 20:00?', intra: 'Will the others keep the cable and the country in order?' } satisfies Record<Level | 'tennet', string>,

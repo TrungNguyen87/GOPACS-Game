@@ -23,17 +23,17 @@ export function CueCard({ view: now, lang, online, serverNow }: { view: ControlV
   const t = useT();
   const w = useWords();
   const reality = useReality(online && now.kind === 'reality');
+  // The join code or a break is on the big screen: then nobody reads or sees any of this.
+  const covered = now.cover !== null;
   // While the room looks back, this card is about what they see.
-  const view: Seen = now.again ?? now;
+  const view: Seen = covered ? now : now.again ?? now;
   const cue = CUES[lang][view.at]!;
   const facts = view.facts ?? NO_FACTS;
   const reads = headOf(view, t);
   const nobody = ifNobody(view, w);
   const clock = clockOf(view, t);
-  // The join code or a break is on the big screen: then nobody reads or sees any of this.
-  const covered = now.cover !== null && !now.past;
   const lines = covered ? [] : inWords(view, t, w, reality);
-  const note = now.past ? w.again : covered ? w.covered : null;
+  const note = covered ? w.covered : now.past ? w.again : null;
   const right = partRight(view);
   const watch = cue.agreed && view.ask?.before === null && right !== null && right >= AGREED ? cue.agreed : cue.watch;
   return (

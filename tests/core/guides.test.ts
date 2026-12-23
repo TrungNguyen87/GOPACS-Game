@@ -36,7 +36,7 @@ describe('the guides', () => {
     const w = WORDS[lang];
     const L = TEXTS[lang].landing;
     const master = read(MASTER[lang]);
-    for (const word of [L.start, L.screen, L.demo, w.lend.h, w.lend.show, w.wall.open, w.mode.hand, w.mode.auto, w.next.next, w.pause, w.longer, w.sheet.finish, w.sheet.round, w.part.tennet]) {
+    for (const word of [L.start, L.screen, L.demo, w.lend.h, w.lend.show, w.wall.open, w.mode.hand, w.mode.auto, w.next.next, w.pause, w.longer, w.more, w.sheet.finish, w.sheet.round, w.part.tennet]) {
       expect(master).toContain(`*${word}*`);
     }
     for (const word of Object.values(TEXTS[lang].wall.done.stars)) expect(master).toContain(`| ${word} |`);

@@ -175,8 +175,8 @@ the game master says aloud that the companies and prices were invented.
 everybody else did. An order that was used only partly counts for the MW that were used. Asking your costs is safe but earns little; asking
 too much earns nothing. Whoever could not have won anything gets no points and loses none. Insight and
 reliability together count about as much as prices. Whoever has nothing to deliver predicts whether the line will
-hold, for a few points. What the computer did for a phone that was gone does not count for its player. A phone shows a percentage of what was possible, so
-that joining late or having no contract is no handicap. There are no points for speed, there is no ranking
+hold, for a few points. What the computer did for a phone that was gone, or before a player came in, does not count for that player. Whoever comes in while
+a step is still being explained takes part in all of it. A phone shows a percentage of what was possible, so that joining late or having no contract is no handicap. There are no points for speed, there is no ranking
 during the game, and the room's result comes before the names at the end.
 
 **Stars.** The room earns up to three per level. *Enough offers*: every request was filled and no MW was left unsolved.

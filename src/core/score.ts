@@ -59,19 +59,22 @@ export interface BidResult {
   best: Best | null;
   /** Same price as the last one in, but that bid came first. No deal, yet judged as well as the winner's. */
   tied: boolean;
-  /** Null when nothing could be won with this customer. */
+  /** With this customer there was nothing to win, at any price. */
+  hopeless: boolean;
+  /** Null when it does not count: nothing could be won, or it was not the player who did it. */
   points: number | null;
 }
 
 /** `won` are the prices that won on this side; `best` belongs to a winner, who got `used` MW. */
 function judge(price: number | null, own: number, selling: boolean, won: readonly number[], best: Best | null, used: number): BidResult {
   const chosen = best !== null;
-  if (won.length === 0) return { price, own, limit: null, chosen, used, best, tied: false, points: null };
+  if (won.length === 0) return { price, own, limit: null, chosen, used, best, tied: false, hopeless: false, points: null };
   const last = selling ? Math.max(...won) : Math.min(...won);
   const limit = best?.price ?? last;
   // There are no points for speed, so being later with the same price costs none.
   const tied = !chosen && price === last;
-  return { price, own, limit, chosen, used, best, tied, points: bidPoints(price ?? own, limit, own, chosen || tied, selling, best ? used / best.mw : 1) };
+  const points = bidPoints(price ?? own, limit, own, chosen || tied, selling, best ? used / best.mw : 1);
+  return { price, own, limit, chosen, used, best, tied, hopeless: points === null, points };
 }
 
 /** What the computer did for a phone that was gone does not count for the player. */

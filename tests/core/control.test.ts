@@ -82,13 +82,13 @@ describe('what the control screen can do with the big screen', () => {
     const wall = world.wall();
     const anna = world.join('Anna');
     goTo(world, host, 'question:cheapest/open');
-    host.send({ t: 'cover', what: 'join' });
+    host.send({ t: 'cover', what: 'join', on: true });
     world.pass(300);
     expect([wall.view!.cover, host.view!.cover]).toEqual(['join', 'join']);
     // The players just go on.
     expect(host.view!.endsAt).not.toBeNull();
-    host.send({ t: 'cover', what: null });
-    host.send({ t: 'cover', what: 'break' });
+    host.send({ t: 'cover', what: 'join', on: false });
+    host.send({ t: 'cover', what: 'break', on: true });
     world.pass(600_000);
     expect(wall.view!.cover).toBe('break');
     expect(anna.view).toMatchObject({ endsAt: null, over: false });
@@ -210,7 +210,7 @@ describe('a break or a look back', () => {
   };
 
   it('holds up an automatic game, however long it takes, and lets it go on afterwards', () => {
-    for (const [away, back] of [[{ t: 'cover', what: 'break' }, { t: 'cover', what: null }], [{ t: 'look', beat: 'result:evening' }, { t: 'look', beat: null }]]) {
+    for (const [away, back] of [[{ t: 'cover', what: 'break', on: true }, { t: 'cover', what: 'break', on: false }], [{ t: 'look', beat: 'result:evening' }, { t: 'look', beat: null }]]) {
       const { world, host, wall } = start('done:ahead/show', true);
       world.pass(5_000);
       press(world, host, away!);
@@ -227,7 +227,7 @@ describe('a break or a look back', () => {
   });
 
   it('also ends with the key that starts the clock again', () => {
-    for (const away of [{ t: 'cover', what: 'break' }, { t: 'look', beat: 'result:evening' }]) {
+    for (const away of [{ t: 'cover', what: 'break', on: true }, { t: 'look', beat: 'result:evening' }]) {
       const { world, host, wall } = start('done:ahead/show', true);
       press(world, host, away);
       press(world, host, { t: 'resume' });
@@ -237,7 +237,7 @@ describe('a break or a look back', () => {
   });
 
   /** The button (or the key) for the code or the break, as the control screen understands it at this moment. */
-  const button = (world: World, host: Screen<ControlView>, key: Cover) => press(world, host, { t: 'cover', what: coverFor(host.view!, key) });
+  const button = (world: World, host: Screen<ControlView>, key: Cover) => press(world, host, coverFor(host.view!, key));
 
   it('goes on behind the join code, for people who come back from a break', () => {
     const { world, host, wall } = start('done:ahead/show', true);
@@ -263,11 +263,11 @@ describe('a break or a look back', () => {
 
   it('starts the clock again whatever the room looked at in between', () => {
     const ways: object[][] = [
-      [{ t: 'cover', what: 'break' }, { t: 'cover', what: 'join' }, { t: 'cover', what: 'break' }, { t: 'cover', what: null }],
-      [{ t: 'cover', what: 'break' }, { t: 'cover', what: 'join' }, { t: 'look', beat: 'result:evening' }, { t: 'look', beat: null }],
-      [{ t: 'cover', what: 'break' }, { t: 'look', beat: 'result:evening' }, { t: 'cover', what: 'break' }, { t: 'cover', what: 'join' }, { t: 'look', beat: null }, { t: 'cover', what: null }],
-      [{ t: 'look', beat: 'result:evening' }, { t: 'cover', what: 'join' }, { t: 'cover', what: null }, { t: 'look', beat: null }],
-      [{ t: 'cover', what: 'break' }, { t: 'cover', what: 'join' }, { t: 'resume' }, { t: 'cover', what: null }],
+      [{ t: 'cover', what: 'break', on: true }, { t: 'cover', what: 'join', on: true }, { t: 'cover', what: 'break', on: true }, { t: 'cover', what: 'break', on: false }],
+      [{ t: 'cover', what: 'break', on: true }, { t: 'cover', what: 'join', on: true }, { t: 'look', beat: 'result:evening' }, { t: 'look', beat: null }],
+      [{ t: 'cover', what: 'break', on: true }, { t: 'look', beat: 'result:evening' }, { t: 'cover', what: 'break', on: true }, { t: 'cover', what: 'join', on: true }, { t: 'look', beat: null }, { t: 'cover', what: 'break', on: false }],
+      [{ t: 'look', beat: 'result:evening' }, { t: 'cover', what: 'join', on: true }, { t: 'cover', what: 'join', on: false }, { t: 'look', beat: null }],
+      [{ t: 'cover', what: 'break', on: true }, { t: 'cover', what: 'join', on: true }, { t: 'resume' }, { t: 'cover', what: 'break', on: false }],
     ];
     for (const auto of [false, true]) {
       for (const way of ways) {
@@ -281,9 +281,50 @@ describe('a break or a look back', () => {
     }
   });
 
+  it('shows the game when the clock starts again, also when the join code lay on top of the break', () => {
+    const { world, host, wall } = start('debate:late/talk');
+    button(world, host, 'break');
+    button(world, host, 'join');
+    press(world, host, { t: 'resume' });
+    expect(host.view!.endsAt).not.toBeNull();
+    expect([wall.view!.cover, host.view!.rest]).toEqual([null, false]);
+    // The same while the room looks back.
+    press(world, host, { t: 'look', beat: 'result:evening' });
+    button(world, host, 'join');
+    press(world, host, { t: 'resume' });
+    expect(wall.view!).toMatchObject({ at: 'debate:late/talk', cover: null, past: false });
+    // Otherwise the code may stay: the clock never stopped for it.
+    button(world, host, 'join');
+    press(world, host, { t: 'pause' });
+    press(world, host, { t: 'resume' });
+    expect(wall.view!.cover).toBe('join');
+  });
+
+  it('only ends or begins when somebody asks for that, also with two control screens at once', () => {
+    const { world, host, wall } = start('debate:late/talk');
+    const show = () => [wall.view!.cover, host.view!.rest, host.view!.endsAt === null];
+    // Both see the join code. One of them begins a break, the other one takes the code away a moment later.
+    button(world, host, 'join');
+    const old = host.view!;
+    button(world, host, 'break');
+    press(world, host, coverFor(old, 'join'));
+    expect(show()).toEqual(['break', true, true]);
+    // And the other way round: the break is over, but the other one still sees it.
+    button(world, host, 'join');
+    const during = host.view!;
+    button(world, host, 'break');
+    expect(show()).toEqual([null, false, false]);
+    press(world, host, coverFor(during, 'join'));
+    expect(show()).toEqual([null, false, false]);
+    // Twice the same press is one press.
+    button(world, host, 'join');
+    for (const _ of [1, 2]) press(world, host, coverFor(during, 'break'));
+    expect(show()).toEqual(['join', false, false]);
+  });
+
   it('is not possible in the middle of a delivery, because nothing stops that; nor can the join code cover it', () => {
     const { world, host, wall } = start('hold:evening/run', true);
-    for (const what of ['break', 'join'] as const) press(world, host, { t: 'cover', what });
+    for (const what of ['break', 'join'] as const) press(world, host, { t: 'cover', what, on: true });
     expect([wall.view!.cover, host.view!.rest]).toEqual([null, false]);
     world.pass(30_000);
     expect(wall.view).toMatchObject({ kind: 'result', cover: null });
@@ -293,23 +334,23 @@ describe('a break or a look back', () => {
     const { world, host } = start('question:cheapest/open');
     press(world, host, { t: 'pause' });
     const left = host.view!.pausedLeft;
-    press(world, host, { t: 'cover', what: 'break' });
-    press(world, host, { t: 'cover', what: null });
+    press(world, host, { t: 'cover', what: 'break', on: true });
+    press(world, host, { t: 'cover', what: 'break', on: false });
     expect(host.view).toMatchObject({ endsAt: null, pausedLeft: left });
   });
 
   it('can be when the game becomes automatic: the time to read begins when the room is back', () => {
     const { world, host } = start('done:ahead/show');
-    press(world, host, { t: 'cover', what: 'break' });
+    press(world, host, { t: 'cover', what: 'break', on: true });
     press(world, host, { t: 'setup', auto: true });
     world.pass(600_000);
     expect(host.view).toMatchObject({ at: 'done:ahead/show', cover: 'break', endsAt: null });
-    press(world, host, { t: 'cover', what: null });
+    press(world, host, { t: 'cover', what: 'break', on: false });
     expect(host.view!.endsAt! - world.now).toBeGreaterThan(10_000);
     // By hand again in the middle of a break: then nothing goes on by itself.
-    press(world, host, { t: 'cover', what: 'break' });
+    press(world, host, { t: 'cover', what: 'break', on: true });
     press(world, host, { t: 'setup', auto: false });
-    press(world, host, { t: 'cover', what: null });
+    press(world, host, { t: 'cover', what: 'break', on: false });
     expect(host.view).toMatchObject({ endsAt: null, pausedLeft: null });
   });
 
@@ -317,11 +358,11 @@ describe('a break or a look back', () => {
     const { world, host } = start('question:cheapest/open');
     world.pass(60_000);
     expect(host.view!.over).toBe(true);
-    press(world, host, { t: 'cover', what: 'break' });
+    press(world, host, { t: 'cover', what: 'break', on: true });
     longer(host);
     world.pass(300_000);
     expect(host.view).toMatchObject({ over: false, pausedLeft: 20_000 });
-    press(world, host, { t: 'cover', what: null });
+    press(world, host, { t: 'cover', what: 'break', on: false });
     expect(host.view!.endsAt! - world.now).toBe(19_800);
   });
 });

@@ -111,7 +111,11 @@ function Closed({ view }: { view: PlayerView }) {
   const { mode, now } = view.bid!;
   const contract = mode === 'contract';
   if (now.out) return <OutCard />;
-  if (!now.counts || !now.action) return <div class="done-card"><h1>{contract ? t.phone.award.none : t.phone.match.none}</h1>{contract && sawExample(view) && <p>{t.phone.award.noneS}</p>}</div>;
+  if (!now.counts || !now.action) {
+    const { award, match } = t.phone;
+    const why = view.late ? (contract ? award : match).late : contract && sawExample(view) ? award.noneS : null;
+    return <div class="done-card"><h1>{contract ? award.none : match.none}</h1>{why && <p>{why}</p>}</div>;
+  }
   return (
     <div class={`done-card ${contract ? 'contract' : 'redispatch'}`}>
       <Offer view={view} action={now.action} />

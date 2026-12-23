@@ -43,9 +43,10 @@ export function LookUp({ children }: { children?: ComponentChildren }) {
 }
 
 /** What this moment brought. Nothing is worth a line too: otherwise the score drops and nobody knows why. */
-export function Points({ n, why = 'plain', helped = false }: { n: number | null; why?: keyof Texts['phone']['points']; helped?: boolean }) {
+export function Points({ n, why = 'plain', by }: { n: number | null; why?: keyof Texts['phone']['points']; by?: Pick<PlayerView, 'helped' | 'late'> }) {
   const P = useT().phone;
-  if (helped) return <p class="note">{P.helped}</p>;
+  if (by?.helped) return <p class="note">{P.helped}</p>;
+  if (by?.late) return <p class="note">{P.before}</p>;
   return n === null ? <p class="note">{P.uncounted}</p> : <b class={`points${n === 0 ? ' none' : ''}`}>{P.points[n === 0 ? 'plain' : why](n)}</b>;
 }
 

@@ -229,7 +229,7 @@ export function Lend({ view, send, joinOrigin, serverNow }: { view: ControlView;
 export function More({ view, lang, onLang, send, onOpen, online }: { view: ControlView; lang: Lang; onLang: (lang: Lang) => void; send: Send; onOpen: (name: DrawerName) => void; online: boolean }) {
   const t = useT();
   const w = useWords();
-  const cover = (key: Cover) => send({ t: 'cover', what: coverFor(view, key) });
+  const cover = (key: Cover) => send(coverFor(view, key));
   return (
     <div class="more">
       <div class="keys">

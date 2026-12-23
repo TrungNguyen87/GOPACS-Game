@@ -30,7 +30,8 @@ export type ClientMsg =
   | { t: 'jump'; at: string; over: Jump }
   /** Show an earlier step once more on the big screen; null: back to the game. */
   | { t: 'look'; beat: string | null }
-  | { t: 'cover'; what: Cover | null }
+  /** Says which of the two, because another control screen may just have pressed the other one. */
+  | { t: 'cover'; what: Cover; on: boolean }
   /** A sound on the big screen: a bell to get silence, or the test before the start. */
   | { t: 'signal'; what: Signal }
   /** This key opens one other control screen, for a short time. */
@@ -124,7 +125,7 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
     case 'look':
       return m.beat === null || text(m.beat, 60) ? { t, beat: m.beat } : null;
     case 'cover':
-      return m.what === null || m.what === 'join' || m.what === 'break' ? { t, what: m.what } : null;
+      return (m.what === 'join' || m.what === 'break') && flag(m.on) ? { t, what: m.what, on: m.on } : null;
     case 'signal':
       return m.what === 'bell' || m.what === 'test' ? { t, what: m.what } : null;
     case 'lend':

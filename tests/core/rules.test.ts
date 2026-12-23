@@ -285,6 +285,9 @@ describe('what the computer does for a phone that is gone', () => {
     expect(view.contract!.points).toBeNull();
     expect(view.helped).toBe(true);
     expect(phones[1]!.view!.helped).toBe(false);
+    // The card at the end of the level leaves the same auction out.
+    goTo(world, host, 'done:ahead/show');
+    expect(anna.view!.deeds!.of).toBe(phones[1]!.view!.deeds!.of - 1);
 
     goTo(world, host, 'order:eagles/open');
     phones.slice(1).forEach((p, i) => p.send({ t: 'bid', at: 'order:eagles/open', action: i % 2 ? 'less' : 'more', margin: 20, final: true }));

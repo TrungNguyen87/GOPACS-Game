@@ -2,6 +2,54 @@
 
 What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 
+## 0.2.3 – 23 December 2026
+
+After a last check of only what was new in version 0.2.2.
+
+### For the game master
+
+- A break or the join code while the room looks back: the control screen now says what the room really sees, and *Back to the game* ends everything at once.
+- When you start the clock again during a break, or while the room looks back, the join code no longer stays in front of the game.
+- With two control screens, two presses at the same moment can no longer begin or end a break by mistake.
+- An open menu closes when a delivery starts. So the card that counts along is always in sight, also on a phone.
+- In level 2, a missing star for *Kept our word* says that one side delivered too little.
+- Clearer cards: *Cheer both sides on* during a delivery, and *level 1* instead of *the day before* where the difference is made at 12:00.
+
+### For the players
+
+- Do you come in while the auction is still being explained, or just before a delivery? Then you take part in all of it, and it counts.
+- Do you come in after an auction? Then your phone says so, or tells what the computer did for your company. It no longer judges a price that was not yours.
+- A price that you did not sign, but that does count, stays visible as a bid until the result.
+- The card at the end of a level agrees with your score: what does not count is in neither of them.
+
+### Guides
+
+- The guide for the game master says what is behind the three dots, and when exactly the room gets the star *Kept our word*.
+
+### Nieuw in het Nederlands
+
+Na een laatste controle van alleen wat er nieuw was in versie 0.2.2.
+
+**Voor de spelleider**
+
+- Een pauze of de deelnamecode terwijl de zaal terugkijkt: het regiescherm zegt nu wat de zaal echt ziet, en *Terug naar het spel* beëindigt alles in één keer.
+- Start je de klok weer tijdens een pauze, of terwijl de zaal terugkijkt, dan blijft de deelnamecode niet meer voor het spel staan.
+- Met twee regieschermen kunnen twee drukken op hetzelfde moment niet meer per ongeluk een pauze beginnen of beëindigen.
+- Een open menu sluit als het leveren begint. Zo is de kaart die meetelt altijd te zien, ook op een telefoon.
+- Mist in level 2 de ster *Woord gehouden*, dan staat erbij dat één kant te weinig leverde.
+- Duidelijkere kaarten: *Moedig beide kanten aan* tijdens het leveren, en *level 1* in plaats van *de dag ervoor* waar 12:00 uur het verschil maakt.
+
+**Voor de spelers**
+
+- Kom je binnen terwijl de veiling nog wordt uitgelegd, of vlak voor het leveren? Dan doe je er helemaal aan mee, en het telt.
+- Kom je binnen na een veiling? Dan zegt je telefoon dat, of vertelt hij wat de computer voor je bedrijf deed. Hij beoordeelt geen prijs meer die niet van jou was.
+- Een prijs die je niet tekende, maar die wel meetelt, blijft tot de uitslag zichtbaar als bod.
+- De kaart aan het eind van een level klopt met je score: wat niet meetelt, staat in geen van beide.
+
+**Handleidingen**
+
+- De handleiding voor de spelleider zegt wat er achter de drie puntjes zit, en wanneer de zaal de ster *Woord gehouden* precies krijgt.
+
 ## 0.2.2 – 23 December 2026
 
 After a second check, in which four others led the game, played it, compared the guides with it and read the code.
@@ -9,7 +57,7 @@ After a second check, in which four others led the game, played it, compared the
 ### For the game master
 
 - During a delivery the card counts along in large figures: the hour, the four quarter-hours, and whether the line holds, in level 2 on both sides.
-  On a phone as well, where there is no small copy of the big screen.
+  On a phone as well, where the small copy of the big screen is not next to the card.
 - A break stays a break, also when you show the join code in between. During a delivery nothing can cover the big screen: that takes a quarter of a minute.
 - The cards of level 2 also fit when the room has played level 1 in another lesson.
 
@@ -33,7 +81,7 @@ Na een tweede controle, waarbij vier anderen het spel hebben geleid en gespeeld,
 **Voor de spelleider**
 
 - Tijdens het leveren telt de kaart in grote cijfers mee: het uur, de vier kwartieren, en of de lijn het houdt, in level 2 aan beide kanten. Ook op een
-  telefoon, waar het grote scherm niet in het klein te zien is.
+  telefoon, waar het grote scherm in het klein niet naast de kaart staat.
 - Een pauze blijft een pauze, ook als je tussendoor de deelnamecode toont. Tijdens het leveren kan niets het grote scherm bedekken: dat duurt een kwart minuut.
 - De kaarten van level 2 passen ook als de zaal level 1 in een andere les heeft gespeeld.
 

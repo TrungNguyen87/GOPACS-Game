@@ -256,7 +256,7 @@ export const cuesEn: Cues = {
   },
   'debate:late/shown': {
     name: 'Answer: yes, MW for MW',
-    say: 'The day before, the answer was no. Now it is yes. Who can explain that? … Then the market was still open, and it found the balance. Now everybody has bought and sold. What you take away here, you must add somewhere else.',
+    say: 'In level 1 the answer was no. Now it is yes. Who can explain that? … Then the market was still open, and it found the balance. Now everybody has bought and sold. What you take away here, you must add somewhere else.',
     watch: 'Stop after the question. Let two or three people answer before you say the rest.',
     agreed: 'Nearly everybody was right at once. Let one of them explain it before you do.',
   },
@@ -304,7 +304,7 @@ export const cuesEn: Cues = {
   'hold:eagles/run': {
     name: 'Delivery',
     say: 'Thumbs ready… and hold! Both sides, together!',
-    watch: 'Keep both numbers up. When one side lets go, the country is out of balance.',
+    watch: 'Cheer both sides on. When one side lets go, the country is out of balance.',
   },
   'result:eagles/show': {
     name: 'The meter',
@@ -404,7 +404,7 @@ export const cuesEn: Cues = {
   },
   'again:opposite/open': {
     name: 'The same question: and elsewhere?',
-    say: 'And the last one: does anything have to happen elsewhere at that moment?',
+    say: 'And the last one: does anything have to happen elsewhere at the same time?',
   },
   'again:opposite/shown': {
     name: 'Answer: the balance',
@@ -445,7 +445,7 @@ export const cuesEn: Cues = {
   'final/names': {
     name: 'Who stood out',
     say: 'Three ways to be good at this. A round of applause!',
-    watch: 'Read the names aloud from this screen. If there are more than three, the big screen only shows how many.',
+    watch: 'Read the names aloud from this screen. If a line has more than three, the big screen only shows how many.',
   },
   'debrief/clocks': {
     name: 'Talk: one question, two answers',

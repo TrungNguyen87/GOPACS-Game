@@ -1,13 +1,18 @@
+import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import { statusOf } from '../../src/client/control/bar';
+import { ControlScreen } from '../../src/client/control/control';
 import { losesOf } from '../../src/client/control/drawer';
-import { timeLeft } from '../../src/client/control/next';
+import { BACK_TO_GAME, timeLeft } from '../../src/client/control/next';
+import { cuesEn } from '../../src/client/control/cues.en';
 import { liveAt } from '../../src/client/control/summary';
 import { wordsEn as w } from '../../src/client/control/words.en';
 import { en as t } from '../../src/client/text/en';
 import { HOUR_MS } from '../../src/core/engine';
 import type { ControlView } from '../../src/core/view';
 import { goTo, playThrough, World } from './world';
+
+Object.assign(globalThis, { matchMedia: () => ({ matches: true }) });
 
 /** Everybody signs a bid of 20 above the cost. */
 function room(n = 12) {
@@ -89,6 +94,34 @@ describe('a delivery, for somebody who stands with their back to the big screen'
     for (const p of phones) if (p.view!.tickets[0]?.action === 'less') p.send({ t: 'hold', down: true });
     world.pass(300);
     expect(liveAt(host.view!, world.now, t, w).lines).toEqual([expect.stringMatching(/^Hold! Kadijk: (\d+) of \1\u00a0MW\.$/), expect.stringMatching(/^Elsewhere: 0 of \d+\u00a0MW\.$/)]);
+  });
+});
+
+describe('a break on top of an earlier step', () => {
+  it('is what the control screen reports, with the card of the game, and one press ends both', () => {
+    const { world, host } = room(3);
+    const wall = world.wall();
+    goTo(world, host, 'award:winter/show');
+    const screen = () => {
+      world.pass(200);
+      return renderToString(<ControlScreen session={{ view: host.view!, status: 'open', refused: null, send: () => undefined, serverNow: () => world.now }} joinOrigin="https://example.org" online lang="en" onLang={() => undefined} />).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    };
+    const { name } = cuesEn['award:winter/show']!;
+    host.send({ t: 'look', beat: 'question:cheapest' });
+    expect(screen()).toContain('The room looks back at: ');
+    expect(screen()).toContain(w.again);
+    for (const what of ['break', 'join'] as const) {
+      host.send({ t: 'cover', what, on: true });
+      expect(wall.view).toMatchObject({ cover: what, past: true });
+      const text = screen();
+      expect(text).toContain(w.wall.cover[what]);
+      expect(text).toContain(`${w.covered} ${name}`);
+      for (const old of ['looks back', w.again]) expect(text).not.toContain(old);
+    }
+    host.send(BACK_TO_GAME);
+    world.pass(200);
+    expect(wall.view).toMatchObject({ at: 'award:winter/show', cover: null, past: false });
+    expect(screen()).not.toContain(w.covered);
   });
 });
 

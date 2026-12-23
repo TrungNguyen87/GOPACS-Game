@@ -245,11 +245,11 @@ function useJudge(): (r: BidResult, what: 'bid' | 'sell' | 'buy') => string {
   const t = useT();
   const J = t.phone.judge;
   const { eur } = t.f;
-  return ({ price, limit, best, used, tied, points }, what) => {
+  return ({ price, limit, best, used, tied, hopeless }, what) => {
     if (limit === null) return J.empty;
     // Below zero a buyer gets money too.
     const gets = (x: number) => what === 'buy' && x < 0;
-    if (price === null) return points === null ? J.stayedRight : gets(limit) ? J.stayedGet(eur(-limit)) : J.stayed(eur(limit));
+    if (price === null) return hopeless ? J.stayedRight : gets(limit) ? J.stayedGet(eur(-limit)) : J.stayed(eur(limit));
     if (best) {
       if (best.next === null) return price === limit ? J.free : gets(limit) ? J.evenGet(eur(-limit)) : J.even(eur(limit));
       if (price === limit) return J.exact;
@@ -258,7 +258,7 @@ function useJudge(): (r: BidResult, what: 'bid' | 'sell' | 'buy') => string {
       return what === 'bid' ? J.could.bid(eur(limit)) : gets(limit) ? J.could.get(eur(-limit)) : J.could[what](eur(limit));
     }
     if (tied) return what === 'bid' ? J.tied.bid : J.tied.order(eur(price));
-    if (points === null) return J.unlucky;
+    if (hopeless) return J.unlucky;
     return gets(price) ? J.greedy.get(eur(-price), eur(Math.abs(limit)), limit >= 0) : J.greedy[what](eur(price), eur(limit));
   };
 }
@@ -270,15 +270,18 @@ function AwardPanel({ view }: PanelProps) {
   const c = view.contract;
   if (!c) return <LookUp />;
   const bid = c.price !== null;
+  const { late } = view;
+  // Whoever came in later did not choose this price, so there is nothing to judge.
   return (
     <div class={`verdict ${c.chosen ? 'contract' : ''}`}>
-      <h1>{c.chosen ? A.won : bid ? A.lost : A.none}</h1>
-      {bid && !c.signed && <p>{A.unsigned}</p>}
+      <h1>{c.chosen ? A.won : bid || late ? A.lost : A.none}</h1>
+      {late && !bid && <p>{A.late}</p>}
+      {bid && !late && !c.signed && <p>{A.unsigned}</p>}
       {c.chosen && <p class="answer">{A.wonS(c.mw, t.f.eur(c.price!))}</p>}
       {c.rank && <p>{A.rank(c.rank.n, c.rank.of)}</p>}
-      {!c.chosen && (bid || sawExample(view)) && <p>{bid ? A.lostS : A.noneS}</p>}
-      <p>{judge(c, 'bid')}</p>
-      <Points n={c.points} helped={view.helped} />
+      {!c.chosen && (bid ? <p>{A.lostS}</p> : !late && sawExample(view) && <p>{A.noneS}</p>)}
+      {!late && <p>{judge(c, 'bid')}</p>}
+      {(bid || !late) && <Points n={c.points} by={view} />}
     </div>
   );
 }
@@ -291,13 +294,15 @@ function MatchPanel({ view }: PanelProps) {
   const o = view.order;
   if (!o) return <LookUp />;
   const ticket = view.tickets.find((x) => x.why === 'redispatch');
+  const { late } = view;
+  if (late && o.price === null) return <div class="verdict"><h1>{M.none}</h1><p>{M.late}</p></div>;
   return (
     <div class={`verdict ${o.chosen ? 'redispatch' : ''}`}>
       <h1>{o.chosen ? M.chosen : o.price === null ? M.none : M.not}</h1>
       {ticket ? <TicketCard ticket={ticket} /> : <Offer view={view} action={o.action} />}
       {o.chosen && o.used < o.mw && <p>{M.part(o.used, o.mw)}</p>}
-      <p>{o.short === null ? judge(o, o.action === 'more' ? 'buy' : 'sell') : t.phone.judge.short(o.short, view.facts!.need)}</p>
-      <Points n={o.points} helped={view.helped} />
+      {!late && <p>{o.short === null ? judge(o, o.action === 'more' ? 'buy' : 'sell') : t.phone.judge.short(o.short, view.facts!.need)}</p>}
+      <Points n={o.points} by={view} />
     </div>
   );
 }
@@ -350,7 +355,7 @@ function ResultPanel({ view }: PanelProps) {
           </div>
         );
       })}
-      {earnings.length > 0 && <><p class="profit">{R.profit(t.f.eur(profit))} <small>{how(earnings)}</small></p><Points n={view.delivered} why="deliver" helped={view.helped} /></>}
+      {earnings.length > 0 && <><p class="profit">{R.profit(t.f.eur(profit))} <small>{how(earnings)}</small></p><Points n={view.delivered} why="deliver" by={view} /></>}
       {anyScore(view) && <Score label={R.score} score={view.tally!.score} />}
     </>
   );

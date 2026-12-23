@@ -341,6 +341,8 @@ export interface PlayerView extends Moment {
   delivered: number | null;
   /** This phone was gone when it mattered, so the computer did what is shown here. */
   helped: boolean;
+  /** This player came in after what is shown here was decided. */
+  late: boolean;
   deeds: Deeds | null;
   /** The score so far; after a level the score in that level. */
   tally: Tally | null;
@@ -743,11 +745,11 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
   const pick = picks[player.id] ?? null;
   const contract = awarded ? contractResult(s, season, seat) : null;
   const order = matched ? orderResult(s, dayId, seat) : null;
-  const wasIn = (id: string) => indexOf(live, id) >= player.since;
   /** Points for something that was decided before this player came in do not count (see `tallyOf`). */
   const counted = (id: string, did: boolean, points: number | null) => (countsFor(player, indexOf(live, id), did) ? points : null);
-  /** For which customer a price will count. As long as it is not signed, it can still change. */
-  const signed = (bid: SeatBid | undefined): Action | null => (bid?.final || s.over ? bid?.action ?? null : null);
+  /** For which customer a price will count. As long as the clock runs and it is not signed, it can still change. */
+  const open = (kind === 'auction' || kind === 'order') && !s.over;
+  const signed = (bid: SeatBid | undefined): Action | null => (bid && (bid.final || !open) ? bid.action : null);
   const mustAccept = !!day && day.called.some((c) => c.seat === seat) && !day.accepted.includes(seat);
 
   let tickets: Ticket[] = [];
@@ -757,10 +759,13 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
   }
   const place = dayId ? DAYS[dayId].season : season;
   const share = dayId ? deliveredShare(s, dayId, seat) : null;
-  let helped = false;
-  if (kind === 'award') helped = wasIn(`auction:${season}`) && !!s.seasons[season!]!.bids[seat]?.helped;
-  else if (kind === 'match') helped = wasIn(`order:${dayId}`) && !!day!.orders[seat]?.helped;
-  else if (kind === 'result') helped = wasIn(`hold:${dayId}`) && share === null && tickets.length > 0;
+  // The step in which was decided what this one is about.
+  const decided = kind === 'auction' || kind === 'award' ? `auction:${season}` : kind === 'order' || kind === 'match' ? `order:${dayId}` : kind === 'result' ? `hold:${dayId}` : null;
+  const late = decided !== null && indexOf(live, decided) < player.since;
+  const helped = !late && (
+    kind === 'award' ? !!s.seasons[season!]!.bids[seat]?.helped
+      : kind === 'match' ? !!day!.orders[seat]?.helped
+        : kind === 'result' && share === null && tickets.length > 0);
   // Once the names have been on the big screen, also for whoever was one of too many to name.
   const named = kind === 'debrief' || kind === 'reality' || (kind === 'final' && stage === 'names');
 
@@ -810,6 +815,7 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     earnings: kind === 'result' && day?.meter ? earningsOf(s, dayId!, seat) : null,
     delivered: kind === 'result' && share !== null ? counted(`hold:${dayId}`, share > 0, Math.round(POINTS.deliver * share)) : null,
     helped,
+    late,
     deeds: kind === 'done' ? deedsOf(s, live, player, moment.section as Level) : null,
     tally: ['result', 'done', 'final', 'debrief', 'reality'].includes(kind) ? tallyOf(s, live.script, player, (i) => isShown(s, live, i), kind === 'done' ? moment.section as Level : null) : null,
     best: named ? STRENGTHS.filter((what) => bestOf(s, live)[what]?.players.includes(player)) : [],
@@ -835,14 +841,19 @@ function deedsOf(s: State, live: Live, player: Player, level: Level): Deeds {
   const { seat } = player;
   const deeds: Deeds = { deals: 0, of: 0, quarters: 0, held: 0, profit: 0, game: tallyOf(s, live.script, player, (i) => isShown(s, live, i)).score };
   live.script.forEach((beat, index) => {
-    if (beat.section !== level || index < player.since || index > s.beat) return;
+    if (beat.section !== level || index > s.beat) return;
     if (beat.kind === 'auction' && s.seasons[beat.season!]?.limit != null) {
+      const { bids, won } = s.seasons[beat.season!]!;
+      if (bids[seat]?.helped || !countsFor(player, index, bids[seat] !== undefined)) return;
       deeds.of++;
-      if (s.seasons[beat.season!]!.won.includes(seat)) deeds.deals++;
+      if (won.includes(seat)) deeds.deals++;
     } else if (beat.kind === 'order' && s.days[beat.day!]?.match) {
+      const order = s.days[beat.day!]!.orders[seat];
+      if (order?.helped || !countsFor(player, index, order !== undefined)) return;
       deeds.of++;
       if (ticketsOf(s, beat.day!, seat).length > 0) deeds.deals++;
     } else if (beat.kind === 'hold' && s.days[beat.day!]?.meter) {
+      if (!countsFor(player, index, (deliveredShare(s, beat.day!, seat) ?? 0) > 0)) return;
       for (const e of earningsOf(s, beat.day!, seat)) {
         const mine = ownQuarters(s.days[beat.day!]!, seat, e.i).filter((ok) => ok !== null);
         deeds.quarters += mine.length;
