@@ -67,6 +67,8 @@ real audience. What was tested, and what was not, is in the [README](README.md#w
 - Safari breaks on some compressed WebSocket messages ([WebKit 326651](https://bugs.webkit.org/show_bug.cgi?id=326651)). That is why `wrangler.jsonc` switches compression off.
 - A connection can break without a word, above all when a phone goes to sleep. The client sends *ping* every 15 seconds, and the server answers without waking up.
   As long as a phone has no connection, the computer plays for it.
+- `wrangler dev` starts again when anything changes in the folder, also in `node_modules`. A test or a build during a game breaks all connections for a second.
+  The real screens come back by themselves. The simulated players of `npm run crowd` do not.
 - A page may only make sound and fill the screen after a click. That is why somebody has to click once on the big screen.
 
 ## Still open

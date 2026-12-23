@@ -28,9 +28,9 @@ game is about, how to set it up and how to lead it.
 | **The problem** | Kadijk will want more than one cable can carry | Something changes: wind turbines stop, it gets colder, the sun is stronger than forecast |
 | **Goal** | Together: keep the cable under its limit | Together: relieve the cable **and** keep the country in balance |
 | **What players do** | Sign a bid in an auction, pick up the phone when they are called, hold the button in their hour | Choose LESS or MORE, name a price, hold the button in the same hour as their partner |
-| **A good price** | gives a contract. They can be called, and then they must deliver | gets the order used, as long as there is enough on the other side |
+| **A good price** | A contract. They can be called, and then they must deliver | The order is used, as long as there is enough on the other side |
 | **Too greedy** | No contract, so no call either | The order is not used |
-| **Holding** | The load goes down, and what the meter measured is paid | Both sides are paid, and the problem is solved |
+| **Holding** | The cable stays under its limit, and what the meter measured is paid | Both sides are paid, and the problem is solved |
 | **Letting go** | No money for that time, and the cable goes over its limit | The same, or the country is out of balance |
 | **What it shows** | You sell a promise, not electricity. The call comes so early that the market can still find the balance | Everybody has already bought and sold. So every MW less here needs a MW more elsewhere, and the grid operator pays the difference |
 

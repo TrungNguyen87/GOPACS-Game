@@ -50,7 +50,7 @@ th:empty { padding: 0; }
 @page { size: A4; margin: 13mm 16mm 15mm; }
 @page { @bottom-center { content: counter(page); font: 700 9pt 'Barlow Semi Condensed', Arial, sans-serif; color: #4a525d; } }
 @media print {
-  body { font-size: 9.8pt; line-height: 1.36; }
+  body { font-size: 9.6pt; line-height: 1.34; }
   /* Without page numbers a list of chapters is of no use on paper. */
   .top, .contents { display: none; }
   main { width: auto; }
@@ -59,15 +59,15 @@ th:empty { padding: 0; }
   h1 { font-size: 24pt; margin-top: 0; }
   h2 { font-size: 16pt; margin: 5mm 0 1.8mm; padding-top: 1.5mm; }
   h3 { font-size: 12pt; margin: 5mm 0 1.5mm; }
-  h1, h2, h3, main p:has(> strong:only-child) { break-after: avoid; }
+  h1, h2, h3, .small-heading { break-after: avoid; }
   p, ul, ol, table, blockquote { margin-bottom: 2mm; }
   li { margin-bottom: .6mm; break-inside: avoid; }
   /* The last item does not go to the next page on its own. */
   li:last-child { break-before: avoid; }
-  table { font-size: 9pt; line-height: 1.3; }
-  th, td { padding: .8mm 3mm .8mm 0; }
+  table { font-size: 8.8pt; line-height: 1.28; }
+  th, td { padding: .7mm 3mm .7mm 0; }
   tr, img, blockquote { break-inside: avoid; }
-  img { max-height: 95mm; margin: 3mm 0; }
+  img { max-height: 90mm; margin: 3mm 0; }
   a { color: inherit; text-decoration: none; }
   /* In the guide for players the two levels are a page of their own. */
   h2:is(.level-1, .after-levels) { break-before: page; margin-top: 0; }

@@ -72,4 +72,9 @@ describe('the guides', () => {
       for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) expect(html).toContain(`id="${id}"`);
     }
   });
+
+  it('keep a small heading with what follows, and no other paragraph', () => {
+    const { html } = guidePage('GUIDE_BODY', '**What you do**\n\nPress **Start** twice.', 'en');
+    expect(html).toBe('<p class="small-heading"><strong>What you do</strong></p>\n<p>Press <strong>Start</strong> twice.</p>\n');
+  });
 });

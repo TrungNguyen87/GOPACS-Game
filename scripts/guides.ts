@@ -47,6 +47,11 @@ export function guidePage(template: string, markdown: string, lang: 'en' | 'nl')
         const page = GUIDE_PAGES.find((p) => p.file === href);
         return page ? `<a href="/${page.path}">${html}</a>` : html;
       },
+      // Only bold words: a small heading, which on paper has to stay with what follows.
+      paragraph({ tokens }: Tokens.Paragraph) {
+        const small = tokens.length === 1 && tokens[0]!.type === 'strong';
+        return `<p${small ? ' class="small-heading"' : ''}>${this.parser.parseInline(tokens)}</p>\n`;
+      },
       image({ href, text }: Tokens.Image) {
         images.push(href);
         return `<img src="/${href}" alt="${text}">`;

@@ -65,6 +65,9 @@ After a few seconds the window says that the game is ready. Open http://localhos
 choose **Lead a game**. The QR code shows phones the way, to an address such as `http://192.168.1.20:8787`. Phones
 must be on the same Wi-Fi. If the firewall asks whether the program may use the network, allow it.
 
+Leave this folder alone while you play. A build, a test or an installation starts the server again. The game
+goes on after a second and phones reconnect by themselves, but it disturbs the players.
+
 Guest and company Wi-Fi often stops devices from seeing each other. Then phones cannot connect,
 and you need option 2.
 
@@ -100,8 +103,8 @@ Good to know:
 
 - **Free or paid plan?** The free plan should do, even for 100 players. Cloudflare allows a server like this
   [30 seconds of computing time per message](https://developers.cloudflare.com/durable-objects/platform/limits/);
-  in simulated games with 100 players no message needed more than a tenth of a second. Such a game stores about
-  3,600 changes, and [100,000 a day are free](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+  in simulated games with 100 players no message needed more than a fifth of a second. The longest game stores about
+  4,000 changes, and [100,000 a day are free](https://developers.cloudflare.com/durable-objects/platform/pricing/).
   Nobody has tried it on a real account yet, so rehearse with the number of players you expect (see below).
 - **Never deploy during a game.** Phones reconnect by themselves, but it disturbs the players.
 - **Where is the data?** A game runs and is stored inside the EU, and is deleted 24 hours after it was opened.
@@ -215,6 +218,9 @@ npm run play
 Na een paar tellen meldt het venster dat het spel klaarstaat. Open dan http://localhost:8787 op je laptop en kies
 **Leid een spel**. De QR-code wijst telefoons de weg.
 
+Laat deze map met rust zolang je speelt. Een build, een test of een installatie start de server opnieuw. Het spel
+gaat na een seconde verder en telefoons maken vanzelf weer verbinding, maar het stoort de spelers.
+
 Probeer het eerst met een iPhone. Met iOS 26 kan Safari [de verbinding voorgoed kwijtraken](https://bugs.webkit.org/show_bug.cgi?id=308073),
 vooral nadat het scherm op slot ging. Het spel gebruikt middelen die bij anderen hielpen; in het uiterste geval
 laadt de pagina zichzelf opnieuw, en speelt de speler gewoon verder. Op nagebootste iPhones ging alles goed, maar
@@ -243,8 +249,8 @@ npx wrangler secret put HOST_KEY
 
 - **Gratis of betaald?** Het gratis abonnement hoort genoeg te zijn, ook voor 100 spelers. Cloudflare geeft zo'n server
   [30 seconden rekentijd per bericht](https://developers.cloudflare.com/durable-objects/platform/limits/); in
-  gesimuleerde spellen met 100 spelers had geen bericht meer dan een tiende seconde nodig. Zo'n spel slaat ongeveer
-  3.600 wijzigingen op, en [100.000 per dag zijn gratis](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+  gesimuleerde spellen met 100 spelers had geen bericht meer dan een vijfde seconde nodig. Het langste spel slaat ongeveer
+  4.000 wijzigingen op, en [100.000 per dag zijn gratis](https://developers.cloudflare.com/durable-objects/platform/pricing/).
   Op een echt account is dit nog niet geprobeerd, dus oefen eerst met zoveel spelers als je verwacht.
 - **Zet nooit een nieuwe versie online tijdens een spel.** Telefoons maken vanzelf weer verbinding, maar het stoort de spelers.
 - **Waar staan de gegevens?** Binnen de EU, en alles wordt 24 uur na het openen van het spel verwijderd.

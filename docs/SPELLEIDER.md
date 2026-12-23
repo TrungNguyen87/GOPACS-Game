@@ -28,9 +28,9 @@ klaarzet en hoe je het leidt.
 | **Het probleem** | Kadijk wil straks meer verbruiken dan één kabel aankan | Er verandert iets: windmolens staan stil, het wordt kouder, de zon is sterker dan verwacht |
 | **Doel** | Samen: houd de kabel onder de limiet | Samen: ontlast de kabel **en** houd het land in balans |
 | **Wat spelers doen** | Een bod tekenen in een veiling, opnemen als ze worden gebeld, de knop vasthouden tijdens hun uur | MINDER of MEER kiezen, een prijs noemen, de knop vasthouden in hetzelfde uur als hun partner |
-| **Een goede prijs** | levert een contract op. Ze kunnen worden afgeroepen, en dan moeten ze leveren | zorgt dat de order wordt gebruikt, als er aan de andere kant genoeg is |
+| **Een goede prijs** | Een contract. Ze kunnen worden afgeroepen, en dan moeten ze leveren | De order wordt gebruikt, als er aan de andere kant genoeg is |
 | **Te hebberig** | Geen contract, dus ook geen afroep | De order wordt niet gebruikt |
-| **Vasthouden** | De belasting daalt, en wat de meter meet wordt betaald | Beide kanten krijgen betaald, en het probleem is opgelost |
+| **Vasthouden** | De kabel blijft onder de limiet, en wat de meter meet wordt betaald | Beide kanten krijgen betaald, en het probleem is opgelost |
 | **Loslaten** | Geen geld voor die tijd, en de kabel gaat over de limiet | Hetzelfde, of het land raakt uit balans |
 | **Wat het laat zien** | Je verkoopt een belofte, geen stroom. De afroep komt zo vroeg dat de markt de balans nog kan vinden | Iedereen heeft al gekocht en verkocht. Dus bij elke MW minder hier hoort een MW meer ergens anders, en de netbeheerder betaalt het verschil |
 
