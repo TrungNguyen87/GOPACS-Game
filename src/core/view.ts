@@ -127,6 +127,8 @@ export interface LevelReview {
   /** Right answers to the key question of the level, the first time and in the end. */
   insight: { first: number | null; last: number | null };
   bill: Bill | null;
+  /** In level 2: the bill of level 1, to compare. */
+  earlier: Bill | null;
 }
 
 /** The same three in both levels, and each of them measures a part of the goal. */
@@ -618,6 +620,7 @@ function levelReview(s: State, live: Live, level: Level): LevelReview {
     },
     insight: { first: level === 'intra' ? partRight(s, 'late1', right) : last, last },
     bill: billOf(s, level),
+    earlier: level === 'intra' ? billOf(s, 'ahead') : null,
   };
 }
 

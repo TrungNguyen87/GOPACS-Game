@@ -54,7 +54,6 @@
   border-radius: 0.45rem; background: var(--key); color: var(--pale); font: 700 0.95rem/1 var(--display); white-space: nowrap;
 }
 .blocks > b.past { background: var(--c); color: #fff; }
-.blocks > b.out { background: none; box-shadow: inset 0 0 0 2px #4a525d; color: #9fb0bd; }
 .blocks > b.now { background: var(--c); color: #fff; box-shadow: 0 0 0 2px #fff; }
 .blocks svg { width: 1.1em; height: 1.1em; }
 .blocks .steps { display: flex; gap: 0.2rem; }
@@ -251,7 +250,7 @@ kbd { display: inline-block; min-width: 2rem; padding: 0.2rem 0.5rem; border-rad
 .who-is-in h2 .num { font-size: 2.2rem; }
 
 /* ---------------------------------------------------------------- smaller */
-@container control (max-width: 1420px) {
+@container control (max-width: 1460px) {
   /* Only the part you are in stays open. */
   .line-of-time .part:not(.here) .blocks { display: none; }
   .line-of-time .part:not(.here) { align-self: end; padding: 0.42rem 0.6rem; border-radius: 0.45rem; background: var(--key); }
@@ -261,6 +260,7 @@ kbd { display: inline-block; min-width: 2rem; padding: 0.2rem 0.5rem; border-rad
 }
 @container control (max-width: 1180px) {
   .line-of-time .part:not(.here) small span { display: none; }
+  .blocks > b { padding: 0 0.4rem; }
   .blocks .steps { gap: 0.12rem; }
   .blocks .steps i { width: 0.35rem; }
 }

@@ -363,7 +363,7 @@ export const cuesNl: Cues = {
   'done:intra/show': {
     name: 'Level 2: het resultaat',
     say: 'Level 2 zit erop. Onthoud dit: op de dag zelf hoort bij elke MW hier het omgekeerde ergens anders, en de netbeheerder betaalt het verschil.',
-    watch: 'Vergelijk de twee prijzen per MWh, en vraag: waarom is de dag zelf duurder?',
+    watch: 'Vergelijk de twee prijzen per MWh. Is de dag zelf duurder? Vraag waarom.',
     asks: [{ q: 'Waarom dan niet alles met contracten?', a: 'Een verwachting klopt nooit helemaal. En een contract kost ook geld als er niets gebeurt.' }],
   },
 

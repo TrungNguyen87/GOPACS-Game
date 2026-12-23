@@ -97,6 +97,16 @@ export function WallScreen({ session, joinOrigin, online }: { session: Session<S
   // In the trial the picture is a part of the page, and that is as it should be.
   useReports({ at: view.at, visible, full: full || !online, sound: audible || !online, open: status === 'open' }, send);
   useKeys(online ? view.code : null, () => sound.unlock());
+  useEffect(() => {
+    if (online) return;
+    // In the trial nobody has a reason to click on this picture, so any press on the page will do.
+    const unlock = () => sound.unlock();
+    const presses = ['pointerup', 'click', 'keydown'] as const;
+    for (const press of presses) window.addEventListener(press, unlock);
+    return () => {
+      for (const press of presses) window.removeEventListener(press, unlock);
+    };
+  }, [online]);
 
   const click = () => {
     sound.unlock();

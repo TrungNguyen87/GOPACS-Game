@@ -289,7 +289,7 @@ export function OrderPanel(props: PanelProps) {
       <div class="chosen">
         <CustomerRow view={view} place={placeFor(season, action)} action={action}><button type="button" class="btn quiet" onClick={() => choose(true)}>{B.change}</button></CustomerRow>
         <p>{effectOf(view, move!, t).text} {B.order[action](t.f.eur(view.facts!.power))}</p>
-        {switched && <p><b>{B.switched}</b></p>}
+        {switched && <p class="switched"><b>{B.switched}</b></p>}
       </div>
       <PriceForm key={action} view={view} send={send} action={action} live={<Standing view={view} />} onDone={() => change(false)}><BookBars view={view} /></PriceForm>
       {out}

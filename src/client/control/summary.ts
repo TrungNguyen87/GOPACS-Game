@@ -56,7 +56,7 @@ export function inWords(view: ControlView, t: Texts, w: Words): string[] {
       ];
     }
     case 'done/show': {
-      const { level, stars, insight, bill } = view.level!;
+      const { level, stars, insight, bill, earlier } = view.level!;
       const D = t.wall.done;
       const star = (got: boolean | null, name: string, why: string) => (got ? R.star(name) : `${R.noStar(name)} ${got === null ? D.unasked : why}`);
       return [
@@ -64,7 +64,7 @@ export function inWords(view: ControlView, t: Texts, w: Words): string[] {
         star(stars.delivered, D.stars.delivered, D.delivered.no),
         star(stars.understood, D.stars.understood, insight.last === null ? D.unasked : D.understood(pct(insight.last))),
         ...(insight.first !== null && insight.last !== null && level === 'intra' ? [R.votes(pct(insight.first), pct(insight.last))] : []),
-        ...(bill && bill.mwh > 0 ? [R.price(bill.paid / bill.mwh)] : []),
+        ...(bill ? [earlier ? R.prices(earlier.paid / earlier.mwh, bill.paid / bill.mwh) : R.price(bill.paid / bill.mwh)] : []),
       ];
     }
     case 'again/shown': return view.ask!.before === null || view.ask!.after === null ? [] : [R.both(pct(view.ask!.before), pct(view.ask!.after))];

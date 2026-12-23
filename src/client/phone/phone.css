@@ -13,6 +13,9 @@
 }
 /* The flash under a finger: Android's own is blue, which turns the colour of a chosen button into mud. */
 .phone, .phone-page { -webkit-tap-highlight-color: rgb(20 24 28 / 0.14); }
+/* It is a square, which looks wrong around a round button: that one turns darker itself. */
+.phone .margin button { -webkit-tap-highlight-color: transparent; }
+.phone .margin button:active:enabled { background: var(--rule); }
 .phone.ahead { --level: var(--contract); --level-soft: var(--contract-soft); }
 .phone.intra { --level: var(--redispatch); --level-soft: var(--redispatch-soft); }
 /* The last screen has something to take along. */
@@ -297,6 +300,7 @@ a.btn { text-decoration: none; }
 /* A small phone: first the picture gets smaller, then it goes. */
 @container (width < 24.3rem) {
   .ph-head p { gap: 0.5rem; font-size: 0.86rem; }
+  .status { font-size: 0.96rem; }
   .move-grid:not(.big) .customer-row { gap: 0.45rem; }
   .move-grid:not(.big) .tile { width: 2.2rem; height: 2.2rem; }
   .move-grid:not(.big) .customer-name b { font-size: 1.02rem; }
@@ -318,9 +322,12 @@ a.btn { text-decoration: none; }
 }
 @container (height < 42rem) {
   .meet-picture, .meet-picture .city { height: 2.9rem; }
-  /* "Stay out" must be in sight too. */
-  .phone main:has(> .paper) { gap: 0.5rem; }
-  .paper .tile { width: 2.5rem; height: 2.5rem; }
+  /* "Stay out" and the MW that are still needed must be in sight too. */
+  .phone main:has(> :is(.paper, .chosen)) { gap: 0.5rem; }
+  :is(.paper, .chosen) .tile { width: 2.5rem; height: 2.5rem; }
+  .chosen { gap: 0.3rem; padding-block: 0.45rem 0.55rem; font-size: 0.97rem; line-height: 1.25; }
+  .phone main:has(.switched) { padding-top: 0.75rem; }
+  .phone main:has(.switched) .status { display: none; }
   /* With a button below there is less room still. */
   .meet:has(+ .ph-act) .meet-picture { height: 2.2rem; }
   .meet:has(+ .ph-act) .city { display: none; }
@@ -339,9 +346,6 @@ a.btn { text-decoration: none; }
   .look-up:not(:only-child) > svg, .paper + .sum ~ .note span, .standing + .status { display: none; }
   .paper { gap: 0.45rem; padding: 0.6rem 0.75rem; }
   .phone .paper h1 { font-size: 1.25rem; }
-  .chosen .tile { width: 2.5rem; height: 2.5rem; }
-  .phone main:has(> .chosen) { gap: 0.5rem; }
-  .chosen { gap: 0.3rem; padding-block: 0.45rem 0.55rem; font-size: 0.97rem; line-height: 1.25; }
   .ph-act { gap: 0.4rem; padding-block: 0.4rem 0.6rem; }
   .ph-act .btn { min-height: 3.25rem; }
   .sum .price b { font-size: 2.7rem; }

@@ -239,6 +239,7 @@ export const wordsEn = {
     notHeld: 'The line did not hold.',
     metered: (x: number, of: number) => `Delivered: ${num(x)} of ${num(of)}\u00a0MWh.`,
     price: (x: number) => `${eur(x)} per MWh.`,
+    prices: (ahead: number, intra: number) => `${eur(ahead)} per MWh in level 1, ${eur(intra)} in level 2.`,
     star: (name: string) => `Star: ${name}.`,
     noStar: (name: string) => `No star: ${name}.`,
     votes: (before: string, after: string) => `Right: first ${before}, now ${after}.`,

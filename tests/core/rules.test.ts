@@ -359,6 +359,8 @@ describe('what the operator pays', () => {
       expect(level!.stars).toMatchObject({ offers: true, delivered: true });
     }
     expect(review!.bills).toEqual({ ahead: ahead!.bill, intra: intra!.bill });
+    // Level 2 can show what level 1 cost; level 1 has nothing to compare with yet.
+    expect([ahead!.earlier, intra!.earlier]).toEqual([null, ahead!.bill]);
     // Bought on the day itself, the same MWh would have been dearer.
     expect(review!.waited).toBeGreaterThan(review!.bills.ahead!.paid);
   });

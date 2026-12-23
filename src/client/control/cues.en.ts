@@ -363,7 +363,7 @@ export const cuesEn: Cues = {
   'done:intra/show': {
     name: 'Level 2: the result',
     say: 'Level 2 is done. Remember this: on the day itself every MW here needs its opposite elsewhere, and the grid operator pays the difference.',
-    watch: 'Compare the two prices per MWh, and ask: why is the day itself more expensive?',
+    watch: 'Compare the two prices per MWh. Is the day itself more expensive? Ask why.',
     asks: [{ q: 'Then why not use contracts for everything?', a: 'A forecast is never perfect. And a contract also costs money when nothing happens.' }],
   },
 

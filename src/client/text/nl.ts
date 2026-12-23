@@ -425,7 +425,7 @@ export const nl: Texts = {
       held: 'gehouden',
       notHeld: 'niet gehouden',
       bill: 'De netbeheerder betaalde',
-      before: (x) => `Level 1: ${x}`,
+      billPer: 'De netbeheerder betaalde per MWh',
       remember: 'Onthoud dit',
     },
     again: { h: 'Dezelfde vraag als aan het begin', before: 'aan het begin', now: 'nu', who: 'Goede antwoorden van iedereen die beide keren antwoordde' },

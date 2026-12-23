@@ -14,7 +14,7 @@ const SECTIONS: readonly Section[] = ['start', 'ahead', 'intra', 'end'];
 
 /** A round by its number, the rest by one word. */
 export function shortName(block: Block, t: Texts, w: Words): ComponentChildren {
-  if (block.day) return block.nth ?? <s>{t.day[block.day]}</s>;
+  if (block.day) return block.nth;
   if (block.id === 'gate') return t.wall.gate.time;
   if (block.id.startsWith('done:')) return <Sign name="nostar" label={w.sheet.result} />;
   return w.sheet.short[block.id as keyof typeof w.sheet.short];
@@ -27,7 +27,7 @@ export function titleOf(block: Block, t: Texts, w: Words): string {
   return w.sheet.parts[block.id as keyof typeof w.sheet.parts];
 }
 
-/** Everything of the game on one line: parts, rounds, and only the current block opened. A press opens the run sheet. */
+/** Everything that is played on one line: parts, rounds, and only the current block opened. A press opens the run sheet, with what is left out as well. */
 export function Timeline({ view, plan, onOpen }: { view: ControlView; plan: readonly Block[]; onOpen: () => void }) {
   const t = useT();
   const w = useWords();
@@ -36,14 +36,14 @@ export function Timeline({ view, plan, onOpen }: { view: ControlView; plan: read
   return (
     <button type="button" class="line-of-time" onClick={onOpen} title={`${w.sheet.h} (T)`} aria-label={`${w.sheet.h}: ${where(view, plan, t, w)}`}>
       {SECTIONS.map((section) => {
-        const blocks = plan.map((b, i) => ({ b, i })).filter(({ b }) => b.section === section);
+        const blocks = plan.map((b, i) => ({ b, i })).filter(({ b }) => b.section === section && !b.out);
         const inside = plan[here]!.section === section;
         return (
           <span key={section} class={`part ${section}${inside ? ' here' : ''}${blocks.at(-1)!.i < here ? ' past' : ''}`}>
             <small>{section === 'ahead' || section === 'intra' ? <>{t.level[section].n}<span> · {t.level[section].name}</span></> : t.part[section]}</small>
             <span class="blocks">
               {blocks.map(({ b, i }) => (
-                <b key={b.id} class={`${i === here ? 'now' : i < here && !b.out ? 'past' : ''}${b.out ? ' out' : ''}`}>
+                <b key={b.id} class={i === here ? 'now' : i < here ? 'past' : ''}>
                   {shortName(b, t, w)}
                   {i === here && of > 1 && <i class="steps" aria-hidden="true">{Array.from({ length: of }, (_, x) => <i key={x} class={x < n - 1 ? 'past' : x === n - 1 ? 'now' : ''} />)}</i>}
                 </b>

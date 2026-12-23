@@ -236,6 +236,7 @@ export const wordsNl: Words = {
     notHeld: 'De lijn heeft het niet gehouden.',
     metered: (x, of) => `Geleverd: ${num(x)} van ${num(of)}\u00a0MWh.`,
     price: (x) => `${eur(x)} per MWh.`,
+    prices: (ahead, intra) => `${eur(ahead)} per MWh in level 1, ${eur(intra)} in level 2.`,
     star: (name) => `Ster: ${name}.`,
     noStar: (name) => `Geen ster: ${name}.`,
     votes: (before, after) => `Goed: eerst ${before}, nu ${after}.`,

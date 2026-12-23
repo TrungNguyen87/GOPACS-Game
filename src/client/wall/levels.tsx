@@ -58,7 +58,7 @@ export function LevelCard({ view }: SceneProps) {
 export function LevelDone({ view }: SceneProps) {
   const t = useT();
   const D = t.wall.done;
-  const { level, rounds, stars, insight: { first, last }, bill } = view.level!;
+  const { level, rounds, stars, insight: { first, last }, bill, earlier } = view.level!;
   const star = (won: boolean | null, name: string, text: string, more?: string) => (
     <li class={won ? 'won' : ''}>
       <Sign name={won ? 'star' : 'nostar'} />
@@ -86,7 +86,9 @@ export function LevelDone({ view }: SceneProps) {
         ))}
       </ul>
       <div class="done-end">
-        {bill && <p class="done-bill">{D.bill}<b class="num">{t.f.eur(bill.paid)}</b>{t.wall.result.perMwh(bill.paid / bill.mwh)}</p>}
+        {bill && (earlier
+          ? <p class="done-bill both"><span class="what">{D.billPer}</span><span>{t.level.ahead.n}<b class="num">{t.f.eur(earlier.paid / earlier.mwh)}</b></span><span class="now">{t.level.intra.n}<b class="num">{t.f.eur(bill.paid / bill.mwh)}</b></span></p>
+          : <p class="done-bill">{D.bill}<b class="num">{t.f.eur(bill.paid)}</b>{t.wall.result.perMwh(bill.paid / bill.mwh)}</p>)}
         <p class="remember"><b>{D.remember}</b>{headOf(view, t).s}</p>
       </div>
     </section>

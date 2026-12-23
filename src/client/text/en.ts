@@ -441,7 +441,7 @@ export const en = {
       held: 'held',
       notHeld: 'not held',
       bill: 'The grid operator paid',
-      before: (x: string) => `Level 1: ${x}`,
+      billPer: 'The grid operator paid per MWh',
       remember: 'Remember this',
     },
     again: { h: 'The same question as at the start', before: 'at the start', now: 'now', who: 'Right answers of everybody who answered both times' },
