@@ -256,7 +256,7 @@ export const cuesEn: Cues = {
   },
   'debate:late/shown': {
     name: 'Answer: yes, MW for MW',
-    say: 'In level 1 the answer was no. Now it is yes. Who can explain that? … At 06:52 the market was still open, so it found the balance. At 16:00 everybody has bought and sold. What you take away here, you must add somewhere else.',
+    say: 'The day before, the answer was no. Now it is yes. Who can explain that? … Then the market was still open, and it found the balance. Now everybody has bought and sold. What you take away here, you must add somewhere else.',
     watch: 'Stop after the question. Let two or three people answer before you say the rest.',
     agreed: 'Nearly everybody was right at once. Let one of them explain it before you do.',
   },
@@ -304,7 +304,7 @@ export const cuesEn: Cues = {
   'hold:eagles/run': {
     name: 'Delivery',
     say: 'Thumbs ready… and hold! Both sides, together!',
-    watch: 'Look at the scales: when one side lets go, the country tips over.',
+    watch: 'Keep both numbers up. When one side lets go, the country is out of balance.',
   },
   'result:eagles/show': {
     name: 'The meter',
@@ -377,7 +377,7 @@ export const cuesEn: Cues = {
   'done:intra/show': {
     name: 'Level 2: the result',
     say: 'Level 2 is done. Remember this: once the day-ahead market has closed, every MW here needs its opposite elsewhere, and the grid operator pays the difference.',
-    watch: 'Compare the two prices per MWh. Is the day itself more expensive? Ask why.',
+    watch: 'Compare the price with level 1. Is the day itself more expensive? Ask why.',
     asks: [
       { q: 'Why is the day itself more expensive?', a: 'With a contract one company changes its plan before the market closes. On the day itself two must act, and it has to be worth it for both.' },
       { q: 'Then why not use contracts for everything?', a: 'A forecast is never perfect. And a contract also costs money when nothing happens.' },
@@ -445,7 +445,7 @@ export const cuesEn: Cues = {
   'final/names': {
     name: 'Who stood out',
     say: 'Three ways to be good at this. A round of applause!',
-    watch: 'Read the names aloud. They are on this screen.',
+    watch: 'Read the names aloud from this screen. If there are more than three, the big screen only shows how many.',
   },
   'debrief/clocks': {
     name: 'Talk: one question, two answers',

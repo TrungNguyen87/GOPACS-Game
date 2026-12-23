@@ -1,4 +1,4 @@
-import { contractCost, orderCost, orderOffers, offerId, outcomeOf, seatOf, shareOf, ticketsOf } from './engine';
+import { contractCost, orderCost, orderOffers, offerId, outcomeOf, ownQuarters, seatOf, ticketsOf } from './engine';
 import { fillInOrder, meritOrder } from './market';
 import { QUESTIONS, type QuestionId } from './questions';
 import { DAYS, type Action, type DayId, type Level, type Season } from './scenario';
@@ -116,11 +116,11 @@ export function orderResult(s: State, dayId: DayId, seat: number): OrderResult |
   return chance(less) >= chance(more) ? less : more;
 }
 
-/** Average delivered part over the hours of one day. Null for a day without any, or when the computer had to hold the button. */
+/** The part of the quarter-hours that this player delivered. What the computer held for a phone that was gone does not count, for or against. Null when nothing is left. */
 export function deliveredShare(s: State, dayId: DayId, seat: number): number | null {
   const day = s.days[dayId];
-  const tickets = day?.meter && !day.helped.includes(seat) ? ticketsOf(s, dayId, seat) : [];
-  return tickets.length === 0 ? null : tickets.reduce((sum, t) => sum + shareOf(day!, seat, t.i), 0) / tickets.length;
+  const mine = day?.meter ? ticketsOf(s, dayId, seat).flatMap((t) => ownQuarters(day, seat, t.i)).filter((ok) => ok !== null) : [];
+  return mine.length === 0 ? null : mine.filter(Boolean).length / mine.length;
 }
 
 export interface Tally {
@@ -134,6 +134,9 @@ export interface Tally {
   ofItems: number;
 }
 
+/** The step in which somebody came in had already begun. It only counts for them when they did something in it. */
+export const countsFor = (player: Player, decided: number, did: boolean): boolean => decided > player.since || (decided === player.since && did);
+
 /**
  * Adds up what has been revealed so far, in the whole game or in one level; `shown` tells
  * whether the result of a beat may be known. Only decisions this player could still take count.
@@ -141,15 +144,15 @@ export interface Tally {
 export function tallyOf(s: State, script: readonly Beat[], player: Player, shown: (index: number) => boolean, level: Level | null = null): Tally {
   const tally: Tally = { market: { got: 0, of: 0 }, know: { got: 0, of: 0 }, deliver: { got: 0, of: 0 }, score: 0, items: 0, ofItems: 0 };
   const decidedAt = (id: string) => script.findIndex((b) => b.id === id);
-  const add = (item: Item, decided: number, got: number, of: number) => {
+  const add = (item: Item, decided: number, did: boolean, got: number, of: number) => {
     tally.ofItems++;
-    if (decided < player.since) return;
+    if (!countsFor(player, decided, did)) return;
     item.got += got;
     item.of += of;
     tally.items++;
   };
   const addBid = (r: BidResult | null, decided: number) => {
-    if (r) add(tally.market, decided, r.points ?? 0, r.points === null ? 0 : POINTS.bid);
+    if (r) add(tally.market, decided, r.price !== null, r.points ?? 0, r.points === null ? 0 : POINTS.bid);
   };
   script.forEach((beat, index) => {
     if (!shown(index) || (level && beat.section !== level)) return;
@@ -160,14 +163,15 @@ export function tallyOf(s: State, script: readonly Beat[], player: Player, shown
     } else if (beat.kind === 'question' || beat.kind === 'debate' || beat.kind === 'again') {
       // In a part that was skipped nobody has been asked anything.
       const picks = s.answers[answerKey(beat)] ?? {};
-      if (Object.keys(picks).length > 0) add(tally.know, index, answerPoints(beat.q!, picks[player.id]), POINTS.right);
+      const pick = picks[player.id];
+      if (Object.keys(picks).length > 0) add(tally.know, index, pick !== undefined, answerPoints(beat.q!, pick), POINTS.right);
     } else if (beat.kind === 'hold') {
       const share = deliveredShare(s, beat.day!, player.seat);
-      if (share !== null) add(tally.deliver, index, POINTS.deliver * share, POINTS.deliver);
+      if (share !== null) add(tally.deliver, index, share > 0, POINTS.deliver * share, POINTS.deliver);
       const guess = s.answers[guessKey(beat.day!)]?.[player.id];
       const outcome = outcomeOf(s, beat.day!);
       // A round that was cut short before the delivery proves nobody right or wrong.
-      if (guess !== undefined && outcome) add(tally.know, index, (guess === 0) === outcome.ok ? POINTS.guess : 0, POINTS.guess);
+      if (guess !== undefined && outcome) add(tally.know, index, true, (guess === 0) === outcome.ok ? POINTS.guess : 0, POINTS.guess);
     }
   });
   const got = tally.market.got + tally.know.got + tally.deliver.got;

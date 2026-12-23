@@ -115,7 +115,7 @@ export const nl: Texts = {
       why: () => 'De veiling levert een contract op. De afroep komt later: vóór\u00a007:00 uur, de dag ervoor.',
     },
     opposite: {
-      ask: () => 'Vandaag krijgt een bakkerij geld om minder stroom te verbruiken. Moet er op dat moment ergens anders ook iets gebeuren?',
+      ask: () => 'Het is 16:00 uur. De netbeheerder betaalt een bakkerij om vanavond minder stroom te verbruiken. Moet er op dat moment ergens anders ook iets gebeuren?',
       options: () => ['Ja, iemand moet meer verbruiken', 'Ja, iemand moet ook minder verbruiken', 'Nee, minder verbruiken is genoeg', 'Dat weet ik nog niet'],
       why: () => 'Iedereen heeft voor vandaag al gekocht en verkocht, en het land was in balans. Dus bij elke MW minder hier hoort het omgekeerde ergens anders.',
     },
@@ -207,7 +207,7 @@ export const nl: Texts = {
       ],
       intra: [
         { name: '12:00 dag ervoor', sub: 'day-aheadmarkt dicht' },
-        { name: 'Redispatch', sub: 'dag ervoor, vanaf 15:00' },
+        { name: 'Redispatch', sub: 'vanaf 15:00 de dag ervoor' },
         { name: 'Orders', sub: 'tot 45 min ervoor' },
         { name: 'Leveren', sub: 'op jouw uur' },
         { name: 'Meter', sub: 'per kwartier' },
@@ -431,7 +431,7 @@ export const nl: Texts = {
         ahead: { yes: 'Genoeg biedingen voor de hele flexvraag.', no: 'Te weinig biedingen voor de hele flexvraag.' },
         intra: { yes: 'Elke keer genoeg orders aan beide kanten.', no: 'Niet elke keer genoeg orders aan beide kanten.' },
       },
-      delivered: { yes: 'Minstens negen tiende van wat was beloofd, is geleverd.', no: 'Niet alles wat was beloofd, is geleverd.', none: 'Er was niets beloofd.' },
+      delivered: { yes: 'Minstens negen tiende van wat was beloofd, is geleverd.', no: 'In minstens één uur is minder dan negen tiende geleverd.', none: 'Er was niets beloofd.' },
       understood: (part) => `${part} wist of iemand ergens anders meer moest verbruiken.`,
       unasked: 'De belangrijkste vraag is overgeslagen.',
       held: 'gehouden',
@@ -571,8 +571,11 @@ export const nl: Texts = {
       auction: 'Welke belofte helpt Kadijk nu?',
       order: 'Wat bied je aan?',
       effect: {
-        worse: (from, to) => `Zo wordt het erger: ${num(from)} wordt ${num(to)}\u00a0MW.`,
-        better: (from, to) => `Ja! ${num(from)} wordt ${num(to)}\u00a0MW. Samen kom je er.`,
+        worse: {
+          winter: (from, to) => `Zo wordt het erger: van ${num(from)} naar ${num(to)}\u00a0MW op de kabel.`,
+          summer: (from, to) => `Zo wordt het erger: er moet nog meer zonnestroom weg. Van ${num(from)} naar ${num(to)}\u00a0MW op de kabel.`,
+        },
+        better: (from, to) => `Ja! Van ${num(from)} naar ${num(to)}\u00a0MW op de kabel. Samen kom je er.`,
         nothing: 'Hemweg heeft een eigen kabel. In Kadijk verandert er niets.',
         wrongSide: { less: 'Kadijk verbruikt minder, dus ergens anders moet iemand juist meer verbruiken.', more: 'Kadijk verbruikt meer, dus ergens anders moet iemand juist minder verbruiken.' },
         solves: 'Dit ontlast de kabel.',
@@ -640,8 +643,10 @@ export const nl: Texts = {
     judge: {
       free: 'Er deden te weinig anderen mee: elke prijs was goed geweest.',
       even: (x) => `Er deden te weinig anderen mee: zelfs ${x} was goed geweest.`,
+      evenGet: (x) => `Er deden te weinig anderen mee: je had zelfs ${x} kunnen krijgen om meer te verbruiken.`,
       exact: 'Precies goed: met geen andere prijs had je meer verdiend.',
       part: (x, mw) => `Voor ${x} had GOPACS ${num(mw)}\u00a0MW van je order gebruikt. Dan had je meer verdiend.`,
+      partGet: (x, mw) => `Je had ook ${x} kunnen vragen om meer te verbruiken: dan had GOPACS ${num(mw)}\u00a0MW gebruikt, en had je meer verdiend.`,
       could: {
         bid: (x) => `Je had ${x} kunnen vragen: zonder jou waren de goedkopere niet genoeg.`,
         sell: (x) => `Je had ${x} kunnen vragen: zonder jou waren de goedkopere niet genoeg.`,
@@ -660,6 +665,7 @@ export const nl: Texts = {
       },
       unlucky: 'De kosten van je klant waren deze keer te hoog. Daar kon je niets aan doen.',
       stayed: (x) => `Met een prijs van ${x} had je mee kunnen doen.`,
+      stayedGet: (x) => `Je had zelfs ${x} kunnen krijgen om meer te verbruiken.`,
       stayedRight: 'Met jouw klanten viel er niets te verdienen.',
       empty: 'Niemand is gekozen: er was niemand aan de andere kant.',
       short: (mw, need) => `Aan je prijs lag het niet: aan de andere kant was er maar ${num(mw)} van de ${num(need)}\u00a0MW.`,
@@ -694,6 +700,7 @@ export const nl: Texts = {
       wrong: 'Helaas',
       answer: 'Het goede antwoord:',
       none: 'Geen antwoord deze keer',
+      first: 'Je eerste stem telt.',
       talk: 'Overtuig je buur!',
       yours: 'Jij zei',
       again: 'Stem opnieuw',

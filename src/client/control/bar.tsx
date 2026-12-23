@@ -3,9 +3,8 @@ import { HOUR_MS } from '../../core/engine';
 import type { ClientMsg } from '../../core/protocol';
 import type { ControlView } from '../../core/view';
 import { Sign } from '../art/icons';
-import { heldIn, hourAt, isEnough } from '../reads';
 import { useT, type Texts } from '../text/lang';
-import { useNow, useSecondsLeft } from '../ui/controls';
+import { useSecondsLeft } from '../ui/controls';
 import { canLengthen, clockFace, faceOf, isDelivering, minSec, needsTwo, timeLeft, type Face } from './next';
 import { useWords } from './words';
 import type { Words } from './words.en';
@@ -93,7 +92,7 @@ export function Bar({ view, connected, serverNow, send, next }: {
   const holdsBack = view.itself && view.reading && clock.does === 'pause';
   const status = statusOf(view, useT(), w);
   // Nobody has to do anything: then only the way on matters.
-  const calm = connected && !canLengthen(view) && !isDelivering(view) && !status;
+  const calm = connected && !canLengthen(view) && !status;
   return (
     <footer class={`control-bar${holdsBack ? ' auto' : ''}${calm ? ' calm' : ''}`}>
       <button
@@ -109,7 +108,7 @@ export function Bar({ view, connected, serverNow, send, next }: {
       <button type="button" class="ctl-key longer" disabled={!canLengthen(view) || !connected} onClick={() => send({ t: 'longer', at: view.at, left: timeLeft(view, serverNow()) })}>{w.longer}</button>
       {!connected
         ? <p class="status warning" role="alert"><Sign name="warn" /> {w.lost}</p>
-        : isDelivering(view) ? <Delivering view={view} serverNow={serverNow} /> : <Status {...status} />}
+        : <Status {...status} />}
       <button type="button" class={`next ${face.tone}`} aria-disabled={next.resting} onClick={next.press}>
         {face.fills && <Fill view={view} serverNow={serverNow} />}
         <span><b>{face.big}</b>{face.small && <small>{face.small}</small>}</span>
@@ -144,28 +143,6 @@ export function statusOf(view: ControlView, t: Texts, w: Words): Told | null {
   const few = waiting.length <= NAMES;
   lines.unshift(waiting.length === 0 ? w.everybody : over ? (few ? w.notDone(waiting) : w.notDoneN(waiting.length)) : few ? w.waiting(waiting) : w.busy(waiting.length));
   return { big: t.frame.ready(done.n, done.of), small: lines.join(' · ') };
-}
-
-/** The delivery in words: what the big screen counts, for whoever stands with their back to it. */
-export function toldAt(view: ControlView, now: number, t: Texts, w: Words): Told {
-  const R = w.results;
-  const hours = view.hold!;
-  const first = hours[0]!;
-  if (now < first.startsAt) return { big: String(Math.max(1, Math.ceil((first.startsAt - now) / 1000))), small: t.wall.hold.soon };
-  const hour = hourAt(hours, now);
-  const big = t.f.clock(hour.hour);
-  if (hour.why === 'quiet') return { big, small: R.wait };
-  if (now < hour.startsAt) return { big, small: t.wall.hold.soon };
-  const { relief, counter } = heldIn(hour, now);
-  const enough = isEnough(relief, hour.need);
-  const text = hour.why === 'redispatch' ? `${R.inside(relief, hour.need)} ${R.outside(counter, hour.need)}`
-    : hour.why === 'tennet' ? (enough ? R.doneTennet : R.toGoTennet(hour.need - relief))
-      : enough ? R.below : R.above(hour.need - relief);
-  return { big, small: now < hour.startsAt + HOUR_MS ? R.hold(text) : text };
-}
-
-function Delivering({ view, serverNow }: { view: ControlView; serverNow: () => number }) {
-  return <Status {...toldAt(view, useNow(serverNow, 200), useT(), useWords())} />;
 }
 
 /** When this step is over; during delivery that is the end of the last hour. */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Lang } from '../../core/protocol';
+import type { Cover } from '../../core/state';
 import type { ControlView } from '../../core/view';
 import { Sign } from '../art/icons';
 import { connectTo, useJoinOrigin } from '../room';
@@ -12,7 +13,7 @@ import { Bar, useNext } from './bar';
 import { CueCard, LobbyCard } from './cue';
 import { nameOf } from './cues';
 import { Drawer, Jumps, Key, Lend, More, People, RunSheet, type DrawerName } from './drawer';
-import { canLengthen, clockDoes, timeLeft } from './next';
+import { canLengthen, clockDoes, coverFor, isDelivering, timeLeft } from './next';
 import { planOf } from './plan';
 import { Setup, WhoIsIn } from './setup';
 import { DoneAt, ModeSwitch, ShortLine, ThisRound, Timeline } from './timeline';
@@ -164,7 +165,7 @@ function Desk({ session, joinOrigin, online, lang, onLang }: Props) {
   const lobby = view.kind === 'lobby';
   // Without a big screen there is nothing to copy yet, and nothing to talk about.
   const ready = !lobby || !online || view.screens.n > 0;
-  const cover = (what: 'join' | 'break') => send({ t: 'cover', what: view.cover === what ? null : what });
+  const cover = (key: Cover) => send({ t: 'cover', what: coverFor(view, key) });
   const toggle = (name: DrawerName) => setOpen(open === name ? null : name);
 
   useKeys(view.code, (key) => {
@@ -203,7 +204,7 @@ function Desk({ session, joinOrigin, online, lang, onLang }: Props) {
         </header>
         <div class="control-middle">
           <main>
-            {lobby ? <Setup view={view} lang={lang} onLang={onLang} send={send} joinOrigin={joinOrigin} online={online} onLend={() => setOpen('lend')} /> : <Safe at={shown(view)}><CueCard view={view} lang={lang} online={online} /></Safe>}
+            {lobby ? <Setup view={view} lang={lang} onLang={onLang} send={send} joinOrigin={joinOrigin} online={online} onLend={() => setOpen('lend')} /> : <Safe at={shown(view)}><CueCard view={view} lang={lang} online={online} serverNow={serverNow} /></Safe>}
           </main>
           <aside>
             {online && ready && <WallStatus view={view} send={send} nameOf={named} />}
@@ -213,8 +214,8 @@ function Desk({ session, joinOrigin, online, lang, onLang }: Props) {
               <div class="quick">
                 <Key sign="list" name={w.sheet.h} onPress={() => toggle('sheet')} />
                 <Key sign="people" name={w.people.h(view.people.length)} onPress={() => toggle('people')} />
-                <Key sign="qr" name={view.cover === 'join' ? w.join.off : w.join.on} on={view.cover === 'join'} onPress={() => cover('join')} />
-                <Key sign="cup" name={view.cover === 'break' ? w.pauseCover.off : w.pauseCover.on} on={view.cover === 'break'} onPress={() => cover('break')} />
+                <Key sign="qr" name={view.cover === 'join' ? w.join.off : w.join.on} on={view.cover === 'join'} disabled={isDelivering(view)} onPress={() => cover('join')} />
+                <Key sign="cup" name={view.rest ? w.pauseCover.off : w.pauseCover.on} on={view.rest} disabled={isDelivering(view)} onPress={() => cover('break')} />
               </div>
             )}
             {!lobby && <ThisRound view={view} plan={plan} nameOf={named} />}

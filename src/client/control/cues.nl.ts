@@ -256,7 +256,7 @@ export const cuesNl: Cues = {
   },
   'debate:late/shown': {
     name: 'Antwoord: ja, MW voor MW',
-    say: 'In level 1 was het antwoord nee. Nu is het ja. Wie kan dat uitleggen? … Om 06:52 uur was de markt nog open, en die vond de balans. Om 16:00 uur heeft iedereen al gekocht en verkocht. Wat je hier weghaalt, moet er ergens anders bij.',
+    say: 'De dag ervoor was het antwoord nee. Nu is het ja. Wie kan dat uitleggen? … Toen was de markt nog open, en die vond de balans. Nu heeft iedereen al gekocht en verkocht. Wat je hier weghaalt, moet er ergens anders bij.',
     watch: 'Stop na de vraag. Laat twee of drie mensen antwoorden voordat je de rest zegt.',
     agreed: 'Bijna iedereen had het meteen goed. Laat een van hen het uitleggen voordat jij het doet.',
   },
@@ -304,7 +304,7 @@ export const cuesNl: Cues = {
   'hold:eagles/run': {
     name: 'Leveren',
     say: 'Duimen klaar… en houd vast! Beide kanten, samen!',
-    watch: 'Kijk naar de weegschaal: laat één kant los, dan raakt het land uit balans.',
+    watch: 'Houd beide getallen hoog. Laat één kant los, dan raakt het land uit balans.',
   },
   'result:eagles/show': {
     name: 'De meter',
@@ -377,7 +377,7 @@ export const cuesNl: Cues = {
   'done:intra/show': {
     name: 'Level 2: het resultaat',
     say: 'Level 2 zit erop. Onthoud dit: is de day-aheadmarkt dicht, dan hoort bij elke MW hier het omgekeerde ergens anders, en de netbeheerder betaalt het verschil.',
-    watch: 'Vergelijk de twee prijzen per MWh. Is de dag zelf duurder? Vraag waarom.',
+    watch: 'Vergelijk de prijs met level 1. Is de dag zelf duurder? Vraag waarom.',
     asks: [
       { q: 'Waarom is de dag zelf duurder?', a: 'Bij een contract past één bedrijf zijn plan aan vóór de markt sluit. Op de dag zelf moeten er twee iets doen, en het moet voor beide lonen.' },
       { q: 'Waarom dan niet alles met contracten?', a: 'Een verwachting klopt nooit helemaal. En een contract kost ook geld als er niets gebeurt.' },
@@ -445,7 +445,7 @@ export const cuesNl: Cues = {
   'final/names': {
     name: 'Wie er opvielen',
     say: 'Drie manieren om hier goed in te zijn. Applaus!',
-    watch: 'Lees de namen voor. Ze staan ook op dit scherm.',
+    watch: 'Lees de namen voor van dit scherm. Zijn het er meer dan drie, dan toont het grote scherm alleen hoeveel.',
   },
   'debrief/clocks': {
     name: 'Praat: één vraag, twee antwoorden',

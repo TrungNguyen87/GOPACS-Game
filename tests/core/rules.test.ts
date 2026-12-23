@@ -841,11 +841,11 @@ describe('holding the line', () => {
     anna.send({ t: 'hold', down: true });
     until(evening + 1000);
     world.restart();
-    // The phone keeps reporting while the finger is down.
+    // The phone keeps reporting while the finger is down. Up to here the computer has held the button.
     anna.send({ t: 'hold', down: true });
     until(evening + HOUR_MS);
     anna.send({ t: 'hold', down: false });
-    expect(read()).toBe('0111');
+    expect(read()).toBe('1111');
   });
 });
 

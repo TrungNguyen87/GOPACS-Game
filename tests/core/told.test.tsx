@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { statusOf, toldAt } from '../../src/client/control/bar';
+import { statusOf } from '../../src/client/control/bar';
 import { losesOf } from '../../src/client/control/drawer';
 import { timeLeft } from '../../src/client/control/next';
+import { liveAt } from '../../src/client/control/summary';
 import { wordsEn as w } from '../../src/client/control/words.en';
 import { en as t } from '../../src/client/text/en';
 import { HOUR_MS } from '../../src/core/engine';
@@ -63,16 +64,19 @@ describe('a delivery, for somebody who stands with their back to the big screen'
     const [quiet, own] = host.view!.hold!;
     const at = (ms: number) => {
       world.pass(ms - world.now);
-      return toldAt(host.view!, world.now, t, w);
+      return liveAt(host.view!, world.now, t, w);
     };
-    expect(at(quiet!.startsAt - 2500).big).toBe('3');
-    expect(at(quiet!.startsAt + 1000)).toEqual({ big: '19:00', small: w.results.wait });
-    expect(at(own!.startsAt - 500)).toEqual({ big: '20:00', small: t.wall.hold.soon });
-    expect(at(own!.startsAt + 300).small).toMatch(/^Hold! Still \d+\u00a0MW above the line\.$/);
+    expect(at(quiet!.startsAt - 2500)).toEqual({ big: '3', quarter: null, lines: [t.wall.hold.soon] });
+    expect(at(quiet!.startsAt + 1100)).toEqual({ big: '19:00', quarter: 2, lines: [w.results.wait] });
+    expect(at(own!.startsAt - 500)).toEqual({ big: '20:00', quarter: 0, lines: [t.wall.hold.soon] });
+    expect(at(own!.startsAt + 300)).toMatchObject({ quarter: 1, lines: [expect.stringMatching(/^Hold! Still \d+\u00a0MW above the line\.$/)] });
     for (const p of phones) if (p.view!.tickets.length > 0) p.send({ t: 'hold', down: true });
-    expect(at(own!.startsAt + 900).small).toBe('Hold! Below the line.');
+    expect(at(own!.startsAt + 900)).toMatchObject({ quarter: 1, lines: ['Hold! Below the line.'] });
+    expect(at(own!.startsAt + HOUR_MS - 100)).toMatchObject({ quarter: 4 });
     // After the last hour nobody has to hold any more.
-    expect(at(own!.startsAt + HOUR_MS + 100).small).not.toMatch(/^Hold!/);
+    const after = at(own!.startsAt + HOUR_MS + 100);
+    expect(after.quarter).toBe(5);
+    expect(after.lines[0]).not.toMatch(/^Hold!/);
   });
 
   it('has both sides in level 2', () => {
@@ -84,7 +88,7 @@ describe('a delivery, for somebody who stands with their back to the big screen'
     world.pass(hour.startsAt + 200 - world.now);
     for (const p of phones) if (p.view!.tickets[0]?.action === 'less') p.send({ t: 'hold', down: true });
     world.pass(300);
-    expect(toldAt(host.view!, world.now, t, w).small).toMatch(/^Hold! Kadijk: (\d+) of \1\u00a0MW\. Elsewhere: 0 of \d+\u00a0MW\.$/);
+    expect(liveAt(host.view!, world.now, t, w).lines).toEqual([expect.stringMatching(/^Hold! Kadijk: (\d+) of \1\u00a0MW\.$/), expect.stringMatching(/^Elsewhere: 0 of \d+\u00a0MW\.$/)]);
   });
 });
 

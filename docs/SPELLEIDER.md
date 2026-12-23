@@ -76,7 +76,8 @@ Een gemiste ster is geen ramp. Het grote scherm vertelt waarom hij ontbreekt, en
 | 45 minuten | en een zonnige zondag | en de wolken blijven weg | en nog eens de vragen van voor de start |
 | 60 minuten | hetzelfde | en kouder dan verwacht | en nog drie gesprekskaarten |
 
-Deze tijden zijn schattingen: niemand heeft ze nog met een echte groep gemeten. Kies de eerste keer een spel dat korter duurt dan de tijd die je hebt.
+Deze tijden zijn schattingen voor een spel met de hand: niemand heeft ze nog met een echte groep gemeten. Kies de eerste keer een spel dat korter duurt dan de tijd die
+je hebt. Een automatisch spel duurt ongeveer een derde korter.
 
 Eén ronde wordt alleen gespeeld als je die zelf kiest: *TenneT belt ook* in level 1, ongeveer drie minuten. Die is interessant voor mensen
 die met deze contracten werken.
@@ -111,7 +112,8 @@ Is iedereen er? Druk op **Start**, en druk nog een keer om te bevestigen. Wie la
 
 1. **De tijdlijn.** Waar je bent in de twee levels, wat er nog komt en wanneer je klaar bent. Klik erop voor het draaiboek.
 2. **De kaart bij deze stap.** Bovenaan wat je kunt **zeggen**, gerust in je eigen woorden. Daaronder wat de zaal **ziet**, waar je **voorzichtig** mee bent, waar
-   je op **let**, en antwoorden op vragen die mensen kunnen stellen. Het goede antwoord is aangegeven.
+   je op **let**, en antwoorden op vragen die mensen kunnen stellen. Het goede antwoord is aangegeven. Tijdens het leveren telt de kaart
+   in grote cijfers mee: het uur, de vier kwartieren, en of de lijn het houdt.
 3. **Het grote scherm in het klein.** Je hoeft je dus nooit om te draaien. Hier komt een waarschuwing als het grote scherm niet open is, achter een ander venster zit
    of geen geluid heeft.
 4. **De klok**, met *Pauze* en *+20 s*. Ernaast zie je wie er nog bezig is.
@@ -135,8 +137,10 @@ overgaan, het leveren en de beurten van *Leg het uit aan je buur* gaan altijd va
 
 ### Wat je altijd kunt doen
 
+Alleen tijdens het leveren moet je even wachten: dat duurt ongeveer een kwart minuut.
+
 - **Pauze.** De klok staat stil, ook op de telefoons.
-- **+20 s.** Ook als de tijd net om is: dan gaan de telefoons weer open.
+- **+20 s.** Leid je met de hand? Dan ook als de tijd net om is: de telefoons gaan weer open. Een automatisch spel is dan al verder.
 - **Eerder verdergaan.** Zijn er nog mensen bezig, dan vraagt *Verder* je om twee keer te drukken.
 - **Een ronde of level afronden.** Klik op de tijdlijn, of druk op T. Onder *Te weinig tijd?* ga je meteen naar de volgende ronde of naar het resultaat van het
   level. Je ziet hoeveel tijd dat scheelt. Je kunt niet terug.
@@ -154,6 +158,11 @@ overgaan, het leveren en de beurten van *Leg het uit aan je buur* gaan altijd va
 Je kunt level 1 ook vandaag spelen en level 2 een andere keer. Stop de eerste keer bij **Level 1: het resultaat**. Een spel wordt 24 uur na het openen gewist, dus open op de dag
 van level 2 een nieuw spel: druk op *Start*, open het draaiboek en kies *Sla de rest van dit deel over*. Laat iedereen de eigen twee klanten lezen, en druk op *Verder*. Open nu het draaiboek opnieuw en kies
 *Rond level 1 nu af*. De deur slaat dicht, en level 2 begint.
+
+Het nieuwe spel weet niets van de eerste les. Schrijf dus bij **Level 1: het resultaat** twee getallen op: hoeveel mensen het antwoord wisten, en de prijs per MWh.
+In level 2 vergelijk je daarmee.
+
+### Toetsen
 
 | Toets | |
 |---|---|
@@ -212,7 +221,7 @@ voordat je op *Verder* drukt, want de klok begint meteen te lopen.
 | **De meter** | Zien wat er is gemeten | Alleen wat is gemeten, wordt betaald |
 
 **TenneT belt ook**, een extra ronde als je die kiest: **23:41 uur, TenneT belt**, **06:52 uur, je eigen netbeheerder belt** en **Twee berichten**. Dan
-**Vraag: welk bericht telt?** en **Antwoord: het laatste**. Dezelfde bedrijven leveren, nu in twee uren: **Duimen klaar**, **Leveren** en **De meter**.
+**Vraag: welk bericht telt?** en **Antwoord: het laatste**. Wie wordt afgeroepen, levert deze keer in twee uren: **Duimen klaar**, **Leveren** en **De meter**.
 
 **Een zonnige zondag**
 
@@ -239,7 +248,7 @@ level 2 begint.
 | **Antwoord: ja, MW voor MW** | Eerst vertellen waarom ze van mening zijn veranderd | Iedereen heeft al gekocht en verkocht. Wat hier weggaat, moet ergens anders terugkomen |
 | **Level 2: doel en acties** en **Voorbeeld: twee orders** | Lezen | Nu is ook het tweede doel bekend. De bakkerij verkoopt haar stroom terug, de kas koopt die, en de netbeheerder betaalt het verschil |
 | **Orders plaatsen** | Een klant kiezen, MINDER of MEER, en een prijs. Wijzigen mag tot de tijd om is | Het grote scherm laat zien wat er aan elke kant ontbreekt |
-| **Stap 1: verkopers in Kadijk** en **Stap 2: kopers ergens anders** | Zien of hun order wordt gebruikt | De goedkoopste verkopers en de beste kopers eerst, met aan beide kanten evenveel MW |
+| **Stap 1: verkopers in Kadijk** en **Stap 2: kopers ergens anders** | Zien of hun order wordt gebruikt | De verkopers die het minst vragen en de kopers die het meest betalen, gaan voor, met aan beide kanten evenveel MW |
 | **Vraag: wat betaalt de netbeheerder?** en **Antwoord: het verschil** | Een antwoord kiezen | Dat verschil heet de spread |
 | **Zoek je partner** en **Leveren** | Naar hun partner zwaaien, en de knop vasthouden in hetzelfde uur | Laat één kant los, dan komt de kabel of het land in de problemen |
 | **De meter** | Zien wat er is gemeten, en wat een MWh kostte | Vergelijk dat met level 1 |
@@ -263,7 +272,7 @@ Vraag: *waarom is de dag zelf duurder?* Het antwoord staat bij de [vragen hieron
 | **Dezelfde vraag: wat zit er vol?** (**Antwoord: één kabel**), **Dezelfde vraag: wat win je?** (**Antwoord: een contract**) en **Dezelfde vraag: en ergens anders?** (**Antwoord: de balans**) | De drie vragen van voor de start nog eens beantwoorden | Je ziet wat de zaal toen antwoordde, en nu |
 | **Telefoons weg, maak tweetallen**, dan **Links legt uit**, **Wat is er vergeten?**, **Rechts legt uit**, **Wat is er vergeten?** | GOPACS aan elkaar uitleggen, elk 45 seconden. De luisteraar tikt aan wat ontbrak | Wat je hardop zegt, blijft hangen |
 | **Wat de zaal zei** | Zien wat het minst is gezegd | Begin het gesprek daar |
-| **Wat deze zaal deed** en **Wie er opvielen** | Klappen | Eerst het resultaat van de zaal, dan de namen van drie spelers die ergens goed in waren. Niemand wordt als slechtste getoond |
+| **Wat deze zaal deed** en **Wie er opvielen** | Klappen | Eerst het resultaat van de zaal, dan wie het best was in prijzen, in inzicht en in leveren. Meer mensen kunnen samen eerste zijn. Niemand wordt als slechtste getoond |
 
 Dan komen de gesprekskaarten. Stel de vraag, wacht tot twee of drie mensen iets hebben gezegd, en druk pas dan op *Verder* voor ons antwoord. De eerste twee en de laatste zijn
 er altijd, de andere alleen in een spel van 60 minuten:
@@ -325,7 +334,7 @@ Een spel wordt 24 uur na het openen gewist, met alles wat erin zit, maar nooit t
 per kwartier.
 
 **Spelregels:** alle bedrijven en prijzen, een veiling van 75 seconden, achteraf elkaars biedingen zien, meer winnaars die elk de prijs krijgen die ze vroegen, en de laagste prijs die wint zodra een bod past. In
-het echt kan het 14 dagen duren voordat je iets hoort, zie je de andere biedingen niet, en is niet openbaar hoe ze worden gewogen. In het spel houdt de lijn het ook als negen tiende is geleverd. En de twee levels
+het echt kan het 14 dagen duren voordat je iets hoort, zie je de andere biedingen niet, en is niet openbaar hoe ze worden gewogen. In het spel houdt de lijn het ook als negen tiende is geleverd van wat nodig is. En de twee levels
 komen na elkaar: in het echt bestaan contracten en redispatch naast elkaar, elke dag.
 
 De [ontwerpnotities](DESIGN.md) van het project (docs/DESIGN.md, in het Engels) noemen elke vereenvoudiging, met bronnen.

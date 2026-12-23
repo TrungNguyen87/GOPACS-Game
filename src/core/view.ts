@@ -1,7 +1,7 @@
 import { pairOfSeat, type CustomerKind, type Pair } from './customers';
 import {
   billAtCost, bookOf, cableOf, chartOf, contractBids, contractCost, customerOf, GOOD_ENOUGH, hourStart, orderCost,
-  outcomeOf, pressCounts, quartersOf, requestOf, seatOf, shareOf, shareSoFar, tanks, ticketsOf, waitingPrice,
+  outcomeOf, ownQuarters, pressCounts, quartersOf, requestOf, seatOf, shareOf, shareSoFar, startsLater, tanks, ticketsOf, waitingPrice,
   type Book, type Chart, type DayOutcome, type Ticket,
 } from './engine';
 import { meritOrder, misfit, type Misfit } from './market';
@@ -9,7 +9,7 @@ import type { Lang, Signal } from './protocol';
 import { CHECKS, QUESTIONS, type CheckId, type QuestionId } from './questions';
 import { DAY_IDS, DAYS, helpingMove, MOVES, placeFor, POWER_PRICE, SEASONS, type Action, type Area, type DayId, type HourWhy, type Level, type Season } from './scenario';
 import { TURNS, type Beat, type Kind, type Parts, type Section, type Turn } from './script';
-import { answerKey, answerPoints, contractResult, deliveredShare, guessKey, orderResult, POINTS, tallyOf, tapKey, type BidResult, type OrderResult, type Tally } from './score';
+import { answerKey, answerPoints, contractResult, countsFor, deliveredShare, guessKey, orderResult, POINTS, tallyOf, tapKey, type BidResult, type OrderResult, type Tally } from './score';
 import { MARGIN, type Cover, type Player, type SeatBid, type State } from './state';
 
 /** What a view needs besides the saved state. */
@@ -240,6 +240,8 @@ export interface ControlView extends ScreenView {
   /** This device, for example `host:1`. */
   me: string;
   auto: boolean;
+  /** There is a break, also while the join code is on the big screen. */
+  rest: boolean;
   /** Who still has something to do. */
   waiting: string[];
   /** The answers so far, and which one is right, also while people are thinking. */
@@ -515,7 +517,7 @@ export function controlView(s: State, live: Live, extra: Pick<ScreenView, 'done'
   const here = screenView({ ...s, look: null }, live, extra);
   const again = s.look === null ? null : { ...screenView(s, live, extra), peek: peekAt(s, live.script[s.look]!) };
   return {
-    ...here, role: 'control', auto: s.auto, peek: peekAt(s, beat), past: s.look !== null,
+    ...here, role: 'control', auto: s.auto, rest: s.rest, peek: peekAt(s, beat), past: s.look !== null,
     played: s.played,
     shows: again?.at ?? here.at,
     again,
@@ -623,7 +625,7 @@ function holdHours(s: State, live: Live, dayId: DayId): HoldHour[] {
     need: why === 'quiet' ? 0 : day.needMw, relief: 0, counter: 0, read: { relief: 0, counter: 0 },
   }));
   s.seats.forEach((id, seat) => {
-    const automatic = id === null || !live.online.has(id);
+    const automatic = id === null || !live.online.has(id) || startsLater(s, seat);
     const since = id === null ? undefined : live.down.get(id);
     const tickets = ticketsOf(s, dayId, seat);
     const mine = tickets.map((t) => t.i);
@@ -741,21 +743,24 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
   const pick = picks[player.id] ?? null;
   const contract = awarded ? contractResult(s, season, seat) : null;
   const order = matched ? orderResult(s, dayId, seat) : null;
+  const wasIn = (id: string) => indexOf(live, id) >= player.since;
   /** Points for something that was decided before this player came in do not count (see `tallyOf`). */
-  const counted = (id: string, points: number | null) => (indexOf(live, id) < player.since ? null : points);
+  const counted = (id: string, did: boolean, points: number | null) => (countsFor(player, indexOf(live, id), did) ? points : null);
+  /** For which customer a price will count. As long as it is not signed, it can still change. */
+  const signed = (bid: SeatBid | undefined): Action | null => (bid?.final || s.over ? bid?.action ?? null : null);
   const mustAccept = !!day && day.called.some((c) => c.seat === seat) && !day.accepted.includes(seat);
 
   let tickets: Ticket[] = [];
-  if (dayId && day) {
+  if (dayId && day && !(kind === 'hold' && player.since > s.beat)) {
     // A call is known once the phone has rung; a match once the room has seen it.
     tickets = ticketsOf(s, dayId, seat).filter((t) => (t.why === 'redispatch' ? matched : kind !== 'call' || stage !== 'tennet' || t.why === 'tennet'));
   }
   const place = dayId ? DAYS[dayId].season : season;
   const share = dayId ? deliveredShare(s, dayId, seat) : null;
   let helped = false;
-  if (kind === 'award') helped = !!s.seasons[season!]!.bids[seat]?.helped;
-  else if (kind === 'match') helped = !!day!.orders[seat]?.helped;
-  else if (kind === 'result') helped = day!.helped.includes(seat) && tickets.length > 0;
+  if (kind === 'award') helped = wasIn(`auction:${season}`) && !!s.seasons[season!]!.bids[seat]?.helped;
+  else if (kind === 'match') helped = wasIn(`order:${dayId}`) && !!day!.orders[seat]?.helped;
+  else if (kind === 'result') helped = wasIn(`hold:${dayId}`) && share === null && tickets.length > 0;
   // Once the names have been on the big screen, also for whoever was one of too many to name.
   const named = kind === 'debrief' || kind === 'reality' || (kind === 'final' && stage === 'names');
 
@@ -771,7 +776,7 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     ask: base ? {
       ...base, pick,
       given: stage === 'again' ? s.answers.lateAgain?.[player.id] !== undefined : pick !== null,
-      points: base.right === null || Object.keys(picks).length === 0 ? null : counted(beat.id, answerPoints(beat.q!, pick ?? undefined)),
+      points: base.right === null || Object.keys(picks).length === 0 ? null : counted(beat.id, pick !== null, answerPoints(beat.q!, pick ?? undefined)),
       earlier: kind === 'debate' && stage !== 'open' ? s.answers.early?.[player.id] ?? null : null,
     } : null,
     checks: kind === 'lobby' && s.parts.check ? CHECKS.map((q) => {
@@ -786,7 +791,7 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     bid: bidFor(s, beat, stage, player),
     contract: contract && {
       ...contract,
-      points: counted(`auction:${season}`, contract.points),
+      points: counted(`auction:${season}`, contract.price !== null, contract.points),
       mw: customerOf(season!, seat, SEASONS[season!].action).mw,
       signed: s.seasons[season!]!.bids[seat]?.final ?? false,
       rank: rankOf(s.seasons[season!]!.won, seat),
@@ -794,8 +799,8 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     ringing: kind === 'call' && mustAccept ? (stage === 'tennet' ? 'tennet' : stage === 'ring' ? 'operator' : null) : null,
     missed: kind === 'call' && stage === 'shown' && day!.silent.includes(seat),
     tickets,
-    order: order && { ...order, points: counted(`order:${dayId}`, order.points), mw: customerOf(place!, seat, order.action).mw },
-    waiting: (season && !awarded && s.seasons[season]?.bids[seat]?.action) || (day && !matched && day.orders[seat]?.action) || null,
+    order: order && { ...order, points: counted(`order:${dayId}`, order.price !== null, order.points), mw: customerOf(place!, seat, order.action).mw },
+    waiting: (season && !awarded && signed(s.seasons[season]?.bids[seat])) || (day && !matched && signed(day.orders[seat])) || null,
     partner: matched ? partnerOf(s, dayId, seat) : null,
     hold: day?.startsAt && kind === 'hold' && stage === 'run' ? {
       startsAt: day.startsAt,
@@ -803,7 +808,7 @@ export function playerView(s: State, live: Live, player: Player): PlayerView {
     } : null,
     guess: guessOf(s, moment, player, tickets.length > 0),
     earnings: kind === 'result' && day?.meter ? earningsOf(s, dayId!, seat) : null,
-    delivered: kind === 'result' && share !== null ? counted(`hold:${dayId}`, Math.round(POINTS.deliver * share)) : null,
+    delivered: kind === 'result' && share !== null ? counted(`hold:${dayId}`, share > 0, Math.round(POINTS.deliver * share)) : null,
     helped,
     deeds: kind === 'done' ? deedsOf(s, live, player, moment.section as Level) : null,
     tally: ['result', 'done', 'final', 'debrief', 'reality'].includes(kind) ? tallyOf(s, live.script, player, (i) => isShown(s, live, i), kind === 'done' ? moment.section as Level : null) : null,
@@ -839,8 +844,9 @@ function deedsOf(s: State, live: Live, player: Player, level: Level): Deeds {
       if (ticketsOf(s, beat.day!, seat).length > 0) deeds.deals++;
     } else if (beat.kind === 'hold' && s.days[beat.day!]?.meter) {
       for (const e of earningsOf(s, beat.day!, seat)) {
-        deeds.quarters += e.quarters.length;
-        deeds.held += e.quarters.filter(Boolean).length;
+        const mine = ownQuarters(s.days[beat.day!]!, seat, e.i).filter((ok) => ok !== null);
+        deeds.quarters += mine.length;
+        deeds.held += mine.filter(Boolean).length;
         deeds.profit += e.profit;
       }
     }

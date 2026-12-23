@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { HOLD } from '../../core/engine';
 import type { Lang } from '../../core/protocol';
 import { AGREED } from '../../core/questions';
 import { MOVES } from '../../core/scenario';
@@ -6,9 +7,11 @@ import type { ControlView } from '../../core/view';
 import { Sign } from '../art/icons';
 import { clockOf, headOf, NO_FACTS } from '../reads';
 import { useT, type Texts } from '../text/lang';
+import { useNow } from '../ui/controls';
 import { useReality } from '../ui/reality';
 import { CUES } from './cues';
-import { ifNobody, inWords, partRight, type Seen } from './summary';
+import { isDelivering } from './next';
+import { ifNobody, inWords, liveAt, partRight, type Seen } from './summary';
 import { toneOf } from './timeline';
 import { useWords } from './words';
 
@@ -16,7 +19,7 @@ import { useWords } from './words';
 const MANY_LINES = 7;
 
 /** What to say, what to look at, and what happened: large enough to read while standing and talking. */
-export function CueCard({ view: now, lang, online }: { view: ControlView; lang: Lang; online: boolean }) {
+export function CueCard({ view: now, lang, online, serverNow }: { view: ControlView; lang: Lang; online: boolean; serverNow: () => number }) {
   const t = useT();
   const w = useWords();
   const reality = useReality(online && now.kind === 'reality');
@@ -43,6 +46,7 @@ export function CueCard({ view: now, lang, online }: { view: ControlView; lang: 
         {note && <p class="cue-note"><Sign name="eye" /> {note}</p>}
         <h1>{cue.name}</h1>
         <p class="say"><span class="hide">{w.say}: </span>{nobody ?? (typeof cue.say === 'string' ? cue.say : cue.say(facts))}</p>
+        {isDelivering(now) && <LiveNow view={now} serverNow={serverNow} />}
         <Answers view={view} />
         <dl>
           {lines.length > 0 && <Row name={w.sees} class={lines.length > MANY_LINES ? 'result many' : 'result'}>{lines.map((x, i) => <span key={i}>{x} </span>)}</Row>}
@@ -54,6 +58,18 @@ export function CueCard({ view: now, lang, online }: { view: ControlView; lang: 
         </dl>
       </div>
     </section>
+  );
+}
+
+/** A delivery takes seconds, so nobody reads then: what changes is large enough to count along with. */
+function LiveNow({ view, serverNow }: { view: ControlView; serverNow: () => number }) {
+  const { big, quarter, lines } = liveAt(view, useNow(serverNow, 100), useT(), useWords());
+  return (
+    <div class="live">
+      <b class="num">{big}</b>
+      {quarter !== null && <ol>{Array.from({ length: HOLD.quarters }, (_, i) => i + 1).map((q) => <li key={q} class={q < quarter ? 'done' : q === quarter ? 'now' : ''}>{q}</li>)}</ol>}
+      {lines.map((x, i) => <p key={i}>{x}</p>)}
+    </div>
   );
 }
 

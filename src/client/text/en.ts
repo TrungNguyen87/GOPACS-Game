@@ -130,8 +130,8 @@ export const en = {
       why: () => 'The auction awards a contract. The call comes later: before 07:00, the day before.',
     },
     opposite: {
-      // Without a hint that something has to: that is what the room finds out in level 2.
-      ask: () => 'Today a bakery is paid to use less power. Does anything have to happen elsewhere at that moment?',
+      // Without a hint that something has to: that is what the room finds out in level 2. The time tells that it is not a contract that was called the day before.
+      ask: () => 'It is 16:00. The grid operator pays a bakery to use less power this evening. Does anything have to happen elsewhere at that moment?',
       options: () => ['Yes, somebody must use more', 'Yes, somebody must use less too', 'No, using less is enough', 'I do not know yet'],
       why: () => 'Everybody has already bought and sold for today, and the country was in balance. So every MW less here needs its opposite somewhere else.',
     },
@@ -224,7 +224,7 @@ export const en = {
       ],
       intra: [
         { name: '12:00 day before', sub: 'day-ahead market closed' },
-        { name: 'Redispatch', sub: 'day before, from 15:00' },
+        { name: 'Redispatch', sub: 'from 15:00 the day before' },
         { name: 'Orders', sub: 'until 45 min before' },
         { name: 'Deliver', sub: 'at your hour' },
         { name: 'Meter', sub: 'per quarter-hour' },
@@ -450,7 +450,7 @@ export const en = {
         ahead: { yes: 'Enough bids for the whole flex request.', no: 'Too few bids for the whole flex request.' },
         intra: { yes: 'Every time enough orders on both sides.', no: 'Not every time enough orders on both sides.' },
       } satisfies Record<Level, { yes: string; no: string }>,
-      delivered: { yes: 'At least nine tenths of what was promised was delivered.', no: 'Not everything that was promised was delivered.', none: 'Nothing was promised.' },
+      delivered: { yes: 'At least nine tenths of what was promised was delivered.', no: 'In at least one hour, less than nine tenths was delivered.', none: 'Nothing was promised.' },
       understood: (part: string) => `${part} knew whether somebody elsewhere had to use more.`,
       unasked: 'The key question was left out.',
       held: 'held',
@@ -591,8 +591,11 @@ export const en = {
       order: 'What do you offer?',
       /** What happens when somebody presses it, by season and by button. */
       effect: {
-        worse: (from: number, to: number) => `That makes it worse: ${num(from)} becomes ${num(to)}\u00a0MW.`,
-        better: (from: number, to: number) => `Yes! ${num(from)} becomes ${num(to)}\u00a0MW. Together you will get there.`,
+        worse: {
+          winter: (from: number, to: number) => `That makes it worse: from ${num(from)} to ${num(to)}\u00a0MW on the cable.`,
+          summer: (from: number, to: number) => `That makes it worse: even more solar power has to leave. From ${num(from)} to ${num(to)}\u00a0MW on the cable.`,
+        } satisfies Record<Season, (from: number, to: number) => string>,
+        better: (from: number, to: number) => `Yes! From ${num(from)} to ${num(to)}\u00a0MW on the cable. Together you will get there.`,
         nothing: 'Hemweg has its own cable. Nothing changes in Kadijk.',
         wrongSide: { less: 'Kadijk uses less, so elsewhere somebody has to use more, not less.', more: 'Kadijk uses more, so elsewhere somebody has to use less, not more.' } satisfies Record<Action, string>,
         solves: 'This relieves the cable.',
@@ -663,8 +666,11 @@ export const en = {
     judge: {
       free: 'Too few others joined in: any price would have been accepted.',
       even: (x: string) => `Too few others joined in: even ${x} would have been accepted.`,
+      /** Prices below zero: who uses more, gets money for it. */
+      evenGet: (x: string) => `Too few others joined in: you could even have been paid ${x} for using more.`,
       exact: 'Exactly right: no other price would have earned you more.',
       part: (x: string, mw: number) => `For ${x}, GOPACS would have used ${num(mw)}\u00a0MW of your order. Then you would have earned more.`,
+      partGet: (x: string, mw: number) => `Asking ${x} for using more was possible too: then GOPACS would have used ${num(mw)}\u00a0MW, and you would have earned more.`,
       /** A better price would have been accepted too, and why. */
       could: {
         bid: (x: string) => `You could have asked ${x}: without you, the cheaper ones were not enough.`,
@@ -685,6 +691,7 @@ export const en = {
       },
       unlucky: 'Your customer’s costs were too high this time. There was nothing you could do.',
       stayed: (x: string) => `A price of ${x} would have been accepted.`,
+      stayedGet: (x: string) => `You could even have been paid ${x} for using more.`,
       stayedRight: 'With your customers there was nothing to earn.',
       empty: 'Nobody was chosen: there was nobody on the other side.',
       short: (mw: number, need: number) => `Your price was not the problem: the other side offered only ${num(mw)} of the ${num(need)}\u00a0MW.`,
@@ -719,6 +726,7 @@ export const en = {
       wrong: 'Not right',
       answer: 'Right answer:',
       none: 'No answer this time',
+      first: 'Your first vote counts.',
       talk: 'Convince your neighbour!',
       yours: 'You said',
       again: 'Vote again',

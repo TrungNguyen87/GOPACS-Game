@@ -56,6 +56,59 @@ describe('the answer to a question', () => {
   });
 });
 
+describe('a second vote', () => {
+  it('is not needed: when time is up, the phone says that the first one counts', () => {
+    const { world, host, phones: [anna, bram, cato] } = room(3);
+    goTo(world, host, 'debate:late/open');
+    anna!.send({ t: 'answer', at: 'debate:late/open', pick: 1 });
+    bram!.send({ t: 'answer', at: 'debate:late/open', pick: 1 });
+    goTo(world, host, 'debate:late/again');
+    bram!.send({ t: 'answer', at: 'debate:late/again', pick: 0 });
+    expect(read(anna!)).not.toContain('counts');
+    world.pass(60_000);
+    expect(host.view).toMatchObject({ at: 'debate:late/again', over: true });
+    expect(read(anna!)).toContain('Your first vote counts.');
+    expect(read(anna!, 'nl')).toContain('Je eerste stem telt.');
+    expect(read(bram!)).not.toMatch(/counts|No answer/);
+    expect(read(cato!)).toContain('No answer this time');
+    goTo(world, host, 'debate:late/shown');
+    expect(read(anna!)).toMatch(/Not right You said: B\. No/);
+  });
+});
+
+describe('a price', () => {
+  it('is only a bid once it is signed, or when time is up', () => {
+    const { world, host, phones: [anna, bram] } = room(2);
+    const at = 'auction:winter/open';
+    goTo(world, host, at);
+    const bid = (p: Screen<PlayerView>, final: boolean) => p.send({ t: 'bid', at, action: 'less', margin: 20, final });
+    bid(anna!, false);
+    bid(bram!, true);
+    expect(read(anna!)).toContain('Not signed yet.');
+    expect(read(anna!)).not.toContain('bid made');
+    expect(read(bram!)).toContain('Signed');
+    expect([anna!.view!.waiting, bram!.view!.waiting]).toEqual([null, 'less']);
+    world.pass(80_000);
+    expect(host.view!.over).toBe(true);
+    expect(anna!.view!.waiting).toBe('less');
+  });
+
+  it('below zero is money for whoever uses more, also when too few others joined in', () => {
+    // Without companies of the computer, or those would place orders too.
+    const { world, host, phones: [anna, bram, cato] } = room(12);
+    const at = 'order:eagles/open';
+    goTo(world, host, at);
+    anna!.send({ t: 'bid', at, action: 'more', margin: 0, final: true });
+    bram!.send({ t: 'bid', at, action: 'less', margin: 0, final: true });
+    goTo(world, host, 'match:eagles/both');
+    expect(anna!.view!.order!.chosen).toBe(true);
+    expect(anna!.view!.order!.limit).toBeLessThan(0);
+    for (const p of [anna!, bram!, cato!]) expect(read(p)).not.toMatch(/−€/);
+    expect(read(anna!)).toMatch(/you could even have been paid €\d+ for using more/);
+    expect(read(anna!, 'nl')).toMatch(/je had zelfs €\s?\d+ kunnen krijgen om meer te verbruiken/);
+  });
+});
+
 describe('the listeners', () => {
   it('answer once per turn, also when somebody tapped too early', () => {
     const { world, host, phones: [anna, bram] } = room(2);

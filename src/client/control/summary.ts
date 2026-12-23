@@ -1,9 +1,10 @@
+import { HOLD, HOUR_MS } from '../../core/engine';
 import { AGREED } from '../../core/questions';
 import { SNAPSHOT, type Reality } from '../../core/reality';
 import { SEASONS, type Level } from '../../core/scenario';
 import { cardOf } from '../../core/script';
 import type { Bill, BoardBid, ControlView, ScreenView } from '../../core/view';
-import { levelOf, NO_FACTS, pricePaid, stillWinter, takenMw, warmupOf, whyLost } from '../reads';
+import { heldIn, hourAt, isEnough, levelOf, NO_FACTS, pricePaid, stillWinter, takenMw, warmupOf, whyLost } from '../reads';
 import type { Texts } from '../text/lang';
 import type { Words } from './words.en';
 
@@ -12,10 +13,12 @@ export type Seen = ScreenView & Pick<ControlView, 'peek'>;
 
 /** More names than this are not read out loud. */
 const MANY = 8;
+/** Whoever stood out is named, also when many did equally well: the big screen then only shows how many. */
+const WINNERS = 24;
 
 /** "Ann, Bob and Joe", or "Ann, Bob … and 12 others". */
-const some = (names: readonly string[], t: Texts, more: (n: number) => string): string =>
-  (names.length > MANY ? `${names.slice(0, MANY - 1).join(', ')} ${more(names.length - MANY + 1)}` : t.f.list(names));
+const some = (names: readonly string[], t: Texts, more: (n: number) => string, most = MANY): string =>
+  (names.length > most ? `${names.slice(0, most - 1).join(', ')} ${more(names.length - most + 1)}` : t.f.list(names));
 
 /** A line that is a label on the big screen is a sentence here. */
 const ended = (x: string): string => (/[.?!]$/.test(x) ? x : `${x}.`);
@@ -28,6 +31,32 @@ export function partRight({ peek }: Pick<ControlView, 'peek'>): number | null {
 
 /** The price of the last one in: bids stand in order of price. */
 const lastIn = (bids: readonly BoardBid[]): number => bids.findLast((b) => b.taken > 0)!.price;
+
+export interface Live {
+  /** The hour, or the seconds until the first one begins. */
+  big: string;
+  /** Which quarter-hour is running: 0 before the hour, 5 after it. Null while the seconds are counted down. */
+  quarter: number | null;
+  lines: string[];
+}
+
+/** A delivery, moment by moment: what the big screen counts, for whoever stands with their back to it. */
+export function liveAt(view: Pick<ControlView, 'hold'>, now: number, t: Texts, w: Words): Live {
+  const R = w.results;
+  const hours = view.hold!;
+  const { startsAt } = hours[0]!;
+  if (now < startsAt) return { big: String(Math.max(1, Math.ceil((startsAt - now) / 1000))), quarter: null, lines: [t.wall.hold.soon] };
+  const hour = hourAt(hours, now);
+  const at = { big: t.f.clock(hour.hour), quarter: Math.min(HOLD.quarters, Math.floor((now - hour.startsAt) / HOLD.quarter)) + 1 };
+  if (now < hour.startsAt) return { ...at, quarter: 0, lines: [hour.why === 'quiet' ? R.wait : t.wall.hold.soon] };
+  if (hour.why === 'quiet') return { ...at, lines: [R.wait] };
+  const { relief, counter } = heldIn(hour, now);
+  const enough = isEnough(relief, hour.need);
+  const first = hour.why === 'redispatch' ? R.inside(relief, hour.need)
+    : hour.why === 'tennet' ? (enough ? R.doneTennet : R.toGoTennet(hour.need - relief))
+      : enough ? R.below : R.above(hour.need - relief);
+  return { ...at, lines: [now < hour.startsAt + HOUR_MS ? R.hold(first) : first, ...(hour.why === 'redispatch' ? [R.outside(counter, hour.need)] : [])] };
+}
 
 /**
  * What the picture on the big screen says, in short sentences: enough to talk about a
@@ -140,7 +169,7 @@ export function inWords(view: Seen, t: Texts, w: Words, reality: Reality = SNAPS
     case 'final/names': {
       const { market, know, deliver } = view.review!.best;
       const F = t.wall.final;
-      const line = (title: string, best: typeof market) => (best ? [`${title}: ${some(best.names, t, F.others)}, ${F.of(best.value)}.`] : []);
+      const line = (title: string, best: typeof market) => (best ? [`${title}: ${some(best.names, t, F.others, WINNERS)}, ${F.of(best.value)}.`] : []);
       return [...line(F.market, market), ...line(F.know, know), ...line(F.deliver, deliver)];
     }
     case 'reality/show': {

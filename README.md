@@ -110,7 +110,7 @@ Good to know:
 
 - **Free or paid plan?** The free plan should do, even for 100 players. Cloudflare allows a server like this
   [30 seconds of computing time per message](https://developers.cloudflare.com/durable-objects/platform/limits/);
-  in simulated games with 100 players no message needed more than a fifth of a second. The longest game stores about
+  in simulated games with 100 players no message needed more than a tenth of a second. The longest game stores about
   4,000 changes, and [100,000 a day are free](https://developers.cloudflare.com/durable-objects/platform/pricing/).
   Nobody has tried it on a real account yet, so rehearse with the number of players you expect (see below).
 - **Never deploy during a game.** Phones reconnect by themselves, but it disturbs the players.
@@ -162,12 +162,13 @@ What changed is in the [changelog](CHANGELOG.md). Why things are as they are, an
 ## What has been tested, and what has not
 
 - **Tested:** the rules and complete games with 3 to 100 simulated players, on every change. Complete games over
-  real network connections, by hand and automatic, with up to 60 players, on one computer. A server that stops
+  real network connections, by hand and automatic, with up to 100 players, on one computer. A server that stops
   in the middle of a game and comes back. Every step on every screen, in both languages, from a small phone
   (320 pixels wide) to a very wide projector, in Chromium, in Firefox, and in WebKit for Linux, which has the same
-  engine as Safari.
-- **Tested with version 0.1 only:** starting it on Windows and on a Mac, a complete game with the big screen in
-  Safari on a Mac, and one player in Safari on a simulated iPhone.
+  engine as Safari. Version 0.2.1 on a real Windows computer: installing it, starting it, and a first round with ten
+  simulated players.
+- **Tested with version 0.1 only:** starting it on a Mac, a complete game with the big screen in Safari on a Mac, and
+  one player in Safari on a simulated iPhone.
 - **Not tested yet:** a real Cloudflare account, real phones, a screen reader, and a real audience. So
   rehearse once in the room itself, with a few different phones.
 - **Phones** need an up-to-date browser; on an iPhone that means iOS 16 or newer.
@@ -263,7 +264,7 @@ npx wrangler secret put HOST_KEY
 
 - **Gratis of betaald?** Het gratis abonnement hoort genoeg te zijn, ook voor 100 spelers. Cloudflare geeft zo'n server
   [30 seconden rekentijd per bericht](https://developers.cloudflare.com/durable-objects/platform/limits/); in
-  gesimuleerde spellen met 100 spelers had geen bericht meer dan een vijfde seconde nodig. Het langste spel slaat ongeveer
+  gesimuleerde spellen met 100 spelers had geen bericht meer dan een tiende seconde nodig. Het langste spel slaat ongeveer
   4.000 wijzigingen op, en [100.000 per dag zijn gratis](https://developers.cloudflare.com/durable-objects/platform/pricing/).
   Op een echt account is dit nog niet geprobeerd, dus oefen eerst met zoveel spelers als je verwacht.
 - **Zet nooit een nieuwe versie online tijdens een spel.** Telefoons maken vanzelf weer verbinding, maar het stoort de spelers.
@@ -279,10 +280,11 @@ npm run crowd -- http://localhost:8787 KVTM 30
 ```
 
 **Wat is getest, en wat niet.** Wel: de regels en complete spellen met 3 tot 100 gesimuleerde spelers, bij elke
-wijziging; complete spellen over echte verbindingen, met de hand en automatisch, met maximaal 60 spelers, op één computer;
+wijziging; complete spellen over echte verbindingen, met de hand en automatisch, met maximaal 100 spelers, op één computer;
 een server die midden in een spel stopt en terugkomt; en elke stap op elk scherm, in beide talen, van een kleine telefoon
 (320 pixels breed) tot een heel brede projector, in Chromium, in Firefox en in WebKit voor Linux, dat dezelfde kern heeft als
-Safari. Alleen met versie 0.1: het starten op Windows en op een Mac, een compleet spel met het grote scherm in Safari op een Mac,
-en één speler in Safari op een nagebootste iPhone. Nog niet: een echt Cloudflare-account,
+Safari. Versie 0.2.1 ook op een echte Windows-computer: installeren, starten, en een eerste ronde met tien gesimuleerde
+spelers. Alleen met versie 0.1: het starten op een Mac, een compleet spel met het grote scherm in Safari op een Mac, en één
+speler in Safari op een nagebootste iPhone. Nog niet: een echt Cloudflare-account,
 echte telefoons, een schermlezer en een echte zaal. Oefen dus een keer in de zaal zelf, met een paar verschillende
 telefoons. Telefoons hebben een recente browser nodig; op een iPhone is dat iOS 16 of nieuwer.

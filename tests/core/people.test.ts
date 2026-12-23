@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAREFUL } from '../../src/core/bots';
 import { Random } from '../../src/core/random';
+import { QUESTIONS } from '../../src/core/questions';
 import { MAX_PLAYERS } from '../../src/core/room';
 import { MARGIN } from '../../src/core/state';
 import type { ControlView, PlayerView } from '../../src/core/view';
@@ -132,7 +133,23 @@ describe('latecomers', () => {
     world.join('Later');
     expect(world.state.seasons.winter!.bids[world.state.players[2]!.seat]).toMatchObject({ margin: MARGIN.computer, final: true });
     goTo(world, host, 'award:winter/show');
-    expect(late.view!.contract).toMatchObject({ price: null, chosen: false });
+    // There was time, but not a whole auction. So it costs nothing that there was no bid.
+    expect(late.view!.contract).toMatchObject({ price: null, chosen: false, points: null });
+  });
+
+  it('lose nothing by a question that had already been asked, unless they answer it', () => {
+    const world = new World();
+    const host = world.host();
+    const at = 'question:early/open';
+    const anna = world.join('Anna');
+    goTo(world, host, at);
+    anna.send({ t: 'answer', at, pick: 0 });
+    const [quiet, quick] = ['Quiet', 'Quick'].map((name) => world.join(name));
+    quick!.send({ t: 'answer', at, pick: QUESTIONS.early.right });
+    goTo(world, host, 'question:early/shown');
+    expect([anna, quiet, quick].map((p) => p!.view!.ask!.points)).toEqual([10, null, 50]);
+    goTo(world, host, 'done:ahead/show');
+    expect([anna, quiet, quick].map((p) => p!.view!.tally!.know.of)).toEqual([50, 0, 50]);
   });
 
   it('order themselves too, and see which side is short', () => {
@@ -231,6 +248,86 @@ describe('coming back after a crash of the server', () => {
   });
 });
 
+describe('a phone that comes back in the middle of a delivery', () => {
+  /** One hour of delivery, in which Anna has to hold the button. */
+  const start = () => {
+    const world = new World();
+    const host = world.host();
+    const wall = world.wall();
+    const anna = world.join('Anna');
+    world.join('Bram');
+    goTo(world, host, 'auction:winter/open');
+    anna.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: 0, final: true });
+    goTo(world, host, 'hold:evening/ready');
+    expect(anna.view!.tickets.length).toBe(1);
+    const run = () => {
+      host.send({ t: 'next', at: 'hold:evening/ready' });
+      world.pass(200);
+      const { startsAt } = host.view!.hold!.at(-1)!;
+      /** Milliseconds after the beginning of the hour. */
+      return (ms: number) => world.pass(startsAt + ms - world.now);
+    };
+    const reading = () => wall.view!.hold!.at(-1)!.read.relief;
+    return { world, host, anna, run, reading };
+  };
+
+  it('keeps for the room what the computer held until then', () => {
+    for (const comesBack of [500, 2100, 3990]) {
+      const { world, host, anna, run, reading } = start();
+      anna.close();
+      const until = run();
+      until(comesBack);
+      const before = reading();
+      const again = world.join('Anna');
+      again.send({ t: 'hold', down: true });
+      world.pass(150);
+      expect(reading()).toBe(before);
+      until(4_000);
+      again.send({ t: 'hold', down: false });
+      world.pass(5_000);
+      expect(host.view).toMatchObject({ kind: 'result', outcome: { ok: true } });
+      expect(host.view!.outcome!.metered).toBe(host.view!.outcome!.promised);
+      // Only the quarter-hours that Anna held count for Anna.
+      expect(again.view).toMatchObject(comesBack > 3000 ? { helped: true, delivered: null } : { helped: false, delivered: 50 });
+    }
+  });
+
+  it('counts what the player did before and after, and leaves out the part without a connection', () => {
+    const { world, host, anna, run } = start();
+    const until = run();
+    until(-300);
+    anna.send({ t: 'hold', down: true });
+    until(1_000);
+    anna.close();
+    until(2_000);
+    // Back, but the finger does nothing any more: one quarter-hour by Anna, one by the computer, two by nobody.
+    const again = world.join('Anna');
+    world.pass(8_000);
+    expect(host.view!.kind).toBe('result');
+    expect(again.view!.earnings![0]!.quarters).toEqual([true, true, false, false]);
+    expect(again.view).toMatchObject({ helped: false, delivered: Math.round(50 / 3) });
+    goTo(world, host, 'done:ahead/show');
+    expect(again.view!.deeds).toMatchObject({ quarters: 3, held: 1 });
+  });
+
+  it('lets the computer finish for whoever comes in during the delivery', () => {
+    const { world, host, run } = start();
+    run()(1_500);
+    // Everybody who comes in now gets a computer company, with its contract and all.
+    const late = Array.from({ length: 6 }, (_, i) => world.join(`Late ${i}`));
+    world.pass(200);
+    for (const { view } of late) expect([view!.tickets, view!.hold!.hours.some((h) => h.mine)]).toEqual([[], false]);
+    world.pass(8_000);
+    const { seats, days } = world.state;
+    const called = days.evening!.called.map((c) => seats[c.seat]);
+    expect(late.filter((p) => called.includes(p.actor as string)).length).toBeGreaterThan(0);
+    // Anna did not hold the button, all the others did: computers, and people who had only just come in.
+    const { promised, metered } = host.view!.outcome!;
+    expect(promised - metered).toBe(days.evening!.called.find((c) => seats[c.seat] === 'p1')!.mw);
+    for (const { view } of late) expect(view).toMatchObject({ helped: false, delivered: null, tally: { score: 0, items: 0 } });
+  });
+});
+
 describe('a phone that falls asleep without saying goodbye', () => {
   it('is given up after a minute and a half, so that nobody waits for it', () => {
     const world = new World();
@@ -254,6 +351,34 @@ describe('a phone that falls asleep without saying goodbye', () => {
     const again = world.open<PlayerView>();
     again.send({ t: 'join', token: 'token-Bram' });
     expect(again.view).toMatchObject({ name: 'Bram', pair: bram.view!.pair });
+  });
+
+  // In an automatic game, and during a delivery, nobody has to send anything. Then the end of the clock is the first to wake the server.
+  it('is still helped with a bid when only the end of the clock makes the server look', () => {
+    const world = new World();
+    const host = world.host();
+    const [anna] = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'auction:winter/open');
+    host.send({ t: 'setup', auto: true });
+    anna!.asleepSince = world.now - 60_000;
+    world.pass(host.view!.endsAt! - world.now + 300);
+    expect([anna!.closed, host.view!.at]).toEqual([true, 'question:cheapest/open']);
+    expect(world.state.seasons.winter!.bids[world.state.players[0]!.seat]).toMatchObject({ helped: true });
+  });
+
+  it('is still helped with a delivery when only the end of the clock makes the server look', () => {
+    const world = new World();
+    const host = world.host();
+    const [anna] = [world.join('Anna'), world.join('Bram')];
+    goTo(world, host, 'auction:winter/open');
+    anna!.send({ t: 'bid', at: 'auction:winter/open', action: 'less', margin: 0, final: true });
+    goTo(world, host, 'hold:evening/ready');
+    expect(anna!.view!.tickets.length).toBeGreaterThan(0);
+    anna!.asleepSince = world.now - 80_000;
+    host.send({ t: 'next', at: 'hold:evening/ready' });
+    world.pass(40_000);
+    expect([anna!.closed, host.view!.kind, host.view!.outcome!.ok]).toEqual([true, 'result', true]);
+    expect(world.join('Anna').view).toMatchObject({ helped: true, delivered: null });
   });
 
   it('is not given up when it only has nothing to say', () => {

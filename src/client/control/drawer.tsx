@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { LENT_MS, type ClientMsg, type Lang } from '../../core/protocol';
 import { SEASONS } from '../../core/scenario';
 import type { Kind, Section } from '../../core/script';
+import type { Cover } from '../../core/state';
 import type { ControlView, Facts } from '../../core/view';
 import { Sign, type SignName } from '../art/icons';
 import { GUIDES } from '../landing';
@@ -10,6 +11,7 @@ import { levelOf, NO_FACTS } from '../reads';
 import { useT } from '../text/lang';
 import { LangSwitch, Qr } from '../ui/bits';
 import { CUES } from './cues';
+import { coverFor, isDelivering } from './next';
 import { blockAt, hourOf, type Block } from './plan';
 import { titleOf } from './timeline';
 import { useWords } from './words';
@@ -227,14 +229,14 @@ export function Lend({ view, send, joinOrigin, serverNow }: { view: ControlView;
 export function More({ view, lang, onLang, send, onOpen, online }: { view: ControlView; lang: Lang; onLang: (lang: Lang) => void; send: Send; onOpen: (name: DrawerName) => void; online: boolean }) {
   const t = useT();
   const w = useWords();
-  const cover = (what: 'join' | 'break') => send({ t: 'cover', what: view.cover === what ? null : what });
+  const cover = (key: Cover) => send({ t: 'cover', what: coverFor(view, key) });
   return (
     <div class="more">
       <div class="keys">
         <Key sign="list" name={w.sheet.h} onPress={() => onOpen('sheet')} />
         <Key sign="people" name={w.people.h(view.people.length)} onPress={() => onOpen('people')} />
-        <Key sign="qr" name={view.cover === 'join' ? w.join.off : w.join.on} on={view.cover === 'join'} onPress={() => cover('join')} />
-        <Key sign="cup" name={view.cover === 'break' ? w.pauseCover.off : w.pauseCover.on} on={view.cover === 'break'} onPress={() => cover('break')} />
+        <Key sign="qr" name={view.cover === 'join' ? w.join.off : w.join.on} on={view.cover === 'join'} disabled={isDelivering(view)} onPress={() => cover('join')} />
+        <Key sign="cup" name={view.rest ? w.pauseCover.off : w.pauseCover.on} on={view.rest} disabled={isDelivering(view)} onPress={() => cover('break')} />
         <Key sign="bell" name={w.bell} onPress={() => send({ t: 'signal', what: 'bell' })} />
         <Key sign={view.sound ? 'sound' : 'mute'} name={view.sound ? w.sound.on : w.sound.off} on={view.sound} onPress={() => send({ t: 'setup', sound: !view.sound })} />
         {online && <Key sign="eye" name={w.wall.picture} onPress={() => onOpen('picture')} />}

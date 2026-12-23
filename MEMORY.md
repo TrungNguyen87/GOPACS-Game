@@ -18,7 +18,7 @@ wat nog open staat. De handleidingen voor de spelleider en de spelers staan in [
 
 ## Status
 
-Version 0.2.1, December 2026. The game is complete in both languages. It has not been put online yet, and it has not been played with a
+Version 0.2.2, December 2026. The game is complete in both languages. It has not been put online yet, and it has not been played with a
 real audience. What was tested, and what was not, is in the [README](README.md#what-has-been-tested-and-what-has-not).
 
 ## Decisions, and why
@@ -35,6 +35,8 @@ real audience. What was tested, and what was not, is in the [README](README.md#w
 | By hand is the standard, automatic is a switch | A good conversation cannot be planned. In automatic the game waits as long as it takes to read a step, but the talk cards always wait for a person |
 | Time for the players ends by itself, also by hand | Phones close at zero, or when everybody is ready. The game master decides what happens after that |
 | In a break, or while an earlier step is shown, the clock stands still | A room that looks at something else cannot answer. The clock goes on by itself when the room is back |
+| During a delivery nothing stops, and nothing covers the big screen | It takes about fifteen seconds, and everybody has to see their own hour. The card of the game master counts along in large figures |
+| What the computer held for a phone that was gone stays for the room, but counts neither for nor against the player | The big screen has already counted it. And a score is about what somebody did |
 | No way back, but an earlier step can be shown again | Answers and bids have been given; going back would have to undo them. Showing it once more is what people really want |
 | No points for speed, no ranking during the game, never a worst player | Speed rewards guessing, and a ranking makes the slower half give up |
 | A score is a percentage of what somebody could have earned | Then it does not matter who came late, or whose customers had nothing to win. It can also go down |
@@ -68,6 +70,9 @@ real audience. What was tested, and what was not, is in the [README](README.md#w
 
 - The outcome of a round is only computed again when somebody holds or lets go (`engine.ts` remembers it for each meter). Without that, a full game with 100 players takes half as long again.
 - Whoever changes a rule has to look at five places: `docs/DESIGN.md`, both guides for the game master, both guides for players, the cue cards, and *What this game left out*.
+- Whoever changes what is in `State` (`src/core/state.ts`) raises its number `v` as well. A room from before the update is then deleted at once, instead of breaking halfway a round.
+- A break, the join code and an earlier step can follow each other in any order. `rest` in the state remembers that there is a break, also while the code covers it.
+  `tests/core/control.test.ts` tries the orders that went wrong.
 - Rules for `.control main` also hit the small copy of the big screen inside it. Styles of the three screens live on one page in the trial, so
   every rule starts with the class of its own screen.
 - iOS 26 can lose WebSockets on an address made of numbers ([WebKit 308073](https://bugs.webkit.org/show_bug.cgi?id=308073)). `src/client/link.ts` has the remedies, and at worst it loads the page again.

@@ -82,12 +82,12 @@ export interface DayState {
   startsAt: number | null;
   /** Milliseconds held per quarter-hour, while it runs. */
   held: BySeat<number[]>;
+  /** The same, but held by the computer: for a phone that was gone, until it came back. */
+  covered: BySeat<number[]>;
   /** Hours that did not count because the finger was already down long before they began. */
   early: BySeat<number[]>;
   /** Delivered or not, per quarter-hour, once it is over. */
   meter: BySeat<boolean[]> | null;
-  /** Players whose phone was gone at that moment: the computer held the button for them. */
-  helped: number[];
 }
 
 /** A device with a control screen. */
@@ -101,7 +101,7 @@ export interface ControlKey {
 export type Cover = 'join' | 'break';
 
 export interface State {
-  v: 3;
+  v: 4;
   code: string;
   /** The first one started the game; it can hand the control to others. */
   keys: ControlKey[];
@@ -115,6 +115,8 @@ export interface State {
   /** May the big screen make sounds? */
   sound: boolean;
   cover: Cover | null;
+  /** The room has a break, also while the join code is on the big screen for whoever comes back. */
+  rest: boolean;
   /** An earlier step that the big screen shows once more, as a position in the script. */
   look: number | null;
   /** The break or the look back stopped the clock, so the end of it starts the clock again. */

@@ -219,6 +219,8 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
   };
   document.addEventListener('visibilitychange', back);
   window.addEventListener('online', back);
+  // The browser can be wrong: a game on this very computer goes on without a network. So ask first.
+  window.addEventListener('offline', checkAlive);
   window.addEventListener('pageshow', wake);
 
   handlers.onStatus('connecting');
@@ -244,6 +246,7 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
       stopTimers();
       document.removeEventListener('visibilitychange', back);
       window.removeEventListener('online', back);
+      window.removeEventListener('offline', checkAlive);
       window.removeEventListener('pageshow', wake);
       socket?.close();
     },

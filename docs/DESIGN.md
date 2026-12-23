@@ -158,7 +158,7 @@ the game master says aloud that the companies and prices were invented.
 - **You see each other's bids** after the clock has stopped. In reality you do not.
 - **The power price is always €150.** In reality it changes every quarter-hour.
 - **Every MW in Kadijk counts fully.** In reality the place on the grid decides how well a MW helps.
-- **The line holds at nine tenths.** Nobody has perfect thumbs, so in every hour at least 90% of what was agreed is enough. In reality
+- **The line holds at nine tenths.** Nobody has perfect thumbs, so in every hour at least 90% of what is needed is enough. In reality
   every company is checked by itself, and a quarter-hour counts completely or not at all.
 - **No penalty.** Whoever does not deliver only misses the fee, and for redispatch the operator still pays the
   difference that was agreed. In reality the payment follows when an order is accepted, and too little delivery
@@ -177,7 +177,7 @@ too much earns nothing. Whoever could not have won anything gets no points and l
 reliability together count about as much as prices. Whoever has nothing to deliver predicts whether the line will
 hold, for a few points. What the computer did for a phone that was gone does not count for its player. A phone shows a percentage of what was possible, so
 that joining late or having no contract is no handicap. There are no points for speed, there is no ranking
-during the game, and the room's result comes before the three names at the end.
+during the game, and the room's result comes before the names at the end.
 
 **Stars.** The room earns up to three per level. *Enough offers*: every request was filled and no MW was left unsolved.
 *Kept our word*: in every hour at least nine tenths of what was agreed was delivered, on both sides. *Understood why*: more than half

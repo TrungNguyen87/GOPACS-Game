@@ -44,7 +44,7 @@ class FakeSocket {
   }
 }
 
-const page = { visibilityState: 'visible', wake: () => undefined as void, leaves: () => undefined as void };
+const page = { visibilityState: 'visible', wake: () => undefined as void, leaves: () => undefined as void, offline: () => undefined as void };
 const newest = () => FakeSocket.all.at(-1)!;
 let link: Link;
 let seen: LinkStatus[];
@@ -58,6 +58,7 @@ beforeEach(() => {
     addEventListener: (type: string, run: () => void) => {
       if (type === 'visibilitychange') page.wake = run;
       if (type === 'pagehide') page.leaves = run;
+      if (type === 'offline') page.offline = run;
     },
     removeEventListener: () => undefined,
   };
@@ -121,6 +122,18 @@ describe('the connection of a phone', () => {
     expect(FakeSocket.all).toHaveLength(1);
     vi.advanceTimersByTime(8_000);
     expect(FakeSocket.all.length).toBeGreaterThan(1);
+  });
+
+  it('asks at once whether anybody is there when the browser has no network any more', () => {
+    page.offline();
+    expect(newest().sent.at(-1)).toBe('ping');
+    // A game on this computer just goes on.
+    newest().says('pong');
+    vi.advanceTimersByTime(7_000);
+    expect([FakeSocket.all.length, seen.at(-1)]).toEqual([1, 'open']);
+    page.offline();
+    vi.advanceTimersByTime(6_100);
+    expect(seen.at(-1)).toBe('lost');
   });
 
   it('does not repeat the big button, or a mountain of old taps', () => {

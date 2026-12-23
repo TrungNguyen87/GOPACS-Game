@@ -157,9 +157,9 @@ export function prepareDay(s: State, day: DayId): DayState {
     links: [],
     startsAt: null,
     held: {},
+    covered: {},
     early: {},
     meter: null,
-    helped: [],
   });
 }
 
@@ -341,6 +341,18 @@ export function pressCounts(startsAt: number, i: number, since: number, mine: re
   return mine.includes(i) && (i === 0 || mine.includes(i - 1) || since >= hourStart(startsAt, i) - HOLD.gap);
 }
 
+/** Milliseconds between two moments that fall in one quarter-hour of the delivery, counted from its first hour. */
+function overlap(day: DayState, k: number, from: number, to: number): number {
+  const start = hourStart(day.startsAt!, Math.floor(k / HOLD.quarters)) + (k % HOLD.quarters) * HOLD.quarter;
+  return Math.max(0, Math.min(to, start + HOLD.quarter) - Math.max(from, start));
+}
+
+/** A phone is back in the middle of a delivery, or somebody takes over a computer company. What the computer held until now stays. */
+export function keepHelp(s: State, dayId: DayId, seat: number, now: number): void {
+  const day = s.days[dayId]!;
+  day.covered[seat] = Array.from({ length: DAYS[dayId].hours.length * HOLD.quarters }, (_, k) => overlap(day, k, -Infinity, now));
+}
+
 /** Adds one press to every quarter-hour it counts for. */
 export function addHeld(s: State, dayId: DayId, seat: number, from: number, to: number): void {
   const day = s.days[dayId]!;
@@ -352,20 +364,19 @@ export function addHeld(s: State, dayId: DayId, seat: number, from: number, to: 
       if (from < begins && to >= begins + HOLD.enough) (day.early[seat] ??= []).push(i);
       continue;
     }
-    for (let q = 0; q < HOLD.quarters; q++) {
-      const start = hourStart(day.startsAt!, i) + q * HOLD.quarter;
-      held[i * HOLD.quarters + q]! += Math.max(0, Math.min(to, start + HOLD.quarter) - Math.max(from, start));
-    }
+    for (let k = i * HOLD.quarters; k < (i + 1) * HOLD.quarters; k++) held[k]! += overlap(day, k, from, to);
   }
 }
+
+/** Milliseconds that count for one quarter-hour, whoever held the button. */
+const heldFor = (day: DayState, seat: number, k: number): number => (day.held[seat]?.[k] ?? 0) + (day.covered[seat]?.[k] ?? 0);
 
 /** The part of an hour that will count if nothing changes any more. `since` is when the finger that is still down went down. */
 export function shareSoFar(day: DayState, seat: number, i: number, since: number | null): number {
   let counts = 0;
-  for (let q = 0; q < HOLD.quarters; q++) {
-    const end = hourStart(day.startsAt!, i) + (q + 1) * HOLD.quarter;
-    const still = since === null ? 0 : Math.min(HOLD.quarter, Math.max(0, end - since));
-    if ((day.held[seat]?.[i * HOLD.quarters + q] ?? 0) + still >= HOLD.enough) counts++;
+  for (let k = i * HOLD.quarters; k < (i + 1) * HOLD.quarters; k++) {
+    const still = since === null ? 0 : overlap(day, k, since, Infinity);
+    if (heldFor(day, seat, k) + still >= HOLD.enough) counts++;
   }
   return counts / HOLD.quarters;
 }
@@ -374,16 +385,21 @@ export function shareSoFar(day: DayState, seat: number, i: number, since: number
 export function readMeters(s: State, dayId: DayId, automatic: (seat: number) => boolean): void {
   const day = s.days[dayId]!;
   day.meter = {};
-  day.helped = s.seats.map((_, seat) => seat).filter((seat) => !isComputer(s, seat) && automatic(seat));
   for (let seat = 0; seat < s.seats.length; seat++) {
-    const held = day.held[seat] ?? [];
-    day.meter[seat] = Array.from({ length: DAYS[dayId].hours.length * HOLD.quarters }, (_, k) => automatic(seat) || (held[k] ?? 0) >= HOLD.enough);
+    day.meter[seat] = Array.from({ length: DAYS[dayId].hours.length * HOLD.quarters }, (_, k) => automatic(seat) || heldFor(day, seat, k) >= HOLD.enough);
   }
 }
 
 /** The quarter-hours of one hour, or null while the meter has not been read. */
 export const quartersOf = (day: DayState, seat: number, i: number): boolean[] | null =>
   day.meter?.[seat]?.slice(i * HOLD.quarters, (i + 1) * HOLD.quarters) ?? null;
+
+/** The same, seen from the player: null for a quarter-hour in which only the computer held the button. */
+export const ownQuarters = (day: DayState, seat: number, i: number): (boolean | null)[] =>
+  (quartersOf(day, seat, i) ?? []).map((ok, q) => (ok && (day.held[seat]?.[i * HOLD.quarters + q] ?? 0) < HOLD.enough ? null : ok));
+
+/** Whoever comes in when a step is nearly over, or during a delivery, starts with the next one. Until then the computer finishes what it began. */
+export const startsLater = (s: State, seat: number): boolean => s.players.some((p) => p.seat === seat && p.since > s.beat);
 
 /** Delivered part of one hour. */
 export const shareOf = (day: DayState, seat: number, i: number): number =>

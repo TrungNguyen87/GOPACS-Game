@@ -110,14 +110,19 @@ export class RoomRunner<Conn> {
   }
 
   onClose(conn: Conn): void {
+    // What was over before this moment, somebody still did.
+    this.room.tick(this.io.now());
+    this.forget(conn);
+    this.afterChange();
+  }
+
+  /** Nobody is behind this connection any more. The same person can still have another one. */
+  private forget(conn: Conn): void {
     const actor = this.lines.get(conn)?.actor;
     this.lines.delete(conn);
     if (!actor) return;
-    const now = this.io.now();
-    this.room.tick(now);
     if (!isPerson(actor)) this.countScreens();
-    else if (![...this.lines.values()].some((l) => l.actor === actor)) this.room.setOnline(actor, false, now);
-    this.afterChange();
+    else if (![...this.lines.values()].some((l) => l.actor === actor)) this.room.setOnline(actor, false, this.io.now());
   }
 
   onWake(): void {
@@ -130,7 +135,8 @@ export class RoomRunner<Conn> {
 
   /**
    * A phone that falls asleep or walks out of the Wi-Fi says no goodbye, and its connection can
-   * stay open for minutes. Nobody should wait for it, and the computer should take over.
+   * stay open for minutes. Nobody should wait for it, and the computer should take over. This has to
+   * come before the clock: it was gone long before the time ran out, so the computer still plays for it.
    */
   private dropSilent(now: number): void {
     const { beat, hangUp } = this.io;
@@ -139,7 +145,7 @@ export class RoomRunner<Conn> {
     const silent = [...this.lines].filter(([conn, line]) => now - Math.max(line.heard, beat(conn)) > SILENT_MS);
     for (const [conn] of silent) {
       hangUp?.(conn);
-      this.onClose(conn);
+      this.forget(conn);
     }
   }
 

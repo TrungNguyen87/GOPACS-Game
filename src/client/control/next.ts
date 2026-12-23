@@ -1,4 +1,5 @@
 import { TURNS } from '../../core/script';
+import type { Cover } from '../../core/state';
 import type { ControlView } from '../../core/view';
 import type { Words } from './words.en';
 
@@ -84,6 +85,13 @@ export function clockFace(view: ControlView, seconds: number | null, since: numb
 /** What is left at this moment. It goes with a request for more time, so that two presses at once count as one. */
 export const timeLeft = ({ endsAt, pausedLeft }: Pick<ControlView, 'endsAt' | 'pausedLeft'>, now: number): number =>
   Math.round(Math.max(0, pausedLeft ?? (endsAt === null ? 0 : endsAt - now)));
+
+/** What the button for the join code or the break asks for. Taking the code away during a break brings the break back. */
+export function coverFor({ cover, rest }: Pick<ControlView, 'cover' | 'rest'>, key: Cover): Cover | null {
+  if (key === 'break') return rest ? null : 'break';
+  if (cover !== 'join') return 'join';
+  return rest ? 'break' : null;
+}
 
 /** The server gives 20 seconds more only where players have a clock, also just after it has run out. */
 export const canLengthen = (view: ControlView): boolean => !isDelivering(view) && !view.reading && (view.endsAt !== null || view.pausedLeft !== null || view.over);

@@ -190,7 +190,8 @@ function Answers({ view, ask, onPick }: { view: PlayerView; ask: PhoneAsk; onPic
     <>
       <p class="question-text">{Q.ask(facts)}</p>
       <Choice
-        name={ask.q} legend={Q.ask(facts)} list disabled={view.over} value={mine ?? (ask.given ? ask.pick : null)}
+        // When time is up only what has arrived counts. In a second vote that can be the first one.
+        name={ask.q} legend={Q.ask(facts)} list disabled={view.over} value={view.over ? ask.pick : mine ?? (ask.given ? ask.pick : null)}
         onPick={(pick, passing) => { setMine(pick); onPick(pick, passing); }}
         options={ask.options.map((o, i) => ({ value: o, label: <><b>{LETTERS[i]}</b>{names[o]}</> }))}
       />
@@ -232,7 +233,7 @@ function AskPanel({ view, send }: PanelProps) {
     <>
       {view.stage === 'again' && <Title sub={pick === null || given ? undefined : A.before(letterOf(pick))}>{A.again}</Title>}
       <Answers key={view.at} view={view} ask={view.ask!} onPick={(p) => send({ t: 'answer', at: view.at, pick: p })} />
-      {view.over ? !given && <p class="note">{A.none}</p> : given && <p class="note">{A.saved}</p>}
+      {view.over ? !given && <p class="note">{pick === null ? A.none : A.first}</p> : given && <p class="note">{A.saved}</p>}
     </>
   );
 }
@@ -246,19 +247,19 @@ function useJudge(): (r: BidResult, what: 'bid' | 'sell' | 'buy') => string {
   const { eur } = t.f;
   return ({ price, limit, best, used, tied, points }, what) => {
     if (limit === null) return J.empty;
-    if (price === null) return points === null ? J.stayedRight : J.stayed(eur(limit));
     // Below zero a buyer gets money too.
-    const get = what === 'buy' && (best ? limit : price) < 0;
+    const gets = (x: number) => what === 'buy' && x < 0;
+    if (price === null) return points === null ? J.stayedRight : gets(limit) ? J.stayedGet(eur(-limit)) : J.stayed(eur(limit));
     if (best) {
-      if (best.next === null) return price === limit ? J.free : J.even(eur(limit));
+      if (best.next === null) return price === limit ? J.free : gets(limit) ? J.evenGet(eur(-limit)) : J.even(eur(limit));
       if (price === limit) return J.exact;
       // Another price would have changed how much of the order was used.
-      if (used !== best.mw) return J.part(eur(limit), best.mw);
-      return what === 'bid' ? J.could.bid(eur(limit)) : get ? J.could.get(eur(-limit)) : J.could[what](eur(limit));
+      if (used !== best.mw) return gets(limit) ? J.partGet(eur(-limit), best.mw) : J.part(eur(limit), best.mw);
+      return what === 'bid' ? J.could.bid(eur(limit)) : gets(limit) ? J.could.get(eur(-limit)) : J.could[what](eur(limit));
     }
     if (tied) return what === 'bid' ? J.tied.bid : J.tied.order(eur(price));
     if (points === null) return J.unlucky;
-    return get ? J.greedy.get(eur(-price), eur(Math.abs(limit)), limit >= 0) : J.greedy[what](eur(price), eur(limit));
+    return gets(price) ? J.greedy.get(eur(-price), eur(Math.abs(limit)), limit >= 0) : J.greedy[what](eur(price), eur(limit));
   };
 }
 
@@ -350,7 +351,7 @@ function ResultPanel({ view }: PanelProps) {
         );
       })}
       {earnings.length > 0 && <><p class="profit">{R.profit(t.f.eur(profit))} <small>{how(earnings)}</small></p><Points n={view.delivered} why="deliver" helped={view.helped} /></>}
-      <Score label={R.score} score={view.tally!.score} />
+      {anyScore(view) && <Score label={R.score} score={view.tally!.score} />}
     </>
   );
 }
@@ -371,6 +372,9 @@ function Guessed({ view }: { view: PlayerView }) {
   );
 }
 
+/** Whoever has only just come in has no score yet: that is something else than nought per cent. */
+const anyScore = ({ tally }: PlayerView): boolean => tally!.market.of + tally!.know.of + tally!.deliver.of > 0;
+
 function Score({ label, score }: { label: string; score: number }) {
   const t = useT();
   return <p class="score"><span>{label} <small>{t.phone.result.scoreOf}</small></span><b class="num">{t.f.pct(score / 100)}</b></p>;
@@ -380,6 +384,7 @@ function Score({ label, score }: { label: string; score: number }) {
 function DonePanel({ view }: PanelProps) {
   const t = useT();
   const D = t.phone.done;
+  if (!anyScore(view)) return <LookUp />;
   const level = levelOf(view)!;
   const { deals, of, quarters, held, profit, game } = view.deeds!;
   return (
@@ -465,7 +470,7 @@ function EndPanel({ view }: PanelProps) {
     <>
       <Title>{F.h(view.name)}</Title>
       {view.best.map((strength) => <p key={strength} class="effect good"><Sign name="star" /><span>{F.best[strength]}</span></p>)}
-      <div class="final-score"><p><span>{F.score} <small>{F.scoreOf}</small></span><b class="num">{t.f.pct(score / 100)}</b></p><ul>{part(F.market, market)}{part(F.know, know)}{part(F.deliver, deliver)}</ul></div>
+      {anyScore(view) && <div class="final-score"><p><span>{F.score} <small>{F.scoreOf}</small></span><b class="num">{t.f.pct(score / 100)}</b></p><ul>{part(F.market, market)}{part(F.know, know)}{part(F.deliver, deliver)}</ul></div>}
       {/* Not before the last screen: these lines answer the questions that the room is talking about. */}
       {view.kind === 'reality' && (
         <>

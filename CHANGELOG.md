@@ -2,6 +2,55 @@
 
 What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 
+## 0.2.2 – 23 December 2026
+
+After a second check, in which four others led the game, played it, compared the guides with it and read the code.
+
+### For the game master
+
+- During a delivery the card counts along in large figures: the hour, the four quarter-hours, and whether the line holds, in level 2 on both sides.
+  On a phone as well, where there is no small copy of the big screen.
+- A break stays a break, also when you show the join code in between. During a delivery nothing can cover the big screen: that takes a quarter of a minute.
+- The cards of level 2 also fit when the room has played level 1 in another lesson.
+
+### For the players
+
+- What the computer held for a phone without a connection keeps counting for the room when that phone comes back halfway. The player’s own score only counts what the player did.
+- Did you come in while a question, an auction or a delivery had already begun? Then that step only counts for your score if you took part in it.
+- When time is up, your phone shows the answer that has arrived, and says so when your first vote counts. It also notices sooner that the connection is gone.
+- A bid is only called a bid once it is signed, or when time is up. And a price below zero is told as what it is: money for whoever uses more.
+- The question about the bakery now says what time it is, so that it can only be about the day itself.
+
+### Guides
+
+- New: which price goes first with LESS and with MORE, when a price gives 0 points, how long an automatic game takes, and which two numbers to write down when you play
+  the levels in two lessons.
+
+### Nieuw in het Nederlands
+
+Na een tweede controle, waarbij vier anderen het spel hebben geleid en gespeeld, de handleidingen ermee hebben vergeleken en de code hebben gelezen.
+
+**Voor de spelleider**
+
+- Tijdens het leveren telt de kaart in grote cijfers mee: het uur, de vier kwartieren, en of de lijn het houdt, in level 2 aan beide kanten. Ook op een
+  telefoon, waar het grote scherm niet in het klein te zien is.
+- Een pauze blijft een pauze, ook als je tussendoor de deelnamecode toont. Tijdens het leveren kan niets het grote scherm bedekken: dat duurt een kwart minuut.
+- De kaarten van level 2 passen ook als de zaal level 1 in een andere les heeft gespeeld.
+
+**Voor de spelers**
+
+- Wat de computer vasthield voor een telefoon zonder verbinding, blijft voor de zaal meetellen als die telefoon halverwege terugkomt. Voor de eigen score telt alleen wat de
+  speler zelf deed.
+- Kwam je binnen terwijl een vraag, een veiling of het leveren al bezig was? Dan telt die stap alleen voor je score als je eraan meedeed.
+- Is de tijd om, dan toont je telefoon het antwoord dat is aangekomen, en zegt hij erbij als je eerste stem telt. Hij merkt ook eerder dat de verbinding weg is.
+- Een bod heet pas een bod als het is getekend, of als de tijd om is. En bij een prijs onder nul staat wat het is: geld voor wie meer verbruikt.
+- De vraag over de bakkerij noemt nu hoe laat het is, zodat hij alleen over de dag zelf kan gaan.
+
+**Handleidingen**
+
+- Nieuw: welke prijs voorgaat bij MINDER en bij MEER, wanneer een prijs 0 punten geeft, hoelang een automatisch spel duurt, en welke twee getallen je opschrijft als je de
+  levels in twee lessen speelt.
+
 ## 0.2.1 – 23 December 2026
 
 After a critical check of version 0.2, in which the game was led and played from the guides alone.

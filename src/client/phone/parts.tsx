@@ -185,7 +185,7 @@ export function effectOf(view: PlayerView, move: number, t: Texts): { good: bool
   const { mw } = view.pair.kadijk;
   if (place === 'kadijk') {
     const good = action === helps;
-    return { good, text: !good ? E.worse(from, from + mw) : order ? E.solves : E.better(from, from - mw) };
+    return { good, text: !good ? E.worse[view.season!](from, from + mw) : order ? E.solves : E.better(from, from - mw) };
   }
   const good = order && action !== helps;
   return { good, text: !order ? E.nothing : good ? E.balances : E.wrongSide[helps] };

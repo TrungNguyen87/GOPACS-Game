@@ -76,7 +76,8 @@ A missing star is not a disaster. The big screen says why it is missing, and tha
 | 45 minutes | and a sunny Sunday | and the clouds stay away | and the questions from before the start again |
 | 60 minutes | the same | and colder than forecast | and three more talk cards |
 
-These times are estimates: nobody has measured them with a real group yet. The first time, choose a game that is shorter than the time you have.
+These times are estimates for leading by hand: nobody has measured them with a real group yet. The first time, choose a game that is shorter than the time you have.
+An automatic game takes about a third less.
 
 One round is only played if you choose it yourself: *TenneT calls too* in level 1, about three minutes. It is
 interesting for people who work with these contracts.
@@ -111,7 +112,8 @@ Is everybody there? Press **Start**, and press again to confirm. People who come
 
 1. **The timeline.** Where you are in the two levels, what comes next, and when you will be done. Click on it for the run sheet.
 2. **The card for this step.** At the top what you can **say**, in your own words if you like. Below that what the room **sees**, what to be
-   **careful** with, what to **watch**, and answers to questions that people may ask. The right answer is marked.
+   **careful** with, what to **watch**, and answers to questions that people may ask. The right answer is marked. During a delivery the card
+   counts along in large figures: the hour, the four quarter-hours, and whether the line holds.
 3. **The big screen, in small.** So you never have to turn around. A warning appears here if the big screen is not open, is behind
    another window or has no sound.
 4. **The clock**, with *Pause* and *+20 s*. Next to it you see who is still busy.
@@ -135,8 +137,10 @@ phone, the delivery and the turns in *Explain it to your neighbour* always go on
 
 ### What you can always do
 
+Only during a delivery do you have to wait: that takes about a quarter of a minute.
+
 - **Pause.** The clock stands still, also on the phones.
-- **+20 s.** Also when the time has just run out: then the phones open again.
+- **+20 s.** Do you lead by hand? Then also when the time has just run out: the phones open again. An automatic game has gone on by then.
 - **Go on earlier.** If people are still busy, *Next* asks you to press twice.
 - **Finish a round or a level.** Click on the timeline, or press T. Under *Short of time?* you go straight to the next round or to the result of the
   level. You see how much time that saves. You cannot go back.
@@ -154,6 +158,11 @@ phone, the delivery and the turns in *Explain it to your neighbour* always go on
 You can also play level 1 today and level 2 another day. Stop the first time at **Level 1: the result**. A game is deleted 24 hours after it was opened, so open a new
 one on the day of level 2: press *Start*, open the run sheet and choose *Skip the rest of this part*. Let everybody read their two customers, and press *Next*. Now open the run sheet again and choose
 *Finish level 1 now*. The door slams, and level 2 begins.
+
+The new game knows nothing about the first lesson. So write down two numbers at **Level 1: the result**: how many people knew the answer, and the price per MWh.
+In level 2 you compare them.
+
+### Keys
 
 | Key | |
 |---|---|
@@ -212,7 +221,7 @@ before you press *Next*, because the clock starts at once.
 | **The meter** | See what was measured | Only what was measured is paid |
 
 **TenneT calls too**, an extra round if you choose it: **23:41, TenneT calls**, **06:52, your own grid operator calls** and **Two messages**.
-Then **Question: which message counts?** and **Answer: the latest**. The same companies deliver, now in two hours: **Thumbs ready**, **Delivery** and
+Then **Question: which message counts?** and **Answer: the latest**. Whoever is called delivers in two hours this time: **Thumbs ready**, **Delivery** and
 **The meter**.
 
 **A sunny Sunday**
@@ -240,7 +249,7 @@ level 2 begins.
 | **Answer: yes, MW for MW** | First tell why they changed their vote | Everybody has already bought and sold. What goes away here has to come back elsewhere |
 | **Level 2: goal and actions** and **Example: two orders** | Read | Now the second goal is known too. The bakery sells back its power, the greenhouse buys it, and the grid operator pays the difference |
 | **Place orders** | Choose a customer, LESS or MORE, and a price. They may change it until time is up | The big screen shows what is missing on each side |
-| **Step 1: sellers in Kadijk** and **Step 2: buyers elsewhere** | See whether their order is used | Cheapest sellers and best buyers first, with just as many MW on both sides |
+| **Step 1: sellers in Kadijk** and **Step 2: buyers elsewhere** | See whether their order is used | The sellers who ask least and the buyers who pay most go first, with just as many MW on both sides |
 | **Question: what does the operator pay?** and **Answer: the difference** | Choose an answer | That difference is called the spread |
 | **Find your partner** and **Delivery** | Wave to their partner, and hold the button in the same hour | If one side lets go, either the cable or the country is in trouble |
 | **The meter** | See what was measured, and what a MWh cost | Compare that with level 1 |
@@ -264,7 +273,7 @@ level 2. Ask: *why is the day itself more expensive?* The answer is with the [qu
 | **The same question: what is full?** (**Answer: one cable**), **The same question: what do you win?** (**Answer: a contract**) and **The same question: and elsewhere?** (**Answer: the balance**) | Answer the three questions from before the start once more | You see how the room answered then, and now |
 | **Phones down, make pairs**, then **Left explains**, **What was forgotten?**, **Right explains**, **What was forgotten?** | Explain GOPACS to each other, 45 seconds each. The listener taps what was left out | Saying it aloud makes it stick |
 | **What the room said** | See what was said least often | Start the conversation there |
-| **What this room did** and **Who stood out** | Applaud | First the result of the room, then the names of three players who were good at something. Nobody is shown as the worst |
+| **What this room did** and **Who stood out** | Applaud | First the result of the room, then who was best at prices, at insight and at delivering. Several people can share a first place. Nobody is shown as the worst |
 
 Then come the talk cards. Ask the question, wait until two or three people have spoken, and only then press *Next* for our answer. The first two and the last
 are always there, the others only in a game of 60 minutes:
@@ -326,7 +335,7 @@ A game is deleted 24 hours after it was opened, with everything in it, but never
 measuring per quarter-hour.
 
 **Rules of the game:** all companies and prices, an auction of 75 seconds, seeing each other’s bids afterwards, several winners who each get the price they asked, and the lowest price that wins as soon as a bid fits. In
-reality it can take 14 days before you hear, you do not see the other bids, and how they are weighed is not public. In the game the line also holds when nine tenths is delivered. And the two levels come one
+reality it can take 14 days before you hear, you do not see the other bids, and how they are weighed is not public. In the game the line also holds when nine tenths of what is needed is delivered. And the two levels come one
 after the other: in reality contracts and redispatch exist side by side, every day.
 
 The [design notes](DESIGN.md) of the project (docs/DESIGN.md) list every simplification, with sources.

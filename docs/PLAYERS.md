@@ -79,7 +79,8 @@ together before the hour comes.
 1. **Vote.** You get one question. Is the room divided? Then you try to convince somebody who voted differently, and
    you vote again.
 2. **Place an order.** Choose one of your customers. With LESS you *sell* power that the customer had already
-   bought. With MORE you *buy* extra power. Name your price. You may change it until time is up.
+   bought: the lowest price goes first. With MORE you *buy* extra power: whoever pays most goes first. Name your
+   price. You may change it until time is up.
 3. **Find your partner.** If your order is used, your phone gives you the name of your partner in the room.
 4. **Hold together.** You both press in the same hour.
 
@@ -87,7 +88,7 @@ together before the hour comes.
 
 | If… | then… |
 |---|---|
-| you are too greedy | others go first, and your order is not used |
+| you ask too much, or want to pay too little | others go first, and your order is not used |
 | too few others place an order | your order may not be used, however good your price was |
 | you both hold | the problem is solved, and you both earn something on what the meter measures |
 | one of you lets go | that time earns nothing, and the room gets into trouble |
@@ -101,7 +102,7 @@ without a contract. There is more at stake here than the cable alone. What that 
 
 | | Points |
 |---|---|
-| **Prices.** The closer you are to the best price that would still have won, the more points | up to 100 per bid or order |
+| **Prices.** If you win: the closer you are to the best price that would still have won, the more points. Too greedy, or no bid: 0 points | up to 100 per bid or order |
 | **Insight.** A right answer. A wrong answer also counts for something, so always choose | 50, or 10 |
 | **Delivery.** For the part of your hours in which you held the button | up to 50 per round |
 | **Predicting.** If you have nothing to deliver: did you see the result coming? | 10 |
@@ -150,8 +151,8 @@ insight and the most reliable. Nobody is shown as the worst.
 | The auction takes 75 seconds, and you see the bids of the others afterwards | You hear from the grid operator within 14 days, and you do not see the other bids |
 | After the check whether a bid fits, the lowest prices win, and every winner gets the price it asked | The grid operator chooses the best fit. How it weighs the bids is not public |
 | A call asks for a number of MW less or more | A call sets a limit on your connection: at most, or at least, so many MW |
-| You place an order on your phone | Orders go through a *congestion service provider* (CSP) and a trading platform, or through TenneT |
-| The line holds when nine tenths is delivered | The meter checks every company by itself |
+| You place an order on your phone | Only a certified *congestion service provider* (CSP) can do that, on a trading platform or through TenneT |
+| The line holds when nine tenths of what is needed is delivered | The meter checks every company by itself |
 | Whoever does not deliver only misses the money | Not delivering can also cost money |
 | All companies and prices are invented | Real contract prices are confidential, and redispatch was much more expensive in 2026 |
 

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CAREFUL } from '../../src/core/bots';
 import { LENT_MS } from '../../src/core/protocol';
 import { Random } from '../../src/core/random';
+import type { Cover } from '../../src/core/state';
 import type { ControlView, PlayerView } from '../../src/core/view';
+import { coverFor } from '../../src/client/control/next';
 import { ALL, autoplay, goTo, longer, World, type Screen } from './world';
 
 describe('the big screen', () => {
@@ -234,17 +236,57 @@ describe('a break or a look back', () => {
     }
   });
 
+  /** The button (or the key) for the code or the break, as the control screen understands it at this moment. */
+  const button = (world: World, host: Screen<ControlView>, key: Cover) => press(world, host, { t: 'cover', what: coverFor(host.view!, key) });
+
   it('goes on behind the join code, for people who come back from a break', () => {
-    const { world, host } = start('done:ahead/show', true);
-    press(world, host, { t: 'cover', what: 'break' });
-    press(world, host, { t: 'cover', what: 'join' });
+    const { world, host, wall } = start('done:ahead/show', true);
+    button(world, host, 'break');
+    button(world, host, 'join');
     world.pass(600_000);
-    expect(host.view).toMatchObject({ at: 'done:ahead/show', cover: 'join', endsAt: null });
-    press(world, host, { t: 'cover', what: null });
+    expect(host.view).toMatchObject({ at: 'done:ahead/show', cover: 'join', rest: true, endsAt: null });
+    // Taking the code away brings the break back, as often as you like.
+    button(world, host, 'join');
+    expect(wall.view!.cover).toBe('break');
+    button(world, host, 'join');
+    world.pass(600_000);
+    button(world, host, 'break');
+    expect(host.view).toMatchObject({ at: 'done:ahead/show', cover: null, rest: false });
     expect(host.view!.endsAt).not.toBeNull();
     // Without a break the code is only something extra on the screen.
-    press(world, host, { t: 'cover', what: 'join' });
+    button(world, host, 'join');
     expect(host.view!.endsAt).not.toBeNull();
+    button(world, host, 'join');
+    expect(host.view).toMatchObject({ cover: null, rest: false });
+    expect(host.view!.endsAt).not.toBeNull();
+  });
+
+  it('starts the clock again whatever the room looked at in between', () => {
+    const ways: object[][] = [
+      [{ t: 'cover', what: 'break' }, { t: 'cover', what: 'join' }, { t: 'cover', what: 'break' }, { t: 'cover', what: null }],
+      [{ t: 'cover', what: 'break' }, { t: 'cover', what: 'join' }, { t: 'look', beat: 'result:evening' }, { t: 'look', beat: null }],
+      [{ t: 'cover', what: 'break' }, { t: 'look', beat: 'result:evening' }, { t: 'cover', what: 'break' }, { t: 'cover', what: 'join' }, { t: 'look', beat: null }, { t: 'cover', what: null }],
+      [{ t: 'look', beat: 'result:evening' }, { t: 'cover', what: 'join' }, { t: 'cover', what: null }, { t: 'look', beat: null }],
+      [{ t: 'cover', what: 'break' }, { t: 'cover', what: 'join' }, { t: 'resume' }, { t: 'cover', what: null }],
+    ];
+    for (const auto of [false, true]) {
+      for (const way of ways) {
+        const { world, host, wall } = start('debate:late/talk', auto);
+        const left = host.view!.endsAt! - world.now;
+        for (const msg of way.slice(0, -1)) press(world, host, msg);
+        press(world, host, way.at(-1)!);
+        expect([wall.view!.cover, wall.view!.past, host.view!.rest, host.view!.pausedLeft]).toEqual([null, false, false, null]);
+        expect(host.view!.endsAt! - world.now).toBeGreaterThan(left - 1500);
+      }
+    }
+  });
+
+  it('is not possible in the middle of a delivery, because nothing stops that; nor can the join code cover it', () => {
+    const { world, host, wall } = start('hold:evening/run', true);
+    for (const what of ['break', 'join'] as const) press(world, host, { t: 'cover', what });
+    expect([wall.view!.cover, host.view!.rest]).toEqual([null, false]);
+    world.pass(30_000);
+    expect(wall.view).toMatchObject({ kind: 'result', cover: null });
   });
 
   it('does not start a clock that the game master had stopped', () => {

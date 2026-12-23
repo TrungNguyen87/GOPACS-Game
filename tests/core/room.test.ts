@@ -71,7 +71,7 @@ function checkEverything(world: World, host: ControlView, phones: Screen<PlayerV
 
 /** Everybody who knows the code can open a big screen, so it may not know more than the room. */
 function checkWall(wall: ScreenView, control: ControlView) {
-  const { me, auto, waiting, peek, next, jumps, screens, played, shows, again, guessed, controls, lentUntil, ...same } = JSON.parse(JSON.stringify(control)) as ControlView;
+  const { me, auto, rest, waiting, peek, next, jumps, screens, played, shows, again, guessed, controls, lentUntil, ...same } = JSON.parse(JSON.stringify(control)) as ControlView;
   // Names only while the room waits for them, and nothing that leads from a price to a person.
   const people = ['lobby', 'warmup'].includes(wall.kind) ? same.people : [];
   expect(JSON.parse(JSON.stringify(wall))).toEqual({ ...same, people, role: 'screen' });

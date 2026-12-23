@@ -1,6 +1,6 @@
 import {
-  addHeld, closeAuction, closeOrders, holdLength, isComputer, openAuction, openOrders,
-  placeContractBid, placeOrder, prepareDay, prepareSeason, readMeters, ring, ticketsOf, HOLD,
+  addHeld, closeAuction, closeOrders, holdLength, isComputer, keepHelp, openAuction, openOrders,
+  placeContractBid, placeOrder, prepareDay, prepareSeason, readMeters, ring, startsLater, ticketsOf, HOLD,
 } from './engine';
 import { cleanName } from './ids';
 import { LENT_MS, type ClientMsg, type Lang, type Refusal, type Signal } from './protocol';
@@ -79,7 +79,7 @@ export class Room {
 
   static create(options: NewRoom): Room {
     return new Room({
-      v: 3,
+      v: 4,
       code: options.code,
       keys: [{ id: 'host:1', token: options.hostToken }],
       lent: null,
@@ -88,6 +88,7 @@ export class Room {
       auto: false,
       sound: true,
       cover: null,
+      rest: false,
       look: null,
       stopped: false,
       played: [],
@@ -114,7 +115,7 @@ export class Room {
   /** Null when the saved game is from an incompatible version. */
   static restore(saved: string): Room | null {
     const state = JSON.parse(saved) as State;
-    return state.v === 3 ? new Room(state) : null;
+    return state.v === 4 ? new Room(state) : null;
   }
 
   serialise(): string {
@@ -204,8 +205,10 @@ export class Room {
   setOnline(id: Actor, online: boolean, now: number): void {
     this.expected.delete(id);
     if (!this.s.players.some((p) => p.id === id) || this.online.has(id) === online) return;
-    if (online) this.online.add(id);
-    else {
+    if (online) {
+      this.online.add(id);
+      if (this.delivering) keepHelp(this.s, this.beat.day!, this.s.players.find((p) => p.id === id)!.seat, now);
+    } else {
       this.release(id, now);
       this.online.delete(id);
     }
@@ -292,12 +295,12 @@ export class Room {
     s.endsAt = this.away || lasts === null ? null : now + lasts;
   }
 
-  /** The room is looking at something else than the game: at the word Break, or at an earlier step. */
+  /** The room does something else than the game: it has a break, or looks at an earlier step. */
   private get away(): boolean {
-    return this.s.cover === 'break' || this.s.look !== null;
+    return this.s.rest || this.s.look !== null;
   }
 
-  /** Nobody can do two things at once: the clock waits while the room is away, and goes on when it is back. After a break also not behind the join code. */
+  /** Nobody can do two things at once: the clock waits while the room is away, and goes on when it is back. */
   private turn(change: () => void, now: number): void {
     const { s } = this;
     const before = this.away;
@@ -305,7 +308,7 @@ export class Room {
     if (this.away && !before) {
       s.stopped = s.endsAt !== null;
       this.pause(now);
-    } else if (!this.away && s.cover === null && s.stopped) this.resume(now);
+    } else if (before && !this.away && s.stopped) this.resume(now);
     this.touchAll();
   }
 
@@ -374,6 +377,7 @@ export class Room {
     s.over = false;
     s.unhurried = false;
     s.cover = null;
+    s.rest = false;
     s.look = null;
     s.stopped = false;
     if (stage === this.beat.stages.length - 1) s.played.push(this.beat.id);
@@ -402,7 +406,7 @@ export class Room {
     const { s } = this;
     const { kind, season, day } = this.beat;
     const { id } = this.stage;
-    const absent = (seat: number) => isComputer(s, seat) || !this.online.has(s.seats[seat]!);
+    const absent = (seat: number) => isComputer(s, seat) || !this.online.has(s.seats[seat]!) || startsLater(s, seat);
     if (kind === 'lobby') while (s.seats.length < MIN_COMPANIES) s.seats.push(null);
     else if (kind === 'auction' && id === 'open') closeAuction(s, season!, absent);
     else if (kind === 'order' && id === 'open') closeOrders(s, day!, absent);
@@ -516,6 +520,7 @@ export class Room {
         if (s.pausedLeft === null) break;
         // Going on is also the end of a break or a look back, or the game would go on behind it.
         if (s.cover === 'break') s.cover = null;
+        s.rest = false;
         s.look = null;
         this.resume(now);
         break;
@@ -528,12 +533,16 @@ export class Room {
         this.turn(() => {
           s.look = index;
           s.cover = null;
+          s.rest = false;
         }, now);
         break;
       }
       case 'cover':
+        // Nothing stops a delivery, so nothing covers it either: the room has to see its hour.
+        if (delivering && msg.what !== null) break;
         this.turn(() => {
           s.cover = msg.what;
+          if (msg.what !== 'join') s.rest = msg.what === 'break';
         }, now);
         break;
       case 'signal':

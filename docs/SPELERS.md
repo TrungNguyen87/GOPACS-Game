@@ -77,8 +77,9 @@ voordat het zover is.
 
 1. **Stem.** Je krijgt één vraag. Is de zaal verdeeld? Dan probeer je iemand te overtuigen die iets anders koos, en
    stem je opnieuw.
-2. **Plaats een order.** Kies een van je klanten. Met MINDER *verkoop* je stroom die de klant al had gekocht. Met MEER
-   *koop* je extra stroom. Noem je prijs. Wijzigen mag tot de tijd om is.
+2. **Plaats een order.** Kies een van je klanten. Met MINDER *verkoop* je stroom die de klant al had gekocht: de laagste
+   prijs gaat voor. Met MEER *koop* je extra stroom: wie het meest betaalt, gaat voor. Noem je prijs. Wijzigen mag tot de
+   tijd om is.
 3. **Zoek je partner.** Wordt je order gebruikt, dan geeft je telefoon de naam van je partner in de zaal.
 4. **Houd samen vast.** Jullie drukken allebei in hetzelfde uur.
 
@@ -86,7 +87,7 @@ voordat het zover is.
 
 | Als… | dan… |
 |---|---|
-| je te hebberig bent | gaan anderen voor, en wordt je order niet gebruikt |
+| je te veel vraagt, of te weinig wilt betalen | gaan anderen voor, en wordt je order niet gebruikt |
 | te weinig anderen een order plaatsen | wordt je order misschien niet gebruikt, hoe goed je prijs ook was |
 | jullie allebei vasthouden | is het probleem opgelost, en verdienen jullie allebei aan wat de meter meet |
 | een van jullie loslaat | levert die tijd niets op, en komt de zaal in de problemen |
@@ -100,7 +101,7 @@ of zonder contract. Er staat hier meer op het spel dan alleen de kabel. Wat dat 
 
 | | Punten |
 |---|---|
-| **Prijzen.** Hoe dichter je bij de beste prijs zit die nog had gewonnen, hoe meer punten | tot 100 per bod of order |
+| **Prijzen.** Als je wint: hoe dichter je bij de beste prijs zit die nog had gewonnen, hoe meer punten. Te hebberig, of geen bod: 0 punten | tot 100 per bod of order |
 | **Inzicht.** Een goed antwoord. Een fout antwoord telt ook een beetje, dus kies altijd iets | 50, of 10 |
 | **Leveren.** Voor het deel van jouw uren waarin je de knop vasthield | tot 50 per ronde |
 | **Voorspellen.** Als je niets hoeft te leveren: zag je de uitslag aankomen? | 10 |
@@ -148,8 +149,8 @@ betrouwbaarste. Niemand wordt als slechtste getoond.
 | De veiling duurt 75 seconden, en daarna zie je de biedingen van de anderen | Je hoort binnen 14 dagen iets van de netbeheerder, en de andere biedingen zie je niet |
 | Na de controle of een bod past, winnen de laagste prijzen, en krijgt elke winnaar de prijs die hij vroeg | De netbeheerder kiest wat het beste past. Hoe de biedingen worden gewogen, is niet openbaar |
 | Een afroep vraagt een aantal MW minder of meer | Een afroep stelt een grens aan je aansluiting: hoogstens, of minstens, zoveel MW |
-| Je plaatst een order op je telefoon | Orders lopen via een *congestie service provider* (CSP) en een handelsplatform, of via TenneT |
-| De lijn houdt het als negen tiende is geleverd | De meter controleert elk bedrijf apart |
+| Je plaatst een order op je telefoon | Dat kan alleen een gecertificeerde *congestie service provider* (CSP), op een handelsplatform of via TenneT |
+| De lijn houdt het als negen tiende is geleverd van wat nodig is | De meter controleert elk bedrijf apart |
 | Wie niet levert, loopt alleen het geld mis | Niet leveren kan ook geld kosten |
 | Alle bedrijven en prijzen zijn verzonnen | De prijzen in echte contracten zijn geheim, en redispatch was in 2026 veel duurder |
 
