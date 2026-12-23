@@ -168,11 +168,12 @@ What is still open is on the [to-do list](TODO.md). To go on with Claude, start 
   in the middle of a game and comes back. Every step on every screen, in both languages, from a small phone
   (320 pixels wide) to a very wide projector, in Chromium, in Firefox, and in WebKit for Linux, which has the same
   engine as Safari. Version 0.2.1 on a real Windows computer: installing it, starting it, and a first round with ten
-  simulated players.
+  simulated players. A dress rehearsal with a game master and five players, each in a window of their own, with
+  connections that drop on the way. A short check online, on a temporary Cloudflare account.
 - **Tested with version 0.1 only:** starting it on a Mac, a complete game with the big screen in Safari on a Mac, and
   one player in Safari on a simulated iPhone.
-- **Not tested yet:** a real Cloudflare account, real phones, a screen reader, and a real audience. So
-  rehearse once in the room itself, with a few different phones.
+- **Not tested yet:** a whole game online, on a Cloudflare account of your own, real phones, a screen reader,
+  and a real audience. So rehearse once in the room itself, with a few different phones.
 - **Phones** need an up-to-date browser; on an iPhone that means iOS 16 or newer.
 
 ---
@@ -286,7 +287,8 @@ wijziging; complete spellen over echte verbindingen, met de hand en automatisch,
 een server die midden in een spel stopt en terugkomt; en elke stap op elk scherm, in beide talen, van een kleine telefoon
 (320 pixels breed) tot een heel brede projector, in Chromium, in Firefox en in WebKit voor Linux, dat dezelfde kern heeft als
 Safari. Versie 0.2.1 ook op een echte Windows-computer: installeren, starten, en een eerste ronde met tien gesimuleerde
-spelers. Alleen met versie 0.1: het starten op een Mac, een compleet spel met het grote scherm in Safari op een Mac, en één
-speler in Safari op een nagebootste iPhone. Nog niet: een echt Cloudflare-account,
-echte telefoons, een schermlezer en een echte zaal. Oefen dus een keer in de zaal zelf, met een paar verschillende
-telefoons. Telefoons hebben een recente browser nodig; op een iPhone is dat iOS 16 of nieuwer.
+spelers. Ook een generale repetitie met een spelleider en vijf spelers, elk in een eigen venster, met verbindingen die onderweg
+wegvallen, en een korte proef online, op een tijdelijk account van Cloudflare. Alleen met versie 0.1: het starten op een Mac,
+een compleet spel met het grote scherm in Safari op een Mac, en één speler in Safari op een nagebootste iPhone. Nog niet: een
+heel spel online op een eigen Cloudflare-account, echte telefoons, een schermlezer en een echte zaal. Oefen dus een keer in
+de zaal zelf, met een paar verschillende telefoons. Telefoons hebben een recente browser nodig; op een iPhone is dat iOS 16 of nieuwer.

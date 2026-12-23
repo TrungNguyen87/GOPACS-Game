@@ -16,12 +16,16 @@ Wat nog open staat, staat in [TODO.md](TODO.md). De handleidingen voor de spelle
    Day-ahead and intraday as two levels. The game master walks through the timeline and goes from level to level, by hand or automatically.
    A control screen apart from the big screen, so that the game can be led without looking at the big screen. A changelog and this memory.
 4. At the end of that session: a to-do list, and a text to start the next session with ([NEXT-SESSION.md](NEXT-SESSION.md)).
+5. Before the real game: a test that Claude can run itself with a game master and five players, and a test of the deployment on Cloudflare. After that:
+   step-by-step guides for the game master and the players, per role and per level, with goals, actions and consequences, and a tutorial video that goes
+   from simple to complex.
 
 ## Status
 
-Version 0.2.4, 23 December 2026. The game is complete in both languages, and everything is on the branch `main`. It has not been put online yet,
-and it has not been played with a real audience. What was tested, and what was not, is in the [README](README.md#what-has-been-tested-and-what-has-not).
-The next step is a rehearsal by people, not more code: see [TODO.md](TODO.md).
+Version 0.3.0, 23 December 2026. The game is complete in both languages, and everything is on the branch `main`. A dress rehearsal with a game master and
+five players passed. On 23 December the game was also put on a temporary Cloudflare account, and the owner saw it work there in a short check. Such a copy
+is deleted after an hour unless somebody claims it. The game has not been played with a real audience. What was tested, and what was not, is in the
+[README](README.md#what-has-been-tested-and-what-has-not). The next step is a rehearsal by people: see [TODO.md](TODO.md).
 
 There is a private trial page, where the three screens play side by side without a server. Only its owner can open it. The address is in
 [NEXT-SESSION.md](NEXT-SESSION.md), and `npm run trial` builds it.
@@ -73,6 +77,8 @@ There is a private trial page, where the three screens play side by side without
 - `tests/core/screens.test.tsx` draws every step of a complete game on the big screen, the phones and the control screen, in both languages.
   It finds holes in a text, a sentence in the other language, words that give level 2 away too early, and numbers that only the big screen shows.
 - `npm run crowd -- http://localhost:8787 CODE 30` lets thirty players join a running game.
+- `node tools/games/rehearsal.cjs`, with `npm run dev`, is a dress rehearsal: a game master and five players in windows of their own, with a latecomer,
+  a lost connection, a silent Wi-Fi drop and a page that loads again.
 - **Try it on your own** on the first page shows all three screens together. This is the quickest way to see a change.
 - [tools/README.md](tools/README.md): does every step fit on every screen, photos of any step, the pictures of the guides, and complete games over the network.
 
@@ -100,3 +106,7 @@ There is a private trial page, where the three screens play side by side without
   The real screens come back by themselves. The simulated players of `npm run crowd` do not. For a long test game, start the server from a real copy of the folder:
   copying it with hard links (`cp -al`) also counts as a change.
 - A page may only make sound and fill the screen after a click. That is why somebody has to click once on the big screen.
+- `npx wrangler deploy --temporary` puts the game online without an account, for an hour unless somebody claims it. Without a terminal it accepts
+  Cloudflare's terms by itself, so ask the owner first. A request from a cloud session met a *Verify you are human* check there: let a person try such a
+  copy, and do not work around the check.
+- WebSockets did get through the proxy of a cloud session on 23 December, although `/root/.ccr/README.md` says that they do not work there.

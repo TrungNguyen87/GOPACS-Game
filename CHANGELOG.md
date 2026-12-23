@@ -2,6 +2,20 @@
 
 What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 
+## 0.3.0 – 23 December 2026
+
+### Guides and tests
+
+- New is a dress rehearsal, `tools/games/rehearsal.cjs`. A game master and five players, each in a window of their own, play one complete game through the screens only.
+  One player comes in late, one loses the connection, one loses the Wi-Fi for a moment and one loads the page again.
+
+### Nieuw in het Nederlands
+
+**Handleidingen en tests**
+
+- Nieuw is een generale repetitie, `tools/games/rehearsal.cjs`. Een spelleider en vijf spelers, elk in een eigen venster, spelen een compleet spel, alleen via de schermen.
+  Eén speler komt later binnen, één raakt de verbinding kwijt, bij één valt de wifi even weg en één laadt de pagina opnieuw.
+
 ## 0.2.4 – 23 December 2026
 
 ### For the players

@@ -7,7 +7,7 @@ Je mag die regel ook in het Nederlands schrijven.*
 
 ```text
 This repository holds "Hold the line" / "Blijf aan de lijn": a learning game about GOPACS for a whole room, with a
-control screen for the game master, a big screen for everybody and a phone for each player. Version 0.2.4 is complete
+control screen for the game master, a big screen for everybody and a phone for each player. Version 0.3.0 is complete
 in Dutch and English, and everything is on the branch main. It is not online yet, and no real audience has played it.
 
 Before you change anything:

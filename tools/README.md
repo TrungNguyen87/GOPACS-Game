@@ -17,6 +17,7 @@ npm install --no-save playwright && npx playwright install chromium
 | Does the trial page work? | `npm run trial`, and then `node tools/trial/try.cjs nl 1440x900 photos` | 1 minute |
 | Does every button and key of the control screen work? | `npm run dev`, and in a second window `node tools/games/by-hand.cjs nl` | 2 minutes |
 | How long does an automatic game take? | `npm run dev`, and in a second window `node tools/games/automatic.cjs 45 100` | as long as the game: 24 minutes |
+| Does a whole game go well for a game master and five players, also when phones drop out? | `npm run dev`, and in a second window `node tools/games/rehearsal.cjs` | 5½ minutes |
 | Does anything break when people do anything at any moment? | `GAMES=400 npx vitest run tests/core/chaos.test.tsx --project core` | 2 minutes |
 
 Everything that they make goes to `tools/out`. Git ignores that folder. What you can add to a command is explained at the top of each file.
