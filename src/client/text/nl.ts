@@ -639,7 +639,7 @@ export const nl: Texts = {
       lostS: 'Voorlopig blijft je telefoon stil. Later in het spel kun je weer meedoen.',
       none: 'Je hebt niet geboden',
       noneS: 'De prijs op je scherm was maar een voorbeeld.',
-      late: 'De veiling was al voorbij toen je binnenkwam. Later in het spel kun je meedoen.',
+      late: 'Je kwam te laat binnen voor deze veiling. Later in het spel kun je meedoen.',
     },
     judge: {
       free: 'Er deden te weinig anderen mee: elke prijs was goed geweest.',
@@ -684,7 +684,7 @@ export const nl: Texts = {
       tennet: 'TenneT',
       calling: 'belt',
       accept: 'Accepteer',
-      must: 'Je hebt een contract getekend. Weigeren kan niet.',
+      must: 'Je hebt een contract. Weigeren kan niet.',
       accepted: 'Geaccepteerd',
       called: 'Afgeroepen',
       missed: 'Je nam niet op, maar een contract geldt gewoon.',
@@ -711,7 +711,7 @@ export const nl: Texts = {
       earlier: (right) => (right ? 'In level 1 (06:52 uur) zei je: Nee. Dat was toen goed.' : 'In level 1 (06:52 uur) zei je: Ja. Toen was Nee het goede antwoord.'),
     },
     gate: { h: 'De day-aheadmarkt is dicht', s: 'Met of zonder contract: in dit level kunnen je klanten allebei meedoen.' },
-    match: { chosen: 'Je order wordt gebruikt!', part: (n, of) => `GOPACS heeft maar ${num(n)} van je ${num(of)}\u00a0MW nodig.`, not: 'Je order wordt niet gebruikt', none: 'Je hebt geen order geplaatst', late: 'De tijd voor orders was al voorbij toen je binnenkwam.', unplaced: 'Je plaatste de order niet, maar je laatste prijs telt wel mee.', wait: 'Zo meteen zie je of je order wordt gebruikt.' },
+    match: { chosen: 'Je order wordt gebruikt!', part: (n, of) => `GOPACS heeft maar ${num(n)} van je ${num(of)}\u00a0MW nodig.`, not: 'Je order wordt niet gebruikt', none: 'Je hebt geen order geplaatst', late: 'Daarvoor kwam je te laat binnen.', unplaced: 'Je plaatste de order niet, maar je laatste prijs telt wel mee.', wait: 'Zo meteen zie je of je order wordt gebruikt.' },
     guess: {
       h: 'Jij hoeft deze keer niets te leveren',
       ask: { ahead: 'Houden de anderen de kabel onder de limiet?', tennet: 'Houdt de lijn het op beide uren, 18:00 en 20:00 uur?', intra: 'Houden de anderen de kabel én het land op orde?' },

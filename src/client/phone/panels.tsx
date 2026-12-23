@@ -290,7 +290,7 @@ function MatchPanel({ view }: PanelProps) {
   const t = useT();
   const judge = useJudge();
   const M = t.phone.match;
-  if (view.stage === 'inside') return <LookUp><p>{M.wait}</p></LookUp>;
+  if (view.stage === 'inside') return <LookUp>{view.waiting && <p>{M.wait}</p>}</LookUp>;
   const o = view.order;
   if (!o) return <LookUp />;
   const ticket = view.tickets.find((x) => x.why === 'redispatch');

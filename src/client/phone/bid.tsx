@@ -120,7 +120,7 @@ function Closed({ view }: { view: PlayerView }) {
     <div class={`done-card ${contract ? 'contract' : 'redispatch'}`}>
       <Offer view={view} action={now.action} />
       <Price view={view} action={now.action} margin={now.margin} />
-      <p>{contract ? t.phone.award.unsigned : t.phone.match.unplaced}</p>
+      <p>{view.late ? t.phone.before : contract ? t.phone.award.unsigned : t.phone.match.unplaced}</p>
     </div>
   );
 }

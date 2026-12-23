@@ -662,7 +662,7 @@ export const en = {
       lostS: 'For now your phone stays silent. Later in the game you can take part again.',
       none: 'You did not bid',
       noneS: 'The price on your screen was only an example.',
-      late: 'The auction was already over when you came in. Later in the game you can take part.',
+      late: 'You came in too late for this auction. Later in the game you can take part.',
     },
     judge: {
       free: 'Too few others joined in: any price would have been accepted.',
@@ -710,7 +710,7 @@ export const en = {
       tennet: 'TenneT',
       calling: 'is calling',
       accept: 'Accept',
-      must: 'You signed a contract. You cannot refuse.',
+      must: 'You have a contract. You cannot refuse.',
       accepted: 'Accepted',
       called: 'Called',
       missed: 'You did not pick up, but a contract counts anyway.',
@@ -738,7 +738,7 @@ export const en = {
       earlier: (right: boolean): string => (right ? 'In level 1 (06:52) you said: No. That was right then.' : 'In level 1 (06:52) you said: Yes. The right answer then was No.'),
     },
     gate: { h: 'The day-ahead market is closed', s: 'With or without a contract: in this level both your customers can take part.' },
-    match: { chosen: 'Your order is used!', part: (n: number, of: number) => `GOPACS needs only ${num(n)} of your ${num(of)}\u00a0MW.`, not: 'Your order is not used', none: 'You placed no order', late: 'The time for orders was already over when you came in.', unplaced: 'You did not place it, but your last price counts.', wait: 'In a moment you see whether your order is used.' },
+    match: { chosen: 'Your order is used!', part: (n: number, of: number) => `GOPACS needs only ${num(n)} of your ${num(of)}\u00a0MW.`, not: 'Your order is not used', none: 'You placed no order', late: 'You came in too late for that.', unplaced: 'You did not place it, but your last price counts.', wait: 'In a moment you see whether your order is used.' },
     guess: {
       h: 'You have nothing to deliver this time',
       ask: { ahead: 'Will the others keep the cable under its limit?', tennet: 'Will the others hold the line at both hours, 18:00 and 20:00?', intra: 'Will the others keep the cable and the country in order?' } satisfies Record<Level | 'tennet', string>,

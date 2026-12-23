@@ -1,5 +1,5 @@
 import {
-  addHeld, byComputer, closeAuction, closeOrders, holdLength, keepHelp, openAuction, openOrders,
+  addHeld, closeAuction, closeOrders, computerDecides, computerDelivers, holdLength, keepHelp, openAuction, openOrders,
   placeContractBid, placeOrder, prepareDay, prepareSeason, readMeters, ring, ticketsOf, HOLD,
 } from './engine';
 import { cleanName } from './ids';
@@ -177,13 +177,19 @@ export class Room {
 
   /** There is time for this step, so a latecomer decides, and not whoever ran this company before. */
   private takePart(player: Player): void {
+    player.since = this.s.beat;
+    this.forget(player.seat, true);
+  }
+
+  /** As if nobody had decided yet for this company, in the auction or the order round that is on. Without `signed`, what is final stands. */
+  private forget(seat: number, signed: boolean): void {
     const { s } = this;
     const { kind, season, day } = this.beat;
-    player.since = s.beat;
     const state = kind === 'auction' ? s.seasons[season!]! : kind === 'order' ? s.days[day!]! : null;
     if (!state) return;
-    delete ('bids' in state ? state.bids : state.orders)[player.seat];
-    state.out = state.out.filter((seat) => seat !== player.seat);
+    const bids = 'bids' in state ? state.bids : state.orders;
+    if (signed || !bids[seat]?.final) delete bids[seat];
+    state.out = state.out.filter((x) => x !== seat);
   }
 
   private removePlayer(id: string): void {
@@ -203,6 +209,8 @@ export class Room {
       delete day.held[player.seat];
       delete day.early[player.seat];
     }
+    // What was signed or placed stands. The rest was the choice of this player, and not of the computer or of whoever comes next.
+    this.forget(player.seat, false);
     this.touchAll();
   }
 
@@ -420,10 +428,9 @@ export class Room {
     const { s } = this;
     const { kind, season, day } = this.beat;
     const { id } = this.stage;
-    const absent = (seat: number) => byComputer(s, seat, this.online);
     if (kind === 'lobby') while (s.seats.length < MIN_COMPANIES) s.seats.push(null);
-    else if (kind === 'auction' && id === 'open') closeAuction(s, season!, absent);
-    else if (kind === 'order' && id === 'open') closeOrders(s, day!, absent);
+    else if (kind === 'auction' && id === 'open') closeAuction(s, season!, (seat) => computerDecides(s, seat, this.online));
+    else if (kind === 'order' && id === 'open') closeOrders(s, day!, (seat) => computerDecides(s, seat, this.online));
     else if (kind === 'debate' && id === 'open') s.answers.late1 = { ...s.answers.late };
     else if (kind === 'call' && this.stage.seconds !== undefined) {
       // A contract cannot be refused, so silence is acceptance.
@@ -433,7 +440,7 @@ export class Room {
       state.accepted = seats;
     } else if (this.delivering) {
       for (const player of [...this.down.keys()]) this.release(player, now);
-      readMeters(s, day!, absent);
+      readMeters(s, day!, (seat) => computerDelivers(s, seat, this.online));
     }
     // From cooking to letting go the finger may stay where it is; the big screen has to see it lift.
     if (!(kind === 'warmup' && id === 'cook')) this.down.clear();

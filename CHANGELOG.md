@@ -6,21 +6,23 @@ What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 
 ### For the players
 
-- Do you come in when the time is just up, in a full room? Then the computer no longer makes a bid for your new company. Your phone says that you were too late,
-  and it stays silent until you can take part.
-- Do you come in when the time is just up, and does the game master give 20 seconds more? Then you take part after all, and it counts. In the last seconds you
-  also take part as soon as you do something.
-- Have you taken over a company that had already bid? Then your phone says at once that the computer did that.
+- Do you come in when the time for bids is just up? Then your phone tells one story until the end. Either your company already had a bid, and your phone says at once
+  that the computer made it. Or it had none, and then the computer no longer makes one after all.
+- Does the game master give 20 seconds more after you came in? Then you take part, and it counts.
+- Do you get the company of somebody who was removed? Then you no longer see what that person chose but did not sign.
+- Your phone only says *In a moment you see whether your order is used* when you have an order.
+- Three sentences are now true for everybody, for example *You have a contract* instead of *You signed a contract*.
 
 ### Nieuw in het Nederlands
 
 **Voor de spelers**
 
-- Kom je binnen als de tijd net om is, in een volle zaal? Dan doet de computer geen bod meer voor je nieuwe bedrijf. Je telefoon zegt dat je te laat was,
-  en blijft stil tot je mee kunt doen.
-- Kom je binnen als de tijd net om is, en geeft de spelleider 20 seconden extra? Dan doe je alsnog mee, en het telt. In de laatste seconden doe je ook mee
-  zodra je iets doet.
-- Neem je een bedrijf over dat al een bod had? Dan zegt je telefoon meteen dat de computer dat deed.
+- Kom je binnen als de tijd om te bieden net om is? Dan vertelt je telefoon één verhaal tot het eind. Of je bedrijf had al een bod, en dan zegt je telefoon meteen
+  dat de computer dat deed. Of het had er geen, en dan doet de computer er ook niet alsnog een.
+- Geeft de spelleider 20 seconden extra nadat je binnenkwam? Dan doe je mee, en het telt.
+- Krijg je het bedrijf van iemand die is verwijderd? Dan zie je niet meer wat die persoon koos maar niet tekende.
+- Je telefoon zegt alleen nog *Zo meteen zie je of je order wordt gebruikt* als je een order hebt.
+- Drie zinnen kloppen nu voor iedereen, bijvoorbeeld *Je hebt een contract* in plaats van *Je hebt een contract getekend*.
 
 ## 0.2.3 – 23 December 2026
 

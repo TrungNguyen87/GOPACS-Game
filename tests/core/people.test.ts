@@ -194,6 +194,27 @@ describe('latecomers', () => {
     }
   });
 
+  it('get what somebody who was removed had signed, and nothing else of that person', () => {
+    for (const [at, after, own] of [['auction:winter/open', 'award:winter/show', 'contract'], ['order:eagles/open', 'match:eagles/both', 'order']] as const) {
+      for (const did of ['nothing', 'moved the price', 'stayed out', 'signed']) {
+        const world = new World();
+        const host = world.host();
+        const anna = world.join('Anna');
+        goTo(world, host, at);
+        if (did === 'stayed out') anna.send({ t: 'out', at });
+        else if (did !== 'nothing') anna.send({ t: 'bid', at, action: 'less', margin: 10, final: did === 'signed' });
+        world.pass(host.view!.endsAt! - world.now + 500);
+        host.send({ t: 'remove', id: host.view!.people[0]!.id });
+        const ben = world.join('Ben');
+        const counts = did === 'signed';
+        expect(ben.view!, did).toMatchObject({ late: true, tookOver: true, bid: { now: { counts, final: counts, out: false } } });
+        goTo(world, host, after);
+        expect(ben.view![own]!.price !== null, did).toBe(counts);
+        expect(ben.view![own]!.points).toBeNull();
+      }
+    }
+  });
+
   it('take part after all when they get more time', () => {
     for (const people of [20, 3]) {
       for (const [at, after, own] of [['auction:winter/open', 'award:winter/show', 'contract'], ['order:eagles/open', 'match:eagles/both', 'order']] as const) {

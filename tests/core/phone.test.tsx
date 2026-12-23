@@ -113,6 +113,20 @@ describe('a price', () => {
   });
 });
 
+describe('the moment before the match', () => {
+  it('only speaks of an order to whoever has one', () => {
+    const { world, host, phones: [anna, bram, cato] } = room(12);
+    const at = 'order:eagles/open';
+    goTo(world, host, at);
+    anna!.send({ t: 'bid', at, action: 'more', margin: 0, final: true });
+    bram!.send({ t: 'out', at });
+    goTo(world, host, 'match:eagles/inside');
+    expect(read(anna!)).toContain('In a moment you see whether your order is used.');
+    expect(read(anna!, 'nl')).toContain('Zo meteen zie je of je order wordt gebruikt.');
+    for (const p of [bram!, cato!]) expect(read(p) + read(p, 'nl')).not.toMatch(/your order|je order/);
+  });
+});
+
 describe('whoever comes in later', () => {
   /** The first `n` people all take part; twelve of them leave no company to the computer. */
   function game(n: number) {
@@ -126,7 +140,7 @@ describe('whoever comes in later', () => {
 
   it('reads that it was over, or what the computer had done, and nothing about a price that was not theirs', () => {
     for (const [n, winter, eagles] of [
-      [12, /No contract The auction was already over when you came in\. Later in the game you can take part\./, /You placed no order The time for orders was already over when you came in\./],
+      [12, /No contract You came in too late for this auction\. Later in the game you can take part\./, /You placed no order You came in too late for that\./],
       [1, /(You have a contract!|No contract) .*The computer did this before you came in\. It does not count for your score\./, /Your order is (not )?used.*The computer did this before you came in\./],
     ] as const) {
       const { world, host, all } = game(n);
@@ -143,7 +157,7 @@ describe('whoever comes in later', () => {
       texts.push(read(second));
       expect(texts[1]).toMatch(eagles);
       for (const text of texts) expect(text).not.toMatch(/You (did not bid|asked|offered|could)|would have been accepted|nothing to earn|only an example/);
-      expect(read(second, 'nl')).toContain(n === 1 ? 'De computer deed dit voordat je binnenkwam.' : 'De tijd voor orders was al voorbij toen je binnenkwam.');
+      expect(read(second, 'nl')).toContain(n === 1 ? 'De computer deed dit voordat je binnenkwam.' : 'Daarvoor kwam je te laat binnen.');
     }
   });
 
