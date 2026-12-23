@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { guides } from './scripts/guides';
+import { guides } from './scripts/guides.ts';
 
 export default defineConfig({
   root: 'src/client',

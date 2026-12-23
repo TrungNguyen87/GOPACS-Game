@@ -13,6 +13,13 @@ What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 - Your phone only says *In a moment you see whether your order is used* when you have an order.
 - Three sentences are now true for everybody, for example *You have a contract* instead of *You signed a contract*.
 
+### Guides and tests
+
+- The pictures of the phones in the guides show the new sentence.
+- The test with random games is sharper. It now also finds a screen that falls behind, a change that was not saved, and a phone that says two opposite things.
+- New is the folder [tools](tools/README.md): it checks every step on every screen, makes the pictures of the guides, and plays complete games.
+- New are a [to-do list](TODO.md) and a [text to go on in a new session](NEXT-SESSION.md).
+
 ### Nieuw in het Nederlands
 
 **Voor de spelers**
@@ -23,6 +30,13 @@ What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 - Krijg je het bedrijf van iemand die is verwijderd? Dan zie je niet meer wat die persoon koos maar niet tekende.
 - Je telefoon zegt alleen nog *Zo meteen zie je of je order wordt gebruikt* als je een order hebt.
 - Drie zinnen kloppen nu voor iedereen, bijvoorbeeld *Je hebt een contract* in plaats van *Je hebt een contract getekend*.
+
+**Handleidingen en tests**
+
+- De plaatjes van de telefoons in de handleidingen laten de nieuwe zin zien.
+- De test met willekeurige spellen is scherper. Hij vindt nu ook een scherm dat achterloopt, een wijziging die niet is bewaard, en een telefoon die zichzelf tegenspreekt.
+- Nieuw is de map [tools](tools/README.md): die controleert elke stap op elk scherm, maakt de plaatjes van de handleidingen, en speelt complete spellen.
+- Nieuw zijn een [to-dolijst](TODO.md) en een [tekst om in een nieuwe sessie verder te gaan](NEXT-SESSION.md).
 
 ## 0.2.3 – 23 December 2026
 

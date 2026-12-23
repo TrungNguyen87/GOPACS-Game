@@ -1,11 +1,11 @@
 # Project memory
 
-What whoever works on this game next has to know: what was asked, what was decided and why, what is easy to get wrong, and
-what is still open. Update it when a decision or the status changes. What changed per version is in [CHANGELOG.md](CHANGELOG.md),
-and the sources of all facts are in [docs/DESIGN.md](docs/DESIGN.md).
+What whoever works on this game next has to know: what was asked, what was decided and why, and what is easy to get wrong.
+Update it when a decision or the status changes. What is still open is in [TODO.md](TODO.md), what changed per version in
+[CHANGELOG.md](CHANGELOG.md), and the sources of all facts are in [docs/DESIGN.md](docs/DESIGN.md).
 
-*In het kort: dit is het geheugen van het project. Wat er is gevraagd, wat er is besloten en waarom, wat makkelijk misgaat en
-wat nog open staat. De handleidingen voor de spelleider en de spelers staan in [docs/](docs/), ook in het Nederlands.*
+*In het kort: dit is het geheugen van het project. Wat er is gevraagd, wat er is besloten en waarom, en wat makkelijk misgaat.
+Wat nog open staat, staat in [TODO.md](TODO.md). De handleidingen voor de spelleider en de spelers staan in [docs/](docs/), ook in het Nederlands.*
 
 ## What was asked
 
@@ -15,11 +15,16 @@ wat nog open staat. De handleidingen voor de spelleider en de spelers staan in [
 3. Version 0.2: separate instructions for the game master and for players, with goals, actions, consequences and what to expect.
    Day-ahead and intraday as two levels. The game master walks through the timeline and goes from level to level, by hand or automatically.
    A control screen apart from the big screen, so that the game can be led without looking at the big screen. A changelog and this memory.
+4. At the end of that session: a to-do list, and a text to start the next session with ([NEXT-SESSION.md](NEXT-SESSION.md)).
 
 ## Status
 
-Version 0.2.4, December 2026. The game is complete in both languages. It has not been put online yet, and it has not been played with a
-real audience. What was tested, and what was not, is in the [README](README.md#what-has-been-tested-and-what-has-not).
+Version 0.2.4, 23 December 2026. The game is complete in both languages, and everything is on the branch `main`. It has not been put online yet,
+and it has not been played with a real audience. What was tested, and what was not, is in the [README](README.md#what-has-been-tested-and-what-has-not).
+The next step is a rehearsal by people, not more code: see [TODO.md](TODO.md).
+
+There is a private trial page, where the three screens play side by side without a server. Only its owner can open it. The address is in
+[NEXT-SESSION.md](NEXT-SESSION.md), and `npm run trial` builds it.
 
 ## Decisions, and why
 
@@ -61,12 +66,15 @@ real audience. What was tested, and what was not, is in the [README](README.md#w
 
 - `npm test` plays complete games with 3 to 100 simulated players, in every combination of rounds, by hand and automatically.
   It also runs the server in the real runtime of Cloudflare, with restarts in between.
-- `tests/core/chaos.test.tsx` has a game master who presses anything at any moment, and phones that come and go. When you add a button or a message, add it there too.
+- `tests/core/chaos.test.tsx` has a game master who presses anything at any moment, and phones that come and go, above all in the last seconds. After every press it
+  looks if all screens are up to date, if everything is saved, and if no phone contradicts itself. When you add a button or a message, add it there too.
+  After a change in the rules, play more games: `GAMES=400 npx vitest run tests/core/chaos.test.tsx --project core`.
 - `tests/core/guides.test.ts` compares the guides with the game: names of steps and buttons, numbers, and both languages.
 - `tests/core/screens.test.tsx` draws every step of a complete game on the big screen, the phones and the control screen, in both languages.
   It finds holes in a text, a sentence in the other language, words that give level 2 away too early, and numbers that only the big screen shows.
 - `npm run crowd -- http://localhost:8787 CODE 30` lets thirty players join a running game.
 - **Try it on your own** on the first page shows all three screens together. This is the quickest way to see a change.
+- [tools/README.md](tools/README.md): does every step fit on every screen, photos of any step, the pictures of the guides, and complete games over the network.
 
 ## Lessons
 
@@ -78,6 +86,8 @@ real audience. What was tested, and what was not, is in the [README](README.md#w
 - Many faults in the last versions were about people who come in halfway. `addPlayer` and `takePart` in `src/core/room.ts` decide about it, with `computerDecides` and `computerDelivers` in `src/core/engine.ts`.
   `tests/core/people.test.ts` lets somebody come in at every auction, call, delivery and order round: at the start, in the last seconds, after the end, and with 20 seconds
   more. It checks that the phone tells one story until the end of the level.
+- Such a latecomer takes part as soon as they do something, but only when it can be carried out (`stillTakePart`). First look if the message is right, then let them take
+  part, and only then look if the bid is final: until that moment it was the computer's.
 - Two reasons for no points are two facts: nothing could be earned (`hopeless`), or it was not this player who did it (`late`, `helped`). When they were one, a phone told somebody
   who came in later that there had been nothing to earn.
 - Rules for `.control main` also hit the small copy of the big screen inside it. Styles of the three screens live on one page in the trial, so
@@ -87,14 +97,6 @@ real audience. What was tested, and what was not, is in the [README](README.md#w
 - A connection can break without a word, above all when a phone goes to sleep. The client sends *ping* every 15 seconds, and the server answers without waking up.
   After 90 seconds of silence the server gives a phone up. As long as a phone has no connection, the computer plays for it, and that gives no points.
 - `wrangler dev` starts again when anything changes in the folder, also in `node_modules`. A test or a build during a game breaks all connections for a second.
-  The real screens come back by themselves. The simulated players of `npm run crowd` do not.
+  The real screens come back by themselves. The simulated players of `npm run crowd` do not. For a long test game, start the server from a real copy of the folder:
+  copying it with hard links (`cp -al`) also counts as a change.
 - A page may only make sound and fill the screen after a click. That is why somebody has to click once on the big screen.
-
-## Still open
-
-- Put it online with a real Cloudflare account, and rehearse with the number of players that you expect.
-- Try it with real phones, above all a real iPhone with iOS 26 on Wi-Fi.
-- Play it with a real audience, and measure how long the steps take. The minutes in the guides are estimates. The numbers to change are `TALKING` and `minutesFor` in `src/client/control/plan.ts`.
-- See how often the line holds with real thumbs. Simulated players are better at it than people. If a room loses most rounds, change `GOOD_ENOUGH` or `HOLD` in `src/core/engine.ts`.
-- Let somebody with a screen reader try the phone.
-- Ask somebody from a grid operator to read the texts.

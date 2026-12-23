@@ -137,6 +137,7 @@ npm run crowd -- http://localhost:8787 KVTM 30
 | `npm run typecheck` | TypeScript |
 | `npm run build` | Builds the screens and the pages of the guides into `dist/client` |
 | `npm run pdf` | Makes the PDFs in `docs/` again, after a change in a guide |
+| `npm run screens`, `pictures`, `trial` | Check every step on every screen, make the pictures of the guides, build the trial page: see [tools](tools/README.md) |
 
 ```text
 src/core      The game: script, market, scores, room. No browser and no server needed.
@@ -145,10 +146,11 @@ src/client    control/ (game master), wall/ (big screen), phone/, the trial and 
               text/ has all sentences of the game; control/cues.*.ts has what the game master can say
 docs          The guides, and why the game is as it is
 tests         core/ and server/
+tools         To check the screens, to make the pictures of the guides, and to play complete games
 ```
 
-What changed is in the [changelog](CHANGELOG.md). Why things are as they are, and what is still open, is in the
-[project memory](MEMORY.md).
+What changed is in the [changelog](CHANGELOG.md), and why things are as they are in the [project memory](MEMORY.md).
+What is still open is on the [to-do list](TODO.md). To go on with Claude, start with [this text](NEXT-SESSION.md).
 
 - **The server decides everything.** A screen receives one `view` with exactly what it may show, and
   sends small messages back. Secrets such as the right answer are not in a view before they are shown.

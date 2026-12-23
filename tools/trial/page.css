@@ -1,0 +1,6 @@
+.landing-cards.one { grid-template-columns: minmax(0, 30rem); }
+.guide-box { width: min(100vw, 62rem); max-width: none; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0; background: #fff; }
+.guide-box[open] { display: grid; grid-template-rows: auto 1fr; }
+.guide-box::backdrop { background: rgb(12 18 48 / 0.6); }
+.guide-box > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 1.25rem; border-bottom: 1px solid var(--rule); }
+.guide-box iframe { width: 100%; height: 100%; border: 0; }

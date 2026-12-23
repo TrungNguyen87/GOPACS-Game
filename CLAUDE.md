@@ -1,7 +1,8 @@
 # Working on this project
 
 A learning game about GOPACS for a whole room: a control screen for the game master, a big screen for everybody, and a phone for each player.
-Why things are as they are, what has been tested and what is still open: @MEMORY.md
+Why things are as they are, and what is easy to get wrong: @MEMORY.md
+What is still open: @TODO.md
 
 ## Rules
 
@@ -27,5 +28,11 @@ Why things are as they are, what has been tested and what is still open: @MEMORY
 | `npm run typecheck` | TypeScript |
 | `npm run crowd -- http://localhost:8787 CODE 30` | Thirty players who play by themselves |
 | `npm run pdf` | Makes the PDFs in `docs/` again after a change in a guide |
+| `npm run screens -- check phone` | Does every step fit on every phone? Also `wall` and `control`. First `npm run screens -- build` |
+| `npm run pictures` | Makes the pictures of the guides again after a change on a screen. Then `npm run pdf` |
+| `npm run trial` | Builds the trial page in `tools/out/trial` |
+
+More tools, such as complete games over the network: `tools/README.md`.
 
 Before a commit: `npm run typecheck`, `npm test` and `npm run build`. Describe the change in `CHANGELOG.md`, and update `MEMORY.md` when a decision or the status changes.
+At the end of a session: tick off and add points in `TODO.md`, see if the text in `NEXT-SESSION.md` is still right, commit and push.

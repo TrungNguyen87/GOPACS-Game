@@ -251,6 +251,48 @@ describe('latecomers', () => {
     expect([quick, quiet].map((p) => p!.view!.ask!.points)).toEqual([50, null]);
   });
 
+  it('take part as soon as they do something in the last seconds, whatever it is', () => {
+    for (const [at, after, own, action] of [['auction:winter/open', 'award:winter/show', 'contract', 'less'], ['order:eagles/open', 'match:eagles/both', 'order', 'more']] as const) {
+      for (const signs of [true, false]) {
+        const world = new World();
+        const host = world.host();
+        world.join('Anna');
+        goTo(world, host, at);
+        world.pass(host.view!.endsAt! - world.now - 3_000);
+        const [does, waits] = ['Does', 'Waits'].map((name) => world.join(name));
+        does!.send(signs ? { t: 'bid', at, action, margin: 0, final: true } : { t: 'out', at });
+        goTo(world, host, after);
+        expect([does, waits].map((p) => p!.view!.late), at).toEqual([false, true]);
+        expect([does, waits].map((p) => p!.view![own]!.price !== null), at).toEqual([signs, true]);
+        expect(does!.view![own]!.chosen, at).toBe(signs);
+        expect(waits!.view![own]!.points, at).toBeNull();
+      }
+    }
+  });
+
+  it('lose nothing by a message that cannot be carried out', () => {
+    // The game's own phone never sends these, but the server decides.
+    for (const at of ['auction:winter/open', 'order:eagles/open'] as const) {
+      const [after, own] = at === 'auction:winter/open' ? ['award:winter/show', 'contract'] as const : ['match:eagles/both', 'order'] as const;
+      const results = [false, true].map((valid) => {
+        const world = new World();
+        const host = world.host();
+        world.join('Anna');
+        goTo(world, host, at);
+        world.pass(host.view!.endsAt! - world.now - 3_000);
+        const late = world.join('Late');
+        const { action } = late.view!.bid!.now;
+        for (const wrong of [{ t: 'bid', margin: 990 }, { t: 'bid', margin: 15 }, { t: 'accept' }, { t: 'answer', pick: 9 }, { t: 'guess', holds: true }]) late.send({ action, final: true, ...wrong, at });
+        if (valid) late.send({ t: 'bid', at, action, margin: 10, final: true });
+        goTo(world, host, after);
+        return { late: late.view!.late, ...late.view![own]! };
+      });
+      expect(results.map((r) => r.late), at).toEqual([true, false]);
+      expect(results[0]!.price, at).not.toBeNull();
+      expect(results[0]!.price, at).not.toBe(results[1]!.price);
+    }
+  });
+
   it('deliver themselves when they come in just before, and it counts', () => {
     const world = new World();
     const host = world.host();

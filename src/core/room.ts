@@ -181,6 +181,11 @@ export class Room {
     this.forget(player.seat, true);
   }
 
+  /** Whoever came in too late takes part after all: they get more time, or do something in the last seconds. */
+  private stillTakePart(player: Player): void {
+    if (player.since > this.s.beat) this.takePart(player);
+  }
+
   /** As if nobody had decided yet for this company, in the auction or the order round that is on. Without `signed`, what is final stands. */
   private forget(seat: number, signed: boolean): void {
     const { s } = this;
@@ -607,8 +612,7 @@ export class Room {
       s.stopped = true;
     } else s.endsAt = (s.endsAt ?? now) + LONGER_MS;
     s.over = false;
-    // Whoever came in when it was too late, has time after all.
-    for (const player of s.players) if (player.since > s.beat) this.takePart(player);
+    for (const player of s.players) this.stillTakePart(player);
     s.unhurried = this.asked()?.waiting.length === 0;
     this.touchAll();
   }
@@ -667,34 +671,39 @@ export class Room {
     }
     // Everything else belongs to one moment; a tap that arrives late is ignored.
     if (!('at' in msg) || msg.at !== this.here || s.over) return;
-    // Also in the last seconds: whoever does something takes part.
-    if (player.since > s.beat) this.takePart(player);
     const { kind, season, day } = this.beat;
     const { id } = this.stage;
     if (msg.t === 'answer') this.answer(player, msg.pick, msg.q);
     else if (msg.t === 'accept' && kind === 'call' && this.stage.seconds !== undefined) {
       const state = s.days[day!]!;
-      if (state.called.some((c) => c.seat === player.seat) && !state.accepted.includes(player.seat)) state.accepted.push(player.seat);
+      if (!state.called.some((c) => c.seat === player.seat) || state.accepted.includes(player.seat)) return;
+      this.stillTakePart(player);
+      state.accepted.push(player.seat);
     } else if (msg.t === 'guess' && kind === 'hold' && id === 'ready') {
       // Who has something to deliver knows more than the others, and decides about it.
       if (ticketsOf(s, day!, player.seat).length > 0) return;
       (s.answers[guessKey(day!)] ??= {})[player.id] = msg.holds ? 0 : 1;
     } else if (msg.t === 'bid' && id === 'open' && msg.margin <= MARGIN.max && msg.margin % MARGIN.step === 0) {
       if (kind === 'auction') {
+        if (msg.action !== SEASONS[season!].action) return;
+        this.stillTakePart(player);
         // Final means final: that is how the real auction works too.
-        if (s.seasons[season!]!.bids[player.seat]?.final || msg.action !== SEASONS[season!].action) return;
+        if (s.seasons[season!]!.bids[player.seat]?.final) return;
         placeContractBid(s, season!, player.seat, msg.margin, msg.final);
       } else if (kind === 'order') {
+        this.stillTakePart(player);
         placeOrder(s, day!, player.seat, msg.action, msg.margin, msg.final);
         this.changedCrowd = true;
       }
     } else if (msg.t === 'out' && id === 'open' && kind === 'auction') {
       const state = s.seasons[season!]!;
+      this.stillTakePart(player);
       if (state.bids[player.seat]?.final) return;
       delete state.bids[player.seat];
       if (!state.out.includes(player.seat)) state.out.push(player.seat);
     } else if (msg.t === 'out' && id === 'open' && kind === 'order') {
       const state = s.days[day!]!;
+      this.stillTakePart(player);
       delete state.orders[player.seat];
       if (!state.out.includes(player.seat)) state.out.push(player.seat);
       this.changedCrowd = true;
@@ -712,6 +721,7 @@ export class Room {
     const { s, beat } = this;
     const { id } = this.stage;
     const put = (key: string) => {
+      this.stillTakePart(player);
       (s.answers[key] ??= {})[player.id] = pick;
     };
     if (beat.kind === 'lobby') {

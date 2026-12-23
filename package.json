@@ -15,7 +15,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "crowd": "node scripts/crowd.mjs",
-    "pdf": "npm run build && node scripts/pdf.mjs"
+    "pdf": "npm run build && node scripts/pdf.mjs",
+    "screens": "node tools/screens/screens.cjs",
+    "pictures": "node tools/pictures.cjs",
+    "trial": "node tools/trial/build.mjs"
   },
   "dependencies": {
     "preact": "^11.3.0",
