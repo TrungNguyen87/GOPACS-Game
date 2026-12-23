@@ -6,6 +6,7 @@ import { wordsEn } from '../../src/client/control/words.en';
 import { wordsNl } from '../../src/client/control/words.nl';
 import { GUIDES } from '../../src/client/landing';
 import { TEXTS } from '../../src/client/text/lang';
+import { PAIRS, type CustomerKind } from '../../src/core/customers';
 import type { Lang } from '../../src/core/protocol';
 import { buildScript } from '../../src/core/script';
 import { ALL } from './world';
@@ -19,6 +20,23 @@ const WORDS = { en: wordsEn, nl: wordsNl };
 const LANGS: Lang[] = ['en', 'nl'];
 
 describe('the guides', () => {
+  it.each(LANGS)('%s: the guide for players lists every customer, what it can do and what that costs', (lang) => {
+    const or = lang === 'en' ? 'or' : 'of';
+    // The winter cards. A kind of customer can come with more than one cost, or in two sizes.
+    const cards = new Map<CustomerKind, Map<number, number[]>>();
+    for (const { kind, mw, cost } of PAIRS.flatMap((p) => [p.kadijk, p.hemweg])) {
+      const sizes = cards.get(kind) ?? new Map<number, number[]>();
+      cards.set(kind, sizes.set(mw, [...(sizes.get(mw) ?? []), cost]));
+    }
+    const text = read(PLAYERS[lang]);
+    for (const [kind, sizes] of cards) {
+      // A long word on a phone has soft hyphens; in a guide it does not.
+      const [name, less, more] = (['name', 'less', 'more'] as const).map((k) => TEXTS[lang].customer[kind][k].replaceAll('\u00ad', ''));
+      const price = [...sizes].map(([mw, costs]) => `${mw} MW, ${costs.map((x) => `€${x}`).join(` ${or} `)}`).join(`, ${or} `);
+      expect(text).toContain(`| **${name}** | ${less} | ${more} | ${price} |`);
+    }
+  });
+
   it.each(LANGS)('%s: the guide for the game master has every step, in the order and with the name of the control screen', (lang) => {
     const text = read(MASTER[lang]);
     let from = 0;

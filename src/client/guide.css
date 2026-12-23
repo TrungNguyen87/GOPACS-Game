@@ -20,6 +20,8 @@ li { margin-bottom: .35rem; }
 h1 { font-size: clamp(2.1rem, 6vw, 3.2rem); margin: 1rem 0 .8rem; }
 h2 { font-size: 1.9rem; margin: 2.8rem 0 .8rem; padding-top: .7rem; border-top: 3px solid var(--ink); }
 h3 { font-size: 1.35rem; margin: 1.8rem 0 .6rem; }
+/* Rounds within a level. */
+h4 { font-family: var(--display); font-weight: 800; font-size: 1.15rem; line-height: 1.05; margin: 1.5rem 0 .5rem; }
 :is(h2, h3).level-1 { color: var(--contract); border-color: var(--contract); }
 :is(h2, h3).level-2 { color: var(--redispatch); border-color: var(--redispatch); }
 img { display: block; max-width: 100%; height: auto; margin: 1.4rem 0; border-radius: 6px; }
@@ -66,18 +68,24 @@ th:empty { padding: 0; }
   h1 { font-size: 24pt; margin-top: 0; }
   h2 { font-size: 16pt; margin: 5mm 0 1.8mm; padding-top: 1.5mm; }
   h3 { font-size: 12pt; margin: 5mm 0 1.5mm; }
-  h1, h2, h3, .small-heading { break-after: avoid; }
+  h4 { font-size: 11pt; margin: 4mm 0 1.2mm; }
+  h1, h2, h3, h4, .small-heading { break-after: avoid; }
   p, ul, ol, table, blockquote { margin-bottom: 2mm; }
   li { margin-bottom: .6mm; break-inside: avoid; }
   /* The last item does not go to the next page on its own. */
   li:last-child { break-before: avoid; }
+  /* A step is read in one piece: its name and the few lines below it. */
+  .small-heading + ul { break-inside: avoid; }
   table { font-size: 8.8pt; line-height: 1.28; }
   th, td { padding: .7mm 3mm .7mm 0; }
-  tr, img, blockquote { break-inside: avoid; }
+  /* A table is read in one piece. */
+  table, tr, img, blockquote { break-inside: avoid; }
   img { max-height: 90mm; margin: 3mm 0; }
+  /* The picture at the top is only a first look, so that the roles fit below it. */
+  main > p:has(> img):not(h2 ~ p) img { max-height: 42mm; margin-inline: auto; }
   a { color: inherit; text-decoration: none; }
-  /* In the guide for players the two levels are a page of their own. */
-  h2:is(.level-1, .after-levels) { break-before: page; margin-top: 0; }
+  /* In the guide for players each level starts a page, and so does what comes after them. */
+  h2:is(.level-1, .level-2, .after-levels) { break-before: page; margin-top: 0; }
   /* What comes after the line gives away the answers, so it starts on a page of its own. */
   hr { break-after: page; }
   hr + h2 { margin-top: 0; }

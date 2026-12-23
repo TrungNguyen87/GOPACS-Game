@@ -8,6 +8,9 @@ What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 
 - New is a dress rehearsal, `tools/games/rehearsal.cjs`. A game master and five players, each in a window of their own, play one complete game through the screens only.
   One player comes in late, one loses the connection, one loses the Wi-Fi for a moment and one loads the page again.
+- The guides now go step by step. For players: the parts you play, what each customer can do and what that costs, and every step with what you do and what happens then.
+  For the game master: your role, every step with its goal, what to say and press, and what happens if somebody is not ready.
+- The guide for players now has six pages. Hand out pages 1 to 5 before the game: page 6 gives away the answers.
 
 ### Nieuw in het Nederlands
 
@@ -15,6 +18,9 @@ What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 
 - Nieuw is een generale repetitie, `tools/games/rehearsal.cjs`. Een spelleider en vijf spelers, elk in een eigen venster, spelen een compleet spel, alleen via de schermen.
   Eén speler komt later binnen, één raakt de verbinding kwijt, bij één valt de wifi even weg en één laadt de pagina opnieuw.
+- De handleidingen gaan nu stap voor stap. Voor spelers: je rollen, wat elke klant kan en wat dat kost, en elke stap met wat je doet en wat er dan gebeurt.
+  Voor de spelleider: jouw rol, elke stap met het doel, wat je zegt en drukt, en wat er gebeurt als iemand niet klaar is.
+- De handleiding voor spelers heeft nu zes pagina’s. Deel voor het spel pagina 1 tot en met 5 uit: pagina 6 verraadt de antwoorden.
 
 ## 0.2.4 – 23 December 2026
 

@@ -25,7 +25,7 @@ volgende sessie het spel aanpassen aan wat je hebt gezien.*
 
 ## For a next session
 
-- [ ] **Step-by-step guides per role and level, and a tutorial video** (asked on 23 December).
+- [ ] **A tutorial video**, from simple to complex (asked on 23 December). The step-by-step guides per role and level are done.
 - [ ] **Say on the phone that the computer held for you** (found by the dress rehearsal; your choice). Did the connection drop during a delivery? Then the
   phone says *Everything delivered*, and not that the computer held some of the quarter-hours. That note only appears when none of the delivery was the
   player's own (`src/core/view.ts`).

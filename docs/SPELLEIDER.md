@@ -58,6 +58,18 @@ score. **De zaal** verzamelt tot drie sterren per level:
 
 Een gemiste ster is geen ramp. Het grote scherm vertelt waarom hij ontbreekt, en dat is een mooi begin van een gesprek.
 
+## Jouw rol
+
+Je begeleidt de zaal, je bent geen jury. De computer houdt de score bij, controleert de biedingen en bewaakt de tijd. Je hoeft geen expert te zijn: op je regiescherm staan bij elke stap de woorden.
+
+| Jouw taak | Wat je doet | Jij bent verantwoordelijk voor |
+|---|---|---|
+| **Gastheer** | de schermen openzetten, en mensen binnenlaten | dat iedereen kan meedoen, en het grote scherm kan zien |
+| **Verteller** | vertellen wat er gebeurt, in je eigen woorden | dat iedereen weet wat te doen, en waarom |
+| **Tijdbewaker** | op *Verder*, *Pauze* en *+20 s* drukken | dat het spel in je tijd past |
+| **Gespreksleider** | vragen, wachten, en mensen het aan elkaar laten uitleggen | dat de lessen aankomen, en niemand wordt uitgelachen |
+| **Geheimhouder** | niets zeggen over het tweede doel van level 2 vóór de stemming | dat de zaal het zelf ontdekt |
+
 ## Vóór de dag
 
 1. **Speel het één keer in je eentje.** Kies op de eerste pagina *Probeer het in je eentje*. Je ziet dan het regiescherm, het grote scherm
@@ -67,7 +79,7 @@ Een gemiste ster is geen ramp. Het grote scherm vertelt waarom hij ontbreekt, en
 3. **Oefen in de zaal zelf**, met de beamer, de luidsprekers en twee telefoons op de wifi daar. Staat het spel online, laat dan een van die
    telefoons op mobiele data.
 4. **Wil je de handleiding voor spelers uitdelen?** Dat hoeft niet: hun telefoon vertelt wat ze moeten doen. Doe je het toch, geef dan alleen pagina 1
-   tot en met 3. Pagina 4 verraadt de antwoorden. Deel die pas na het spel uit.
+   tot en met 5. Pagina 6 verraadt de antwoorden. Deel die pas na het spel uit.
 5. **Kies hoe lang het mag duren.** Dat stel je vlak voor de start in:
 
 | Je hebt | Level 1 | Level 2 | Aan het eind |
@@ -78,6 +90,7 @@ Een gemiste ster is geen ramp. Het grote scherm vertelt waarom hij ontbreekt, en
 
 Deze tijden zijn schattingen voor een spel met de hand: niemand heeft ze nog met een echte groep gemeten. Kies de eerste keer een spel dat korter duurt dan de tijd die
 je hebt. Een automatisch spel duurt ongeveer een derde korter.
+Een langer spel heeft meer rondes per level. Die werken net als de eerste ronde, dus er is niets nieuws te leren.
 
 Eén ronde wordt alleen gespeeld als je die zelf kiest: *TenneT belt ook* in level 1, ongeveer drie minuten. Die is interessant voor mensen
 die met deze contracten werken.
@@ -142,11 +155,6 @@ overgaan, het leveren en de beurten van *Leg het uit aan je buur* gaan altijd va
 
 Alleen tijdens het leveren moet je even wachten: dat duurt ongeveer een kwart minuut.
 
-- **Pauze.** De klok staat stil, ook op de telefoons.
-- **+20 s.** Leid je met de hand? Dan ook als de tijd net om is: de telefoons gaan weer open. Een automatisch spel is dan al verder.
-- **Eerder verdergaan.** Zijn er nog mensen bezig, dan vraagt *Verder* je om twee keer te drukken.
-- **Een ronde of level afronden.** Klik op de tijdlijn, of druk op T. Onder *Te weinig tijd?* ga je meteen naar de volgende ronde of naar het resultaat van het
-  level. Je ziet hoeveel tijd dat scheelt. Je kunt niet terug.
 - **Iets nog eens laten zien.** In het draaiboek kun je een eerdere stap opnieuw op het grote scherm zetten. De klok staat dan stil, en loopt vanzelf verder
   als je teruggaat naar het spel.
 - **Pauze in de zaal.** Op het grote scherm staat dan dat het pauze is, en de klok staat stil, ook in een automatisch spel. Het beste moment is na level 1.
@@ -155,6 +163,27 @@ Alleen tijdens het leveren moet je even wachten: dat duurt ongeveer een kwart mi
 - **De spelers bekijken**, zien wie de verbinding kwijt is, en een rare naam verwijderen.
 - **De taal wisselen** van het grote scherm. Elke telefoon en je regiescherm hebben hun eigen taal. Twee talen in de zaal? Druk even op L als op de
   telefoons alleen ‘Kijk naar het grote scherm’ staat, zodat iedereen het kan lezen.
+
+### Wat er gebeurt als je drukt
+
+| Je drukt op | Wat er gebeurt |
+|---|---|
+| *Pauze* | de klok staat stil, ook op de telefoons |
+| *+20 s* | 20 seconden erbij. Leid je met de hand? Dan ook als de tijd net om is: de telefoons gaan weer open. Een automatisch spel is dan al verder |
+| *Verder* terwijl mensen nog bezig zijn | je moet twee keer drukken. Wat zij niet afmaakten, telt zoals in de tabel hieronder |
+| *Rond deze ronde nu af*, onder *Te weinig tijd?* (klik op de tijdlijn, of druk op T) | je gaat naar de volgende ronde, of naar het resultaat van het level. Je ziet hoeveel tijd dat scheelt. Wat niet af was, telt niet mee, en je kunt niet terug |
+| *Overslaan*, bij een ronde die nog moet komen | die ronde wordt niet gespeeld |
+
+### Als iemand niet klaar is
+
+| Wanneer | Wat er met die persoon gebeurt |
+|---|---|
+| bij een veiling | geen bod. Maar een prijs die is verschoven, telt wel |
+| bij orders | de prijs op het scherm telt, als er op een knop is getikt die helpt. Anders is er geen order |
+| bij een vraag | geen punten |
+| als de telefoon gaat | een contract geldt gewoon |
+| tijdens het leveren | geen geld voor de tijd zonder vasthouden, en de lijn houdt het misschien niet |
+| de telefoon verloor de verbinding | de computer speelt voor die persoon. Dat telt niet mee, niet voor en niet tegen |
 
 ### Twee levels, twee lessen
 
@@ -184,100 +213,235 @@ De toetsen werken op het regiescherm, en ook op het grote scherm als die twee in
 
 ## Het spel, stap voor stap
 
-De vetgedrukte namen staan ook op je regiescherm. De minuten zijn inclusief praten.
+De vetgedrukte namen staan ook op je regiescherm. Op de kaart op je scherm staan de volledige woorden. Hier staat de korte versie, met jouw taak en wat er mis kan gaan. De minuten zijn inclusief praten.
 
 ### Start, ongeveer 5 minuten
 
-| Stap | Wat de spelers doen | Waar het voor is |
-|---|---|---|
-| **Iedereen doet mee** | De code scannen, een voornaam typen, de knop proberen | Ieders telefoon werkt |
-| **18:00 uur, iedereen kookt**, dan **Samen de knop vasthouden** | Iedereen houdt de knop vast, en de belasting daalt | In je eentje lukt het niet. Met de hele zaal wel |
-| **Allemaal loslaten**, dan **Stroom weg** | Loslaten, en in het donker kijken | Het land had genoeg stroom. Deze ene kabel kon het niet aan |
-| **Jouw twee klanten** | Lezen wat hun klanten kunnen, en wat dat kost | Eén klant in Kadijk, één in Hemweg |
+**Iedereen doet mee**
 
-Neem de tijd in het donker. Vraag dan: *Was er net te weinig stroom in het land?* Nee, één kabel zat vol.
+- **Doel:** iedereen is binnen, en elke telefoon werkt. **Jouw taak:** gastheer.
+- **Zeg:** ‘Scan de code en typ je voornaam. De computer speelt de bedrijven die nog ontbreken.’
+- **Druk:** op *Start*, en nog een keer om te bevestigen. Wie later komt, kan nog meedoen.
+- **Let op:** bespreek de drie vragen niet: ze komen aan het eind terug. Krijgt een telefoon geen verbinding? Laat twee mensen er samen een gebruiken.
+
+**18:00 uur, iedereen kookt**
+
+- **Doel:** de zaal voelt wat netcongestie is. **Jouw taak:** verteller.
+- **Zeg:** ‘Kadijk is een wijk in Amsterdam, en één kabel brengt daar de stroom. Het is 18:00 uur op een winteravond, en iedereen gaat koken.’ Druk dan op *Verder*.
+- **Dan** **Samen de knop vasthouden**: ‘Elke duim zet één oven uit. Kom onder de streep, en blijf vasthouden!’ Onder de streep? Laat ze er even van genieten, en druk op *Verder*.
+- **Dan** **Allemaal loslaten** (‘Laat los!’) en **Stroom weg**, dat vanzelf komt. Neem de tijd in het donker. Vraag daarna: *Was er te weinig stroom in het land?* Nee: één kabel zat vol.
+- **Komt de zaal niet onder de streep:** ga gewoon door. Hier telt niets.
+
+**Jouw twee klanten**
+
+- **Doel:** iedereen kent de eigen klanten, en wat ze kosten. **Jouw taak:** verteller.
+- **Zeg:** ‘Jullie zijn tussenpersoon. Je hebt twee klanten: één in Kadijk, en één in Hemweg, aan de andere kant van de stad. Lees wat ze kunnen, en wat dat kost.’
+- **Druk:** op *Verder*, als de meeste mensen opkijken en je aan twee mensen hebt gevraagd welke klanten ze hebben.
 
 ### Level 1: Day-ahead, ongeveer 10 tot 15 minuten
 
-**De veiling**
+#### De veiling
 
-| Stap | Wat de spelers doen | Wat er gebeurt |
-|---|---|---|
-| **Level 1: doel en acties** | Lezen | Dezelfde kaart blijft op de telefoons staan, onder ‘Doel’ |
-| **Welke knop helpt?** en **Antwoord: MINDER, in Kadijk** | Een van hun vier knoppen proberen | De telefoon laat alleen aan hen zien wat die zou doen. Hemweg heeft een eigen kabel, dus niets daar helpt Kadijk |
-| **De flexvraag** | Lezen, en naar jou luisteren | De netbeheerder vraagt om een belofte. Niet om stroom |
-| **De veiling: teken een bod** | Winst optellen bij de kosten, en vasthouden om te tekenen | De laagste prijzen eerst. Een getekend bod staat vast |
-| **Vraag: wint de goedkoopste?** en **Antwoord: niet op prijs alleen** | Een antwoord kiezen | Het goedkoopste bod kan maar een half uur stoppen, en dat is te kort. Eerst moet het passen, dan telt de prijs |
-| **Wie krijgt een contract?** | Zien of ze hebben gewonnen, en welke prijs nog net had gewonnen | Geen contract betekent geen afroep. In level 2 kan iedereen weer meedoen |
+**Level 1: doel en acties**
 
-Mensen vragen vaak hoe laag ze moeten gaan. Geef daar geen antwoord op: dat doet de markt. Leid je met de hand? Lees de flexvraag dan voor
-voordat je op *Verder* drukt, want de klok begint meteen te lopen.
+- **Doel:** de zaal weet wat level 1 vraagt. **Jouw taak:** verteller.
+- **Zeg:** ‘Jullie doel: houd de kabel naar Kadijk onder de limiet. Maanden van tevoren verkoop je een belofte. Word je de dag ervoor afgeroepen, dan lever je.’
+- **Doe:** lees de drie acties hardop voor. Dezelfde kaart blijft op de telefoons staan, onder ‘Doel’.
 
-**Een winteravond**
+**Welke knop helpt?**
 
-| Stap | Wat de spelers doen | Wat er gebeurt |
-|---|---|---|
-| **06:52 uur, telefoons gaan** en **Wie is afgeroepen** | Wie wordt gebeld, neemt op | De goedkoopste contracten worden het eerst afgeroepen. Weigeren kan niet. De andere telefoons blijven stil |
-| **Vraag: moet iemand anders meer verbruiken?** en **Antwoord: nee, de markt is nog open** | Een antwoord kiezen | Onthoud hoeveel mensen het goed hadden. De vraag komt terug in level 2 |
-| **Duimen klaar** | Kijken wat hun uur is. De anderen voorspellen of het lukt | Eerst komt een stil uur. Wie dan al drukt, is te vroeg |
-| **Leveren** | De knop vasthouden tijdens hun uur, vier seconden lang | Laat iemand los, dan stijgt de belasting meteen weer |
-| **De meter** | Zien wat er is gemeten | Alleen wat is gemeten, wordt betaald |
+- **Doel:** iedereen vindt zelf de goede knop. **Jouw taak:** verteller. Zeg niet welke de goede is.
+- **Zeg:** ‘Op een winteravond wil Kadijk meer stroom dan de kabel aankan. Je hebt vier knoppen. Welke helpt? Probeer maar.’
+- **Dan** **Antwoord: MINDER, in Kadijk**: ‘Hemweg heeft een eigen kabel, dus niets daar helpt hier.’
+- **Let op:** ze mogen er meer dan één proberen. Alleen de eerste tik telt voor het percentage op het grote scherm.
 
-**TenneT belt ook**, een extra ronde als je die kiest: **23:41 uur, TenneT belt**, **06:52 uur, je eigen netbeheerder belt** en **Twee berichten**. Dan
-**Vraag: welk bericht telt?** en **Antwoord: het laatste**. Wie wordt afgeroepen, levert deze keer in twee uren: **Duimen klaar**, **Leveren** en **De meter**.
+**De flexvraag**
 
-**Een zonnige zondag**
+- **Doel:** de zaal weet wat er wordt gevraagd. **Jouw taak:** verteller.
+- **Zeg:** ‘De netbeheerder vraagt minder stroom in Kadijk, op winteravonden, minstens een uur per afroep. Je verkoopt geen stroom. Je verkoopt een belofte: “Als jullie bellen, verbruik ik minder.”’
+- **Druk:** pas na het voorlezen op *Verder*: de klok van 75 seconden begint meteen. Noem het geen dagelijkse veiling: hij wordt één keer gehouden, voor een contract van jaren.
 
-| Stap | Wat de spelers doen | Wat er gebeurt |
-|---|---|---|
-| **Zomer: te veel zon** en **Een nieuwe flexvraag, nu voor MEER** | Lezen | Dezelfde kabel, de andere kant op: Kadijk wekt meer op dan de kabel kan afvoeren |
-| **De tweede veiling** en **Wie krijgt een contract?** | Een andere knop kiezen, een prijs noemen en tekenen | Veel mensen drukken eerst op MINDER, zoals in de winter. De telefoon legt uit waarom dat nu niet helpt |
-| **06:52 uur, telefoons gaan** en **Wie is afgeroepen** | Wie wordt gebeld, neemt op | Morgen om 13:00 uur verbruiken ze meer |
-| **Duimen klaar**, **Leveren** en **De meter** | De knop vasthouden. Dat betekent nu: meer verbruiken | Meer verbruiken op het goede moment ontlast de kabel ook |
+**De veiling: teken een bod**
 
-**Level 1: het resultaat.** Tot drie sterren, en één zin om te onthouden. Dit is het beste moment voor een pauze. Leid je met de hand? Dan beslis *jij* wanneer
-level 2 begint.
+- **Doel:** elke tussenpersoon noemt een prijs. **Jouw taak:** tijdbewaker. Zeg hoe het werkt, en wees dan stil.
+- **Zeg:** ‘Tel je winst op bij je kosten. De laagste prijzen gaan voor. Houd de knop vast om te tekenen.’
+- **Druk:** op *+20 s* als tegen het einde nog veel mensen bezig zijn. Is iedereen klaar, dan sluiten de telefoons eerder.
+- **Als iemand vraagt:** *Hoe laag moet ik gaan?* Dat vertelt de markt je straks.
+
+**Vraag: wint de goedkoopste?**
+
+- **Doel:** de zaal ziet dat het goedkoopste bod niet altijd past. **Jouw taak:** gespreksleider.
+- **Zeg:** de vraag op je kaart. Wijs niet op ‘minstens een uur per afroep’ voordat er is gestemd.
+- **Dan** **Antwoord: niet op prijs alleen**: het goedkoopste bod kan maar een half uur stoppen, en de netbeheerder heeft een uur nodig. Eerst: past het? Pas daarna: wat kost het?
+
+**Wie krijgt een contract?**
+
+- **Doel:** iedereen ziet wat er met het eigen bod is gebeurd. **Jouw taak:** gastheer. Vraag wie een contract heeft: handen omhoog.
+- **Is iemand teleurgesteld:** dan lag de prijs boven de laatste die nog nodig was, of iemand met dezelfde prijs was eerder. Later in het spel kan die persoon weer meedoen.
+
+#### Een winteravond
+
+**06:52 uur, telefoons gaan**
+
+- **Doel:** de afroep komt de dag ervoor. **Jouw taak:** verteller.
+- **Zeg:** ‘Het is 06:52 uur, de dag ervoor. Wiens telefoon gaat er? Neem op!’ Het spel gaat vanzelf verder.
+- **Dan** **Wie is afgeroepen**: handen omhoog. De goedkoopste contracten worden het eerst afgeroepen, en niemand kan weigeren. Leg de day-aheadmarkt nog niet uit.
+
+**Vraag: moet iemand anders meer verbruiken?**
+
+- **Doel:** de zaal antwoordt terwijl de markt nog open is. **Jouw taak:** geheimhouder: zeg niet dat deze vraag terugkomt.
+- **Zeg:** de vraag op je kaart. **Dan** **Antwoord: nee, de markt is nog open**: wie is afgeroepen, koopt gewoon minder in, en de markt regelt de rest.
+- **Onthoud** hoeveel mensen het goed hadden: je gebruikt het in level 2.
+
+**Duimen klaar**
+
+- **Doel:** iedereen weet het eigen uur. **Jouw taak:** tijdbewaker.
+- **Zeg:** ‘Houd de knop vast tijdens je uur, vier seconden lang. De anderen zeggen op hun telefoon of het gaat lukken.’
+- **Let op:** eerst komt een stil uur, 19:00: dan houdt niemand vast. Na *Verder* loopt het aftellen, en niets houdt het tegen.
+
+**Leveren**
+
+- **Zeg:** ‘Wacht… en houd vast!’ Tel de kwartieren hardop mee met de zaal. *Verder* en *Pauze* doen nu niets.
+- **Let op:** laat iemand los, dan stijgt de belasting meteen weer.
+
+**De meter**
+
+- **Zeg:** ‘Alleen wat is gemeten, wordt betaald.’ Niet gehouden? De reden staat op je scherm. Ga niet zoeken wie er losliet.
+
+#### TenneT belt ook
+
+Een extra ronde, alleen als je die kiest.
+
+**23:41 uur, TenneT belt**
+
+- **Doel:** twee afroepen voor één dag. **Jouw taak:** verteller.
+- **Zeg:** ‘TenneT beheert het landelijke hoogspanningsnet, en dat zit ook vol. TenneT mag jouw contract ook gebruiken.’ Na twaalf seconden gaat het spel vanzelf verder.
+- **Dan** **06:52 uur, je eigen netbeheerder belt** en **Twee berichten**: zeg niet welk bericht telt.
+- **Dan** **Vraag: welk bericht telt?** en **Antwoord: het laatste**: accepteer ze allebei, volg het laatste.
+- **Dan** twee uren leveren: **Duimen klaar**, **Leveren** en **De meter**, zoals hierboven.
+
+#### Een zonnige zondag
+
+**Zomer: te veel zon**
+
+- **Doel:** dezelfde kabel, de andere richting. **Jouw taak:** verteller.
+- **Zeg:** ‘Het is een zonnige zondag. De kantoren zijn leeg en de daken liggen vol zonnepanelen. Kadijk maakt meer stroom dan de kabel kan afvoeren.’
+
+**Een nieuwe flexvraag, nu voor MEER**
+
+- **Zeg:** lees de vraag voor, en druk dan op *Verder*: de klok begint meteen. Zeg niet welke knop het is.
+- **Dan** **De tweede veiling**: veel mensen drukken eerst op de winterknop, en hun telefoon vertelt waarom die niet helpt. De kosten zijn veranderd.
+- **Dan** **Wie krijgt een contract?**, **06:52 uur, telefoons gaan** en **Wie is afgeroepen**, net als in de winter. Morgen om 13:00 uur verbruiken ze meer.
+- **Dan** **Duimen klaar**, **Leveren** en **De meter**: eerst een stil uur om 12:00 uur, dan vasthouden. Dat betekent nu: meer verbruiken.
+
+**Level 1: het resultaat**
+
+- **Doel:** de zaal hoort wat ze heeft gedaan: tot drie sterren, en één zin om te onthouden. **Jouw taak:** gespreksleider.
+- **Zeg:** ‘In de veiling verkoop je een belofte, geen stroom. De afroep komt vóór 07:00 uur, de dag ervoor.’ Ontbreekt er een ster? De reden staat op je scherm: praat erover.
+- **Druk:** op *Verder* als je zover bent. Dit is het beste moment voor een pauze. Leid je met de hand, dan beslis *jij* wanneer level 2 begint.
 
 ### Level 2: Intraday, ongeveer 12 tot 20 minuten
 
-**Zeearenden**
+#### Zeearenden
 
-| Stap | Wat de spelers doen | Wat er gebeurt |
-|---|---|---|
-| **12:00 uur, de markt sluit** | Luisteren | Er slaat een deur dicht. Dat geluid is de grens tussen de twee levels |
-| **16:00 uur, zeearenden** | Lezen | Windmolens gaan stil voor beschermde vogels. Het is te laat om de contracten af te roepen |
-| **Stem: moet iemand anders meer verbruiken?** | Voor zichzelf stemmen, zonder te praten | Dezelfde vraag als in level 1, maar nu is de markt dicht |
-| **Overtuig je buur** en **Stem opnieuw** | Iemand zoeken die iets anders koos, praten, en nog een keer stemmen | Loop rond, en zoek iemand die het goed uitlegt. Heeft minstens 85% het bij de eerste stemming al goed? Dan slaat het spel deze twee stappen over |
-| **Antwoord: ja, MW voor MW** | Eerst vertellen waarom ze van mening zijn veranderd | Iedereen heeft al gekocht en verkocht. Wat hier weggaat, moet ergens anders terugkomen |
-| **Level 2: doel en acties** en **Voorbeeld: twee orders** | Lezen | Nu is ook het tweede doel bekend. De bakkerij verkoopt haar stroom terug, de kas koopt die, en de netbeheerder betaalt het verschil |
-| **Orders plaatsen** | Een klant kiezen, MINDER of MEER, en een prijs. Wijzigen mag tot de tijd om is | Het grote scherm laat zien wat er aan elke kant ontbreekt |
-| **Stap 1: verkopers in Kadijk** en **Stap 2: kopers ergens anders** | Zien of hun order wordt gebruikt | De verkopers die het minst vragen en de kopers die het meest betalen, gaan voor, met aan beide kanten evenveel MW |
-| **Vraag: wat betaalt de netbeheerder?** en **Antwoord: het verschil** | Een antwoord kiezen | Dat verschil heet de spread |
-| **Zoek je partner** en **Leveren** | Naar hun partner zwaaien, en de knop vasthouden in hetzelfde uur | Laat één kant los, dan komt de kabel of het land in de problemen |
-| **De meter** | Zien wat er is gemeten, en wat een MWh kostte | Vergelijk dat met level 1 |
+**12:00 uur, de markt sluit**
 
-> **De belangrijkste minuut van het spel** is *Overtuig je buur*. Leg niets uit voordat er opnieuw is gestemd. Vraag halverwege hardop: ‘Wat ging er gisteren om 12:00 uur dicht?’ Speel je
-> automatisch, en gaat het gesprek goed? Druk dan op *Pauze*.
+- **Doel:** de grens tussen de twee levels. **Jouw taak:** verteller.
+- **Zeg:** ‘Het is 12:00 uur, de dag ervoor. De day-aheadmarkt sluit: iedereen heeft stroom voor morgen gekocht of verkocht.’ Er slaat een deur dicht. Blijf even stil. Zeg niet wat er anders wordt.
 
-**Kouder dan verwacht**: **21:00 uur, kouder dan verwacht**, **Orders plaatsen**, **Vraag: een order uit Noord?** en **Antwoord: niet uit Noord**. De beste prijs komt uit een gebied dat
-ook vol zit, en een oplossing mag geen nieuwe file veroorzaken. Dan **De combinatie**, **Zoek je partner**, **Leveren** en **De meter**.
+**16:00 uur, zeearenden**
 
-**De wolken blijven weg**: **11:00 uur, de wolken blijven weg** en **Orders plaatsen**. Alles is andersom: nu heeft Kadijk kopers nodig. Zeg dat niet, laat het ze zelf ontdekken.
-Dan **De combinatie**, **Zoek je partner**, **Leveren** en **De meter**.
+- **Zeg:** ‘Beschermde zeearenden vliegen over, dus om 19:00 uur staan de windmolens stil.’ Waarom roepen we de contracten niet af? Te laat: dat moest uiterlijk om 07:00 uur op de dag ervoor.
 
-**Level 2: het resultaat.** Weer tot drie sterren, en de twee prijzen naast elkaar. In onze gesimuleerde spellen betaalde de netbeheerder in level 2 ongeveer twee keer zoveel per MWh.
-Vraag: *waarom is de dag zelf duurder?* Het antwoord staat bij de [vragen hieronder](#vragen-die-mensen-stellen).
+**Stem: moet iemand anders meer verbruiken?**
+
+- **Doel:** iedereen kiest alleen. **Jouw taak:** geheimhouder.
+- **Zeg:** ‘Stem voor jezelf, en praat nog niet.’ Houd je gezicht in de plooi, en gebruik het woord ‘balans’ niet.
+- **Heeft 85% of meer het goed:** dan slaat het spel het gesprek en de tweede stemming over.
+
+**Overtuig je buur**
+
+- **Doel:** de zaal legt het elkaar uit. **Jouw taak:** gespreksleider. Loop rond, en zoek iemand die het goed uitlegt.
+
+**Stem opnieuw**
+
+- **Zeg:** ‘Van mening veranderen mag.’ Wie niets doet, houdt het eerste antwoord.
+
+**Antwoord: ja, MW voor MW**
+
+- **Doel:** de zaal begrijpt waarom. **Jouw taak:** gespreksleider.
+- **Zeg:** eerst ‘Wie kan dat uitleggen?’ Laat twee of drie mensen praten voordat je aanvult: wat hier weggaat, moet er ergens anders bij. Had bijna iedereen het meteen goed? Laat een van hen het eerst uitleggen.
+
+> **De belangrijkste minuut van het spel** is *Overtuig je buur*. Leg niets uit voordat er opnieuw is gestemd. Vraag halverwege hardop: ‘Wat ging er gisteren om
+> 12:00 uur dicht?’ Speel je automatisch, en gaat het gesprek goed? Druk dan op *Pauze*.
+
+**Level 2: doel en acties**
+
+- **Doel:** nu is ook het tweede doel bekend. **Jouw taak:** verteller.
+- **Zeg:** ‘Nu hebben jullie twee doelen: ontlast de kabel, en houd het land in balans. Dit heet redispatch.’ Lees de drie acties hardop voor.
+- **Dan** **Voorbeeld: twee orders**: de bakkerij had haar stroom gekocht voor €150 en verkoopt die terug voor €240, de kas koopt hem voor €80, en de netbeheerder betaalt het verschil: €160.
+
+**Orders plaatsen**
+
+- **Doel:** genoeg orders aan beide kanten. **Jouw taak:** tijdbewaker.
+- **Zeg:** ‘Twee dingen op hetzelfde moment: minder in Kadijk, en net zoveel meer ergens anders. Kies één klant en noem je prijs.’
+- **Let op:** is iedereen klaar? De klok loopt door: ze mogen nog wijzigen. Is er één kant te kort? Zeg welke, en druk één keer op *+20 s*.
+
+**Stap 1: verkopers in Kadijk**
+
+- **Zeg:** ‘De goedkoopste verkopers ontlasten de kabel. Maar nu is het land uit balans.’ **Dan** **Stap 2: kopers ergens anders**: ‘Nu de beste kopers ergens anders, met evenveel MW.’ Zeg nog niet wat de netbeheerder betaalt.
+
+**Vraag: wat betaalt de netbeheerder?**
+
+- **Zeg:** ‘Kijk naar de twee bedragen.’ **Dan** **Antwoord: het verschil**: dat heet de spread.
+
+**Zoek je partner**
+
+- **Zeg:** ‘Zoek de naam op je telefoon, en zwaai.’ Ze mogen blijven zitten. Na *Verder* stopt niets het aftellen.
+- **Dan** **Leveren**: moedig beide kanten aan. Laat één kant los, dan komt de kabel of het land in de problemen. **Dan** **De meter**: wat kostte één MWh? Vergelijk het met level 1.
+
+#### Kouder dan verwacht
+
+**21:00 uur, kouder dan verwacht**
+
+- **Zeg:** ‘Morgen wordt het kouder dan verwacht.’ **Dan** **Orders plaatsen**: ‘Waar ben jij nodig?’
+- **Dan** **Vraag: een order uit Noord?** en **Antwoord: niet uit Noord**: de beste prijs komt uit een gebied dat ook vol zit, en een oplossing mag geen nieuwe file veroorzaken.
+- **Dan** **De combinatie**, **Zoek je partner**, **Leveren** en **De meter**, zoals hierboven.
+
+#### De wolken blijven weg
+
+**11:00 uur, de wolken blijven weg**
+
+- **Zeg:** ‘Meer zon dan verwacht.’ Zeg niet dat alles andersom is. Laat ze dat zelf ontdekken.
+- **Dan** **Orders plaatsen**: nu heeft Kadijk kopers nodig. **Dan** **De combinatie**, **Zoek je partner**, **Leveren** en **De meter**.
+
+**Level 2: het resultaat**
+
+- **Doel:** de twee levels vergelijken: weer tot drie sterren, en de twee prijzen naast elkaar. **Jouw taak:** gespreksleider.
+- **Zeg:** ‘Is de day-aheadmarkt dicht, dan hoort bij elke MW hier het omgekeerde ergens anders, en de netbeheerder betaalt het verschil.’ In onze gesimuleerde spellen betaalde de netbeheerder in level 2 ongeveer twee keer zoveel per MWh. Vraag waarom: het antwoord staat bij de [vragen hieronder](#vragen-die-mensen-stellen).
 
 ### Terugkijken, ongeveer 10 tot 20 minuten
 
-| Stap | Wat de spelers doen | Waar het voor is |
-|---|---|---|
-| **Dezelfde vraag: wat zit er vol?** (**Antwoord: één kabel**), **Dezelfde vraag: wat win je?** (**Antwoord: een contract**) en **Dezelfde vraag: en ergens anders?** (**Antwoord: de balans**) | De drie vragen van voor de start nog eens beantwoorden | Je ziet wat de zaal toen antwoordde, en nu |
-| **Telefoons weg, maak tweetallen**, dan **Links legt uit**, **Wat is er vergeten?**, **Rechts legt uit**, **Wat is er vergeten?** | GOPACS aan elkaar uitleggen, elk 45 seconden. De luisteraar tikt aan wat ontbrak | Wat je hardop zegt, blijft hangen |
-| **Wat de zaal zei** | Zien wat het minst is gezegd | Begin het gesprek daar |
-| **Wat deze zaal deed** en **Wie er opvielen** | Klappen | Eerst het resultaat van de zaal, dan wie het best was in prijzen, in inzicht en in leveren. Er kunnen meerdere mensen samen eerste zijn. Niemand wordt als slechtste getoond |
+**Dezelfde vraag: wat zit er vol?**
 
-Dan komen de gesprekskaarten. Stel de vraag, wacht tot twee of drie mensen iets hebben gezegd, en druk pas dan op *Verder* voor ons antwoord. De eerste twee en de laatste zijn
+- Alleen in een spel van 45 of 60 minuten. **Doel:** zien wat de zaal heeft geleerd. **Jouw taak:** gespreksleider.
+- **Dan** **Antwoord: één kabel**, **Dezelfde vraag: wat win je?**, **Antwoord: een contract**, **Dezelfde vraag: en ergens anders?** en **Antwoord: de balans**. Toon de balken: voor het spel, en nu.
+
+**Telefoons weg, maak tweetallen**
+
+- **Doel:** iedereen zegt het één keer hardop. **Jouw taak:** gespreksleider.
+- **Zeg:** ‘Leg je telefoon omgekeerd neer en maak tweetallen. Eén legt GOPACS uit, de ander luistert. Daarna wisselen.’ Liefst dezelfde taal bij elkaar. Iemand over? Eén groepje van drie.
+- **Druk:** op *Verder* als het stil is: daarna gaan de beurten vanzelf, 45 seconden elk: **Links legt uit**, **Wat is er vergeten?**, **Rechts legt uit**, **Wat is er vergeten?**
+- **Dan** **Wat de zaal zei**: de kortste balk is het minst gezegd. Begin daar het gesprek.
+
+**Wat deze zaal deed**
+
+- **Zeg:** ‘Dit hebben jullie samen gedaan.’ Vraag aan twee mensen wat ze hebben geleerd.
+- **Dan** **Wie er opvielen**: applaus, en lees de namen voor. Meerdere mensen kunnen de eerste plaats delen. Niemand wordt als slechtste getoond.
+
+**Gesprekskaarten**
+
+Dan komen de gesprekskaarten. Jouw taak is gespreksleider: stel de vraag, wacht tot twee of drie mensen iets hebben gezegd, en druk pas dan op *Verder* voor ons antwoord. De eerste twee en de laatste zijn
 er altijd, de andere alleen in een spel van 60 minuten:
 
 - **Praat: één vraag, twee antwoorden** → **Ons antwoord: de markt was open, of dicht**

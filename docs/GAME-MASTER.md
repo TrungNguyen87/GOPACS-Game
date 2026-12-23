@@ -58,6 +58,18 @@ score. **The room** collects up to three stars per level:
 
 A missing star is not a disaster. The big screen says why it is missing, and that is a good start for a conversation.
 
+## Your role
+
+You are the guide of the room, not the judge. The computer keeps the score, checks the bids and runs the clocks. You do not have to be an expert: your control screen has the words at every step.
+
+| Your part | What you do | You are responsible for |
+|---|---|---|
+| **Host** | open the screens, and let people in | everybody can join, and can see the big screen |
+| **Storyteller** | say what happens, in your own words | everybody knows what to do, and why |
+| **Timekeeper** | press *Next*, *Pause* and *+20 s* | the game fits in your time |
+| **Talk leader** | ask, wait, and let people explain it to each other | the lessons land, and nobody is laughed at |
+| **Keeper of the secret** | say nothing about the second goal of level 2 before the vote | the room finds it out itself |
+
 ## Before the day
 
 1. **Play it once on your own.** On the first page, choose *Try it on your own*. You see the control screen, the big screen and
@@ -67,7 +79,7 @@ A missing star is not a disaster. The big screen says why it is missing, and tha
 3. **Rehearse in the room**, with the projector, the loudspeakers and two phones on the Wi-Fi there. If the game is online, leave
    one of those phones on mobile data.
 4. **Do you want to hand out the guide for players?** You do not have to: their phone tells them what to do. If you do, give them only pages 1
-   to 3. Page 4 gives away the answers. Hand that out after the game.
+   to 5. Page 6 gives away the answers. Hand that out after the game.
 5. **Choose how long it may take.** You set this just before the start:
 
 | You have | Level 1 | Level 2 | At the end |
@@ -78,6 +90,7 @@ A missing star is not a disaster. The big screen says why it is missing, and tha
 
 These times are estimates for leading by hand: nobody has measured them with a real group yet. The first time, choose a game that is shorter than the time you have.
 An automatic game takes about a third less.
+A longer game adds rounds to a level. They work like the first round, so there is nothing new to learn.
 
 One round is only played if you choose it yourself: *TenneT calls too* in level 1, about three minutes. It is
 interesting for people who work with these contracts.
@@ -142,11 +155,6 @@ phone, the delivery and the turns in *Explain it to your neighbour* always go on
 
 Only during a delivery do you have to wait: that takes about a quarter of a minute.
 
-- **Pause.** The clock stands still, also on the phones.
-- **+20 s.** Do you lead by hand? Then also when the time has just run out: the phones open again. An automatic game has gone on by then.
-- **Go on earlier.** If people are still busy, *Next* asks you to press twice.
-- **Finish a round or a level.** Click on the timeline, or press T. Under *Short of time?* you go straight to the next round or to the result of the
-  level. You see how much time that saves. You cannot go back.
 - **Show something again.** In the run sheet you can show an earlier step on the big screen once more. The clock stands still meanwhile, and goes on by itself
   when you go back to the game.
 - **A break.** The big screen then says that there is a break, and the clock stands still, also in an automatic game. The best moment is after level 1.
@@ -155,6 +163,27 @@ Only during a delivery do you have to wait: that takes about a quarter of a minu
 - **Look at the players**, see who has lost the connection, and remove a strange name.
 - **Change the language** of the big screen. Every phone and your control screen have a language of their own. Two languages in the room? Press L for a
   moment when the phones only say “Look at the big screen”, so that everybody can read it.
+
+### What happens when you press
+
+| You press | What happens |
+|---|---|
+| *Pause* | the clock stands still, also on the phones |
+| *+20 s* | 20 seconds more. Do you lead by hand? Then also when the time has just run out: the phones open again. An automatic game has gone on by then |
+| *Next* while people are still busy | you have to press twice. What they did not finish counts as in the table below |
+| *Finish this round now*, under *Short of time?* (click on the timeline, or press T) | you go to the next round, or to the result of the level. You see how much time that saves. What was not finished does not count, and you cannot go back |
+| *Leave out*, at a round that is still to come | that round is not played |
+
+### If somebody is not ready
+
+| When | What happens to them |
+|---|---|
+| in an auction | no bid. But a price that they moved counts |
+| with orders | the price on their screen counts, if they tapped a button that helps. If not, they have no order |
+| at a question | no points |
+| when their phone rings | a contract counts anyway |
+| during a delivery | no pay for the time that they do not hold, and the line may not hold |
+| their phone lost the connection | the computer plays for them. That counts neither for nor against them |
 
 ### Two levels, two lessons
 
@@ -184,101 +213,235 @@ The keys work on the control screen, and also on the big screen if both are open
 
 ## The game, step by step
 
-The names in bold are the same as on your control screen. The minutes include talking.
+The names in bold are the same as on your control screen. The card on your screen has the full words to say. Here is the short version, with your part and what can go wrong. The minutes include talking.
 
 ### Start, about 5 minutes
 
-| Step | What the players do | What it is for |
-|---|---|---|
-| **Everybody joins** | Scan the code, type a first name, try the button | Everybody’s phone works |
-| **18:00, everybody cooks**, then **Hold the button together** | Everybody holds the button, and the load drops | One person cannot do it. The room can |
-| **Everybody lets go**, then **Power cut** | Let go, and look at the dark | The country had enough electricity. This one cable could not carry it |
-| **Your two customers** | Read what their customers can do, and what that costs | One customer in Kadijk, one in Hemweg |
+**Everybody joins**
 
-Take your time in the dark. Then ask: *Did the country run out of electricity just now?* No, one cable was full.
+- **Goal:** everybody is in, and every phone works. **Your part:** host.
+- **Say:** “Scan the code and type your first name. The computer plays the companies that are missing.”
+- **Press:** *Start*, and once more to confirm. Whoever comes later can still join.
+- **Watch out:** do not discuss the three questions: they come back at the end. A phone that does not connect? Let two people share one.
+
+**18:00, everybody cooks**
+
+- **Goal:** the room feels what congestion is. **Your part:** storyteller.
+- **Say:** “Kadijk is a district of Amsterdam, and one cable brings its electricity. It is 18:00 on a winter evening, and everybody starts to cook.” Then press *Next*.
+- **Then** **Hold the button together**: “Every thumb switches one oven off. Get below the line, and keep holding!” Below the line? Let them enjoy it, and press *Next*.
+- **Then** **Everybody lets go** (“Let go!”) and **Power cut**, which comes by itself. Take your time in the dark. Then ask: *Did the country run out of electricity?* No: one cable was full.
+- **If the room does not get below the line:** go on anyway. Nothing counts here.
+
+**Your two customers**
+
+- **Goal:** everybody knows their customers, and what they cost. **Your part:** storyteller.
+- **Say:** “You are a go-between. You have two customers: one in Kadijk, and one in Hemweg, across town. Read what they can do, and what that costs.”
+- **Press:** *Next*, when most people look up and you have asked two people which customers they have.
 
 ### Level 1: Day-ahead, about 10 to 15 minutes
 
-**The auction**
+#### The auction
 
-| Step | What the players do | What happens |
-|---|---|---|
-| **Level 1: goal and actions** | Read | The same card stays on the phones, under “Goal” |
-| **Which button helps?** and **Answer: LESS, in Kadijk** | Try one of their four buttons | The phone shows privately what it would do. Hemweg has its own cable, so nothing there helps Kadijk |
-| **The flex request** | Read, and listen to you | The grid operator asks for a promise. Not for electricity |
-| **The auction: sign a bid** | Put a profit on top of the costs, and hold to sign | Lowest prices first. Signed is final |
-| **Question: does the cheapest win?** and **Answer: not on price alone** | Choose an answer | The cheapest bid can only stop for half an hour, and that is too short. First it must fit, then the price counts |
-| **Who gets a contract?** | See whether they won, and which price would still have won | No contract means no call. In level 2 everybody can take part again |
+**Level 1: goal and actions**
 
-People often ask how low they should go. Do not answer: the market will. Are you leading by hand? Then read the flex request aloud
-before you press *Next*, because the clock starts at once.
+- **Goal:** the room knows what level 1 asks. **Your part:** storyteller.
+- **Say:** “Your goal: keep the cable to Kadijk under its limit. Months before, you sell a promise. If you are called the day before, you deliver.”
+- **Do:** read the three actions aloud. The same card stays on the phones, under “Goal”.
 
-**A winter evening**
+**Which button helps?**
 
-| Step | What the players do | What happens |
-|---|---|---|
-| **06:52, phones ring** and **Who was called** | Whoever is called picks up | The cheapest contracts are called first. Refusing is not possible. The other phones stay silent |
-| **Question: must somebody else use more?** and **Answer: no, the market is still open** | Choose an answer | Remember how many had it right. The question comes back in level 2 |
-| **Thumbs ready** | Look at their hour. The others predict whether it will work | First comes a quiet hour. Whoever presses then, is too early |
-| **Delivery** | Hold the button during their hour, four seconds long | If somebody lets go, the load rises again at once |
-| **The meter** | See what was measured | Only what was measured is paid |
+- **Goal:** everybody finds the right button themselves. **Your part:** storyteller. Do not say which is right.
+- **Say:** “On a winter evening Kadijk wants more than the cable can carry. You have four buttons. Which one helps? Try it.”
+- **Then** **Answer: LESS, in Kadijk**: “Hemweg has its own cable, so nothing there helps here.”
+- **Watch out:** they may try more than one. Only the first tap counts for the percentage on the big screen.
 
-**TenneT calls too**, an extra round if you choose it: **23:41, TenneT calls**, **06:52, your own grid operator calls** and **Two messages**.
-Then **Question: which message counts?** and **Answer: the latest**. Whoever is called delivers in two hours this time: **Thumbs ready**, **Delivery** and
-**The meter**.
+**The flex request**
 
-**A sunny Sunday**
+- **Goal:** the room knows what is asked. **Your part:** storyteller.
+- **Say:** “The grid operator asks for less power in Kadijk, on winter evenings, at least one hour per call. You do not sell electricity. You sell a promise: ‘If you call me, I will use less.’”
+- **Press:** *Next* only after reading: the clock of 75 seconds starts at once. Do not call it a daily auction: it is held once, for a contract of years.
 
-| Step | What the players do | What happens |
-|---|---|---|
-| **Summer: too much sun** and **A new request, now for MORE** | Read | The same cable, the other direction: Kadijk generates more than the cable can take away |
-| **The second auction** and **Who gets a contract?** | Choose another button, name a price and sign | Many people press LESS first, as in winter. The phone explains why that does not help now |
-| **06:52, phones ring** and **Who was called** | Whoever is called picks up | Tomorrow at 13:00 they use more |
-| **Thumbs ready**, **Delivery** and **The meter** | Hold the button. That now means: use more | Using more at the right moment relieves the cable too |
+**The auction: sign a bid**
 
-**Level 1: the result.** Up to three stars, and one sentence to remember. This is the best moment for a break. Leading by hand? Then *you* decide when
-level 2 begins.
+- **Goal:** every go-between offers a price. **Your part:** timekeeper. Say how, and then be quiet.
+- **Say:** “Put your profit on top of your costs. The lowest prices go first. Hold the button to sign.”
+- **Press:** *+20 s* if many are still busy near the end. The phones close early when everybody is ready.
+- **If asked:** *How low should I go?* The market will tell you.
+
+**Question: does the cheapest win?**
+
+- **Goal:** the room sees that the cheapest bid does not always fit. **Your part:** talk leader.
+- **Say:** the question on your card. Do not point at “at least one hour per call” before they have voted.
+- **Then** **Answer: not on price alone**: the cheapest bid can stop for only half an hour, and the grid operator needs an hour. First: does it fit? Only then: what does it cost?
+
+**Who gets a contract?**
+
+- **Goal:** everybody sees what happened to their bid. **Your part:** host. Ask who has a contract: hands up.
+- **If somebody is disappointed:** their price was above the last one that was needed, or somebody with the same price was earlier. Later in the game they can take part again.
+
+#### A winter evening
+
+**06:52, phones ring**
+
+- **Goal:** the call comes the day before. **Your part:** storyteller.
+- **Say:** “It is 06:52, the day before. Whose phone is ringing? Pick up!” The game goes on by itself.
+- **Then** **Who was called**: hands up. The cheapest contracts are called first, and nobody can refuse. Do not explain the day-ahead market yet.
+
+**Question: must somebody else use more?**
+
+- **Goal:** the room answers while the market is still open. **Your part:** keeper of the secret: do not say that this question comes back.
+- **Say:** the question on your card. **Then** **Answer: no, the market is still open**: whoever was called simply buys less, and the market takes care of the rest.
+- **Remember** how many were right: you use it in level 2.
+
+**Thumbs ready**
+
+- **Goal:** everybody knows their hour. **Your part:** timekeeper.
+- **Say:** “Hold the button during your hour, four seconds long. The others say on their phones whether it will work.”
+- **Watch out:** first comes a quiet hour, 19:00: then nobody holds. After *Next* the countdown runs, and nothing stops it.
+
+**Delivery**
+
+- **Say:** “Wait… and hold!” Count the quarter-hours aloud with the room. *Next* and *Pause* do nothing now.
+- **Watch out:** if somebody lets go, the load rises again at once.
+
+**The meter**
+
+- **Say:** “Only what was measured is paid.” Not held? The reason is on your screen. Do not look for who let go.
+
+#### TenneT calls too
+
+An extra round, only if you choose it.
+
+**23:41, TenneT calls**
+
+- **Goal:** two calls for one day. **Your part:** storyteller.
+- **Say:** “TenneT runs the national high-voltage grid, and that is full too. It may use your contract as well.” The game goes on by itself after twelve seconds.
+- **Then** **06:52, your own grid operator calls** and **Two messages**: do not say which message counts.
+- **Then** **Question: which message counts?** and **Answer: the latest**: accept both, follow the latest.
+- **Then** two hours to deliver: **Thumbs ready**, **Delivery** and **The meter**, as above.
+
+#### A sunny Sunday
+
+**Summer: too much sun**
+
+- **Goal:** the same cable, the other direction. **Your part:** storyteller.
+- **Say:** “It is a sunny Sunday. The offices are empty and every roof is full of solar panels. Kadijk makes more power than the cable can take away.”
+
+**A new request, now for MORE**
+
+- **Say:** read it aloud, then press *Next*: the clock starts at once. Do not say which button.
+- **Then** **The second auction**: many people press the winter button first, and their phone tells them why that does not help. The costs have changed.
+- **Then** **Who gets a contract?**, **06:52, phones ring** and **Who was called**, as in winter. Tomorrow at 13:00 they use more.
+- **Then** **Thumbs ready**, **Delivery** and **The meter**: a quiet hour at 12:00, then hold. That now means: use more.
+
+**Level 1: the result**
+
+- **Goal:** the room hears what it did: up to three stars, and one sentence to remember. **Your part:** talk leader.
+- **Say:** “In the auction you sell a promise, not electricity. The call comes before 07:00, the day before.” Is a star missing? The reason is on your screen: talk about it.
+- **Press:** *Next* when you are ready. This is the best moment for a break. Leading by hand, *you* decide when level 2 begins.
 
 ### Level 2: Intraday, about 12 to 20 minutes
 
-**Sea eagles**
+#### Sea eagles
 
-| Step | What the players do | What happens |
-|---|---|---|
-| **12:00, the market closes** | Listen | A door slams. That sound is the border between the two levels |
-| **16:00, sea eagles** | Read | Wind turbines stop for protected birds. It is too late to call the contracts |
-| **Vote: must somebody else use more?** | Vote for themselves, in silence | The same question as in level 1, but now the market is closed |
-| **Convince your neighbour** and **Vote again** | Look for somebody who voted differently, talk, and vote once more | Walk around, and find somebody who explains it well. Is at least 85% right in the first vote? Then the game skips these two steps |
-| **Answer: yes, MW for MW** | First tell why they changed their vote | Everybody has already bought and sold. What goes away here has to come back elsewhere |
-| **Level 2: goal and actions** and **Example: two orders** | Read | Now the second goal is known too. The bakery sells back its power, the greenhouse buys it, and the grid operator pays the difference |
-| **Place orders** | Choose a customer, LESS or MORE, and a price. They may change it until time is up | The big screen shows what is missing on each side |
-| **Step 1: sellers in Kadijk** and **Step 2: buyers elsewhere** | See whether their order is used | The sellers who ask least and the buyers who pay most go first, with just as many MW on both sides |
-| **Question: what does the operator pay?** and **Answer: the difference** | Choose an answer | That difference is called the spread |
-| **Find your partner** and **Delivery** | Wave to their partner, and hold the button in the same hour | If one side lets go, either the cable or the country is in trouble |
-| **The meter** | See what was measured, and what a MWh cost | Compare that with level 1 |
+**12:00, the market closes**
+
+- **Goal:** the border between the two levels. **Your part:** storyteller.
+- **Say:** “It is 12:00, the day before. The day-ahead market closes: everybody has bought or sold power for tomorrow.” A door slams. Stay silent for a moment. Do not say what this changes.
+
+**16:00, sea eagles**
+
+- **Say:** “Protected sea eagles fly over, so at 19:00 the wind turbines stand still.” Why not call the contracts? Too late: that had to be done by 07:00 the day before.
+
+**Vote: must somebody else use more?**
+
+- **Goal:** everybody chooses alone. **Your part:** keeper of the secret.
+- **Say:** “Vote for yourself, and do not talk yet.” Keep a straight face, and do not use the word “balance”.
+- **If 85% or more are right:** the game skips the talk and the second vote.
+
+**Convince your neighbour**
+
+- **Goal:** the room explains it to each other. **Your part:** talk leader. Walk around, and find somebody who explains it well.
+
+**Vote again**
+
+- **Say:** “You may change your mind.” Whoever does nothing keeps their first answer.
+
+**Answer: yes, MW for MW**
+
+- **Goal:** the room understands why. **Your part:** talk leader.
+- **Say:** first “Who can explain that?” Let two or three people speak before you add: what goes away here must be added somewhere else. Nearly everybody right at once? Let one of them explain it first.
 
 > **The most important minute of the game** is *Convince your neighbour*. Do not explain anything before they have voted again. Halfway, ask aloud: “What closed at
 > 12:00 yesterday?” Are you in automatic mode and is it going well? Press *Pause*.
 
-**Colder than forecast**: **21:00, colder than forecast**, **Place orders**, **Question: an order from Noord?** and **Answer: not from Noord**. The best price comes from
-an area that is full as well, and a solution may not cause a new traffic jam. Then **The match**, **Find your partner**, **Delivery** and **The meter**.
+**Level 2: goal and actions**
 
-**The clouds stay away**: **11:00, the clouds stay away** and **Place orders**. Everything is the other way round: now Kadijk needs buyers. Do not say so, let them
-find out. Then **The match**, **Find your partner**, **Delivery** and **The meter**.
+- **Goal:** now the second goal is known too. **Your part:** storyteller.
+- **Say:** “Now you have two goals: relieve the cable, and keep the country in balance. This is called redispatch.” Read the three actions aloud.
+- **Then** **Example: two orders**: the bakery had bought its power for €150 and sells it back for €240, the greenhouse buys it for €80, and the grid operator pays the difference: €160.
 
-**Level 2: the result.** Up to three stars again, and the two prices side by side. In our simulated games the grid operator paid roughly twice as much per MWh in
-level 2. Ask: *why is the day itself more expensive?* The answer is with the [questions below](#questions-people-ask).
+**Place orders**
+
+- **Goal:** enough orders on both sides. **Your part:** timekeeper.
+- **Say:** “Two things at the same moment: less in Kadijk, and just as much more elsewhere. Choose one customer and name your price.”
+- **Watch out:** everybody ready? The clock runs on: they may still change. Is one side short? Say which one, and press *+20 s* once.
+
+**Step 1: sellers in Kadijk**
+
+- **Say:** “The cheapest sellers relieve the cable. But now the country is out of balance.” **Then** **Step 2: buyers elsewhere**: “Now the best buyers elsewhere, with just as many MW.” Do not say yet what the grid operator pays.
+
+**Question: what does the operator pay?**
+
+- **Say:** “Look at the two amounts.” **Then** **Answer: the difference**: it is called the spread.
+
+**Find your partner**
+
+- **Say:** “Look for the name on your phone, and wave.” They may stay seated. After *Next* nothing stops the countdown.
+- **Then** **Delivery**: cheer both sides. If one side lets go, the cable or the country is in trouble. **Then** **The meter**: what did one MWh cost? Compare it with level 1.
+
+#### Colder than forecast
+
+**21:00, colder than forecast**
+
+- **Say:** “Tomorrow will be colder than forecast.” **Then** **Place orders**: “Where are you needed?”
+- **Then** **Question: an order from Noord?** and **Answer: not from Noord**: the best price comes from an area that is full as well, and a solution may not cause a new traffic jam.
+- **Then** **The match**, **Find your partner**, **Delivery** and **The meter**, as above.
+
+#### The clouds stay away
+
+**11:00, the clouds stay away**
+
+- **Say:** “More sun than forecast.” Do not say that everything is the other way round. Let them find out.
+- **Then** **Place orders**: now Kadijk needs buyers. **Then** **The match**, **Find your partner**, **Delivery** and **The meter**.
+
+**Level 2: the result**
+
+- **Goal:** compare the two levels: up to three stars again, and the two prices side by side. **Your part:** talk leader.
+- **Say:** “Once the day-ahead market has closed, every MW here needs its opposite elsewhere, and the grid operator pays the difference.” In our simulated games the grid operator paid roughly twice as much per MWh in level 2. Ask why: the answer is with the [questions below](#questions-people-ask).
 
 ### Looking back, about 10 to 20 minutes
 
-| Step | What the players do | What it is for |
-|---|---|---|
-| **The same question: what is full?** (**Answer: one cable**), **The same question: what do you win?** (**Answer: a contract**) and **The same question: and elsewhere?** (**Answer: the balance**) | Answer the three questions from before the start once more | You see how the room answered then, and now |
-| **Phones down, make pairs**, then **Left explains**, **What was forgotten?**, **Right explains**, **What was forgotten?** | Explain GOPACS to each other, 45 seconds each. The listener taps what was left out | Saying it aloud makes it stick |
-| **What the room said** | See what was said least often | Start the conversation there |
-| **What this room did** and **Who stood out** | Applaud | First the result of the room, then who was best at prices, at insight and at delivering. Several people can share a first place. Nobody is shown as the worst |
+**The same question: what is full?**
 
-Then come the talk cards. Ask the question, wait until two or three people have spoken, and only then press *Next* for our answer. The first two and the last
+- Only in a game of 45 or 60 minutes. **Goal:** see what the room learned. **Your part:** talk leader.
+- **Then** **Answer: one cable**, **The same question: what do you win?**, **Answer: a contract**, **The same question: and elsewhere?** and **Answer: the balance**. Show the bars: before the game, and now.
+
+**Phones down, make pairs**
+
+- **Goal:** everybody says it aloud once. **Your part:** talk leader.
+- **Say:** “Put your phones face down and make pairs. One explains GOPACS, the other listens. Then you swap.” Same language together. One person left over? One group of three.
+- **Press:** *Next* when it is quiet: then the turns go by themselves, 45 seconds each: **Left explains**, **What was forgotten?**, **Right explains**, **What was forgotten?**
+- **Then** **What the room said**: the shortest bar was said least often. Start the talk there.
+
+**What this room did**
+
+- **Say:** “This is what you did together.” Ask two people what they have learned.
+- **Then** **Who stood out**: applause, and read the names aloud. Several people can share a first place. Nobody is shown as the worst.
+
+**Talk cards**
+
+Then come the talk cards. Your part is talk leader: ask the question, wait until two or three people have spoken, and only then press *Next* for our answer. The first two and the last
 are always there, the others only in a game of 60 minutes:
 
 - **Talk: one question, two answers** → **Our answer: the market was open, or closed**
