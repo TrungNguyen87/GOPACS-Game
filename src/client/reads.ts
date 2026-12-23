@@ -9,7 +9,7 @@ import type { Texts } from './text/lang';
  * phones use the same clock. One place, so that they can never say different things.
  */
 
-export const NO_FACTS: Facts = { companies: 0, cable: 0, power: 0, request: 0, minHours: 1, call: 0, need: 0, sells: 0, buys: 0, blockedPrice: 0, decoyPrice: 0, decoyHours: 0 };
+export const NO_FACTS: Facts = { companies: 0, cable: 0, power: 0, request: 0, minHours: 1, call: 0, need: 0, sells: 0, buys: 0, blockedPrice: 0, decoyPrice: 0, decoyHours: 0, supposed: false };
 
 /** The bakery and the greenhouse in the example of level 2: easy numbers to say aloud, in EUR per MWh. */
 export const EXAMPLE = { sell: POWER_PRICE + 90, buy: POWER_PRICE - 70 } as const;
@@ -129,8 +129,9 @@ export function headOf(view: ScreenView, t: Texts): Reading {
     case 'match': {
       const M = W.match;
       // As many MW are taken on the other side.
-      const left = facts.need - takenMw(view.sells);
-      if (stage === 'inside') return { h: M.inside, s: left > 0 ? M.left(left) : M.insideS };
+      const taken = takenMw(view.sells);
+      const left = facts.need - taken;
+      if (stage === 'inside') return { h: M.inside, s: left <= 0 ? M.insideS : taken > 0 ? M.insideNot : M.bothNot };
       return { h: M.both[view.day as 'eagles' | 'frost' | 'clouds'], s: left > 0 ? M.left(left) : M.bothS };
     }
     case 'hold': return stage === 'ready' ? { h: W.hold.ready[levelOf(view)!], s: W.hold.s } : { h: W.hold.run };

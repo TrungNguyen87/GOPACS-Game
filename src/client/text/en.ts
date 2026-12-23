@@ -140,7 +140,10 @@ export const en = {
       why: (f) => `It can only stop for ${num(f.decoyHours * 60)} minutes. The grid operator needs at least ${num(f.minHours * 60)}.`,
     },
     early: {
-      ask: (f) => `It is 06:52, the day before. Kadijk will use ${num(f.call)}\u00a0MW less tomorrow. Must somebody elsewhere use ${num(f.call)}\u00a0MW more?`,
+      // Without contracts there is nothing to call, but the question is worth asking.
+      ask: (f) => (f.call === 0
+        ? `It is 06:52, the day before. Suppose Kadijk uses ${num(f.need)}\u00a0MW less tomorrow. Must somebody elsewhere use ${num(f.need)}\u00a0MW more?`
+        : `It is 06:52, the day before. Kadijk will use ${num(f.call)}\u00a0MW less tomorrow. Must somebody elsewhere use ${num(f.call)}\u00a0MW more?`),
       options: () => ['Yes, MW for MW', 'No'],
       why: () => 'The day-ahead market is open until 12:00. Whoever was called simply buys less, and the market takes care of the rest.',
     },
@@ -151,7 +154,7 @@ export const en = {
     },
     spread: {
       ask: (f) => (f.buys >= 0
-        ? `The sellers get ${eur(f.sells)}. The buyers pay ${eur(f.buys)}. What does the grid operator pay?`
+        ? `${f.supposed ? 'Suppose the' : 'The'} sellers get ${eur(f.sells)}. The buyers pay ${eur(f.buys)}. What does the grid operator pay?`
         : `The sellers get ${eur(f.sells)}. This time the buyers get money too: ${eur(-f.buys)}. What does the grid operator pay?`),
       options: (f) => [`${eur(f.sells)}, for the sellers`, `${eur(f.sells - f.buys)}, ${f.buys >= 0 ? 'the difference' : 'both together'}`, `${eur(f.sells + f.buys)}, ${f.buys >= 0 ? 'both together' : 'the difference'}`],
       why: (f) => (f.buys >= 0
@@ -435,7 +438,7 @@ export const en = {
         ahead: { yes: 'Enough bids for the whole flex request.', no: 'Too few bids for the whole flex request.' },
         intra: { yes: 'Every time enough orders on both sides.', no: 'Not every time enough orders on both sides.' },
       } satisfies Record<Level, { yes: string; no: string }>,
-      delivered: { yes: 'What was promised was delivered.', no: 'Not everything that was promised was delivered.' },
+      delivered: { yes: 'What was promised was delivered.', no: 'Not everything that was promised was delivered.', none: 'Nothing was promised.' },
       understood: (part: string) => `${part} knew whether somebody elsewhere had to use more.`,
       unasked: 'The key question was left out.',
       held: 'held',

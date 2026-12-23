@@ -244,4 +244,13 @@ export const wordsNl: Words = {
     least: (text) => `Het minst gezegd: ${text}.`,
     rounds: (n, of) => `De lijn hield het in ${n} van ${of} rondes.`,
   },
+  nobody: {
+    award: 'Er is geen bod dat past, dus er is geen contract. Straks kan de netbeheerder niemand afroepen.',
+    call: 'De netbeheerder heeft geen contracten, dus er is niemand om af te roepen. De kabel blijft te vol.',
+    inside: 'Er is geen order gebruikt, dus de kabel blijft te vol. Het land is nog in balans: er is niets veranderd.',
+    both: 'Er is niets te combineren: er zijn orders nodig aan beide kanten.',
+    ready: 'Niemand heeft iets te leveren, dus de kabel blijft te vol. Zeg op je telefoon of de lijn het houdt.',
+    explain: 'Niemand heeft iets aangetikt. Dan doen we het hardop: wie legt uit wat GOPACS doet?',
+    names: 'Deze keer geen namen. Applaus voor de hele zaal!',
+  },
 };

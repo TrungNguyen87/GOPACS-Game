@@ -247,6 +247,16 @@ export const wordsEn = {
     least: (text: string) => `Said least often: ${text}.`,
     rounds: (n: number, of: number) => `The line held in ${n} of ${of} rounds.`,
   },
+  /** To say when nobody joined in: the usual words would not be true. */
+  nobody: {
+    award: 'There is no bid that fits, so there is no contract. Soon the grid operator will have nobody to call.',
+    call: 'The grid operator has no contracts, so there is nobody to call. The cable stays too full.',
+    inside: 'No order is used, so the cable stays too full. The country is still in balance: nothing has changed.',
+    both: 'There is nothing to match: it takes orders on both sides.',
+    ready: 'Nobody has anything to deliver, so the cable stays too full. Say on your phone whether the line will hold.',
+    explain: 'Nobody ticked anything. So let us do it aloud: who can explain what GOPACS does?',
+    names: 'No names this time. Applause for the whole room!',
+  },
 };
 
 export type Words = typeof wordsEn;

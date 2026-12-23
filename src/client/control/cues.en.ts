@@ -106,7 +106,9 @@ export const cuesEn: Cues = {
   },
   'question:early/open': {
     name: 'Question: must somebody else use more?',
-    say: (f) => `It is still 06:52. Tomorrow Kadijk will use ${mw(f.call)} less. Must somebody elsewhere use ${mw(f.call)} more?`,
+    say: (f) => (f.call === 0
+      ? `It is still 06:52. Suppose Kadijk uses ${mw(f.need)} less tomorrow. Must somebody elsewhere use ${mw(f.need)} more?`
+      : `It is still 06:52. Tomorrow Kadijk will use ${mw(f.call)} less. Must somebody elsewhere use ${mw(f.call)} more?`),
     dont: 'Do not say that this question comes back in level 2.',
   },
   'question:early/shown': {
@@ -283,7 +285,7 @@ export const cuesEn: Cues = {
   'question:spread/shown': {
     name: 'Answer: the difference',
     say: (f) => (f.buys >= 0
-      ? `The sellers get ${eur(f.sells)}, the buyers pay ${eur(f.buys)}. The grid operator pays the difference. That is called the spread.`
+      ? `${f.supposed ? 'Suppose the' : 'The'} sellers get ${eur(f.sells)}, the buyers pay ${eur(f.buys)}. The grid operator pays the difference. That is called the spread.`
       : `The sellers get ${eur(f.sells)}, and this time the buyers get ${eur(-f.buys)} as well. The grid operator pays both.`),
   },
   'hold:eagles/ready': {

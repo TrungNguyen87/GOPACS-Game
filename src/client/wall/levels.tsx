@@ -74,7 +74,7 @@ export function LevelDone({ view }: SceneProps) {
       <Head view={view} sub={false} />
       <ul class="stars">
         {star(stars.offers, D.stars.offers, D.offers[level][stars.offers ? 'yes' : 'no'])}
-        {star(stars.delivered, D.stars.delivered, D.delivered[stars.delivered ? 'yes' : 'no'])}
+        {star(stars.delivered, D.stars.delivered, D.delivered[stars.delivered ? 'yes' : bill ? 'no' : 'none'])}
         {star(
           stars.understood, D.stars.understood, last === null ? D.unasked : D.understood(t.f.pct(last)),
           level === 'intra' && first !== null && last !== null ? t.wall.debate.before(t.f.pct(first)) : undefined,

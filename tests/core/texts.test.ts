@@ -29,7 +29,7 @@ const MADE = ALL.filter((p): p is { path: string; a: Fn; b: Fn } => typeof p.a =
 /** Something that is a name in a sentence and a number in a calculation. */
 const value = (name: string, number: number) => ({ toString: () => name, valueOf: () => number });
 const NUMBERS = [41, 52, 63, 74];
-const FACTS = { companies: 20, cable: 81, power: 152, request: 23, minHours: 1, call: 14, need: 9, sells: 2110, buys: 730, blockedPrice: 185, decoyPrice: 45, decoyHours: 0.25 };
+const FACTS = { companies: 20, cable: 81, power: 152, request: 23, minHours: 1, call: 14, need: 9, sells: 2110, buys: 730, blockedPrice: 185, decoyPrice: 45, decoyHours: 0.25, supposed: false };
 
 const say = (f: Fn, args: unknown[]): string => {
   const said = f(...args);

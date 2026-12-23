@@ -24,6 +24,7 @@ What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 - The big screen only shows. There is nothing left on it to press, and it can be opened on another computer at `/screen/` with the code.
 - The trial for one person shows the control screen, the big screen and a phone together.
 - Whoever does not have to deliver predicts whether the line will hold.
+- When nobody makes an offer, every screen says so, and the questions continue with an example.
 - The guides for the facilitator (`FACILITATOR.md`, `BEGELEIDER.md`) are replaced by `GAME-MASTER.md` and `SPELLEIDER.md`.
 
 ### Nieuw in het Nederlands
@@ -44,6 +45,7 @@ What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 - Het grote scherm laat alleen zien; er valt niets meer op te drukken. Het kan ook op een andere computer open, op `/screen/` met de code.
 - Wie het spel alleen probeert, ziet het regiescherm, het grote scherm en een telefoon naast elkaar.
 - Wie niets hoeft te leveren, voorspelt of de lijn het houdt.
+- Als niemand iets aanbiedt, zeggen alle schermen dat ook, en gaan de vragen verder met een voorbeeld.
 - De oude handleidingen (`FACILITATOR.md`, `BEGELEIDER.md`) zijn vervangen door `GAME-MASTER.md` en `SPELLEIDER.md`.
 
 ## 0.1.0 – 22 December 2026

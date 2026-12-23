@@ -106,7 +106,9 @@ export const cuesNl: Cues = {
   },
   'question:early/open': {
     name: 'Vraag: moet iemand anders meer verbruiken?',
-    say: (f) => `Het is nog steeds 06:52 uur. Morgen verbruikt Kadijk ${mw(f.call)} minder. Moet iemand ergens anders ${mw(f.call)} meer verbruiken?`,
+    say: (f) => (f.call === 0
+      ? `Het is nog steeds 06:52 uur. Stel: Kadijk verbruikt morgen ${mw(f.need)} minder. Moet iemand ergens anders dan ${mw(f.need)} meer verbruiken?`
+      : `Het is nog steeds 06:52 uur. Morgen verbruikt Kadijk ${mw(f.call)} minder. Moet iemand ergens anders ${mw(f.call)} meer verbruiken?`),
     dont: 'Zeg niet dat deze vraag terugkomt in level 2.',
   },
   'question:early/shown': {
@@ -283,7 +285,7 @@ export const cuesNl: Cues = {
   'question:spread/shown': {
     name: 'Antwoord: het verschil',
     say: (f) => (f.buys >= 0
-      ? `De verkopers krijgen ${eur(f.sells)}, de kopers betalen ${eur(f.buys)}. De netbeheerder betaalt het verschil. Dat heet de spread.`
+      ? `${f.supposed ? 'Stel: de' : 'De'} verkopers krijgen ${eur(f.sells)}, de kopers betalen ${eur(f.buys)}. De netbeheerder betaalt het verschil. Dat heet de spread.`
       : `De verkopers krijgen ${eur(f.sells)}, en deze keer krijgen de kopers ook ${eur(-f.buys)}. De netbeheerder betaalt allebei.`),
   },
   'hold:eagles/ready': {

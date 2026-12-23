@@ -125,7 +125,9 @@ export const nl: Texts = {
       why: (f) => `Dat kan maar ${num(f.decoyHours * 60)} minuten stoppen. De netbeheerder heeft er minstens ${num(f.minHours * 60)} nodig.`,
     },
     early: {
-      ask: (f) => `Het is 06:52 uur, de dag ervoor. Kadijk verbruikt morgen ${num(f.call)}\u00a0MW minder. Moet iemand ergens anders ${num(f.call)}\u00a0MW meer verbruiken?`,
+      ask: (f) => (f.call === 0
+        ? `Het is 06:52 uur, de dag ervoor. Stel: Kadijk verbruikt morgen ${num(f.need)}\u00a0MW minder. Moet iemand ergens anders dan ${num(f.need)}\u00a0MW meer verbruiken?`
+        : `Het is 06:52 uur, de dag ervoor. Kadijk verbruikt morgen ${num(f.call)}\u00a0MW minder. Moet iemand ergens anders ${num(f.call)}\u00a0MW meer verbruiken?`),
       options: () => ['Ja, MW voor MW', 'Nee'],
       why: () => 'De day-aheadmarkt is open tot 12:00 uur. Wie is afgeroepen, koopt gewoon minder in, en de markt regelt de rest.',
     },
@@ -136,7 +138,7 @@ export const nl: Texts = {
     },
     spread: {
       ask: (f) => (f.buys >= 0
-        ? `De verkopers krijgen ${eur(f.sells)}. De kopers betalen ${eur(f.buys)}. Wat betaalt de netbeheerder?`
+        ? `${f.supposed ? 'Stel: de' : 'De'} verkopers krijgen ${eur(f.sells)}. De kopers betalen ${eur(f.buys)}. Wat betaalt de netbeheerder?`
         : `De verkopers krijgen ${eur(f.sells)}. Deze keer krijgen de kopers ook geld: ${eur(-f.buys)}. Wat betaalt de netbeheerder?`),
       options: (f) => [`${eur(f.sells)}, voor de verkopers`, `${eur(f.sells - f.buys)}, ${f.buys >= 0 ? 'het verschil' : 'samen'}`, `${eur(f.sells + f.buys)}, ${f.buys >= 0 ? 'samen' : 'het verschil'}`],
       why: (f) => (f.buys >= 0
@@ -419,7 +421,7 @@ export const nl: Texts = {
         ahead: { yes: 'Genoeg biedingen voor de hele flexvraag.', no: 'Te weinig biedingen voor de hele flexvraag.' },
         intra: { yes: 'Elke keer genoeg orders aan beide kanten.', no: 'Niet elke keer genoeg orders aan beide kanten.' },
       },
-      delivered: { yes: 'Wat was beloofd, is geleverd.', no: 'Niet alles wat was beloofd, is geleverd.' },
+      delivered: { yes: 'Wat was beloofd, is geleverd.', no: 'Niet alles wat was beloofd, is geleverd.', none: 'Er was niets beloofd.' },
       understood: (part) => `${part} wist of iemand ergens anders meer moest verbruiken.`,
       unasked: 'De belangrijkste vraag is overgeslagen.',
       held: 'gehouden',

@@ -6,7 +6,7 @@ import { Sign } from '../art/icons';
 import { clockOf, headOf, NO_FACTS } from '../reads';
 import { useT, type Texts } from '../text/lang';
 import { CUES } from './cues';
-import { inWords } from './summary';
+import { ifNobody, inWords } from './summary';
 import { toneOf } from './timeline';
 import { useWords } from './words';
 
@@ -18,6 +18,7 @@ export function CueCard({ view, lang }: { view: ControlView; lang: Lang }) {
   const facts = view.facts ?? NO_FACTS;
   const reads = headOf(view, t);
   const lines = inWords(view, t, w);
+  const nobody = ifNobody(view, w);
   const clock = clockOf(view, t);
   return (
     <section class={`cue ${toneOf(view)}`} key={view.at}>
@@ -27,14 +28,14 @@ export function CueCard({ view, lang }: { view: ControlView; lang: Lang }) {
       </header>
       <div class="cue-text">
         <h1>{cue.name}</h1>
-        <p class="say"><span class="hide">{w.say}: </span>{typeof cue.say === 'string' ? cue.say : cue.say(facts)}</p>
+        <p class="say"><span class="hide">{w.say}: </span>{nobody ?? (typeof cue.say === 'string' ? cue.say : cue.say(facts))}</p>
         <Answers view={view} />
         <dl>
           {lines.length > 0 && <Row name={w.sees} class="result">{lines.map((x) => <span key={x}>{x} </span>)}</Row>}
           {cue.dont && <Row name={w.dont} class="dont">{cue.dont}</Row>}
-          {cue.watch && <Row name={w.watch}>{cue.watch}</Row>}
+          {cue.watch && !nobody && <Row name={w.watch}>{cue.watch}</Row>}
           <Row name={w.reads} class="reads">{reads.h}{reads.s ? ` ${/[.?!:”’]$/.test(reads.h) ? '' : '– '}${reads.s}` : ''}</Row>
-          {cue.asks && <Row name={w.asks} class="asks">{cue.asks.map(({ q, a }) => <span key={q}><b>{q}</b> {a}</span>)}</Row>}
+          {cue.asks && !nobody && <Row name={w.asks} class="asks">{cue.asks.map(({ q, a }) => <span key={q}><b>{q}</b> {a}</span>)}</Row>}
         </dl>
       </div>
     </section>

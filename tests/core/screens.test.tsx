@@ -44,7 +44,14 @@ function record<View extends Any>(screen: Screen<View>, into: Moment<View>[]): v
 /** The first and the last view of every step: what happens in between are numbers that go up. */
 const ends = <View extends Any>(all: Moment<View>[]): Moment<View>[] => all.filter(({ view }, i) => all[i - 1]?.view.at !== view.at || all[i + 1]?.view.at !== view.at);
 
-function playGame() {
+type Play = { name: string; seed: number; style: typeof CAREFUL };
+const LIVELY: readonly Play[] = [
+  { name: 'Ann', seed: 1, style: CAREFUL }, { name: 'Bo', seed: 2, style: CAREFUL }, { name: 'Cem', seed: 3, style: RANDOM },
+  { name: 'Dee', seed: 4, style: RANDOM }, { name: 'Eef', seed: 5, style: SILENT },
+];
+
+/** Without people who play, there are twelve who only join: enough to need no companies of the computer. */
+function playGame(players: readonly Play[]) {
   const world = new World(ALL);
   const control: Moment<ControlView>[] = [];
   const wall: Moment<ScreenView>[] = [];
@@ -52,18 +59,22 @@ function playGame() {
   const host = world.host();
   record(host, control);
   record(world.wall(), wall);
-  const join = (name: string, seed: number, style: typeof CAREFUL) => {
+  const join = ({ name, seed, style }: Play) => {
     const phone = world.join(name);
     autoplay(phone, new Random(seed), style);
     const own: Moment<PlayerView>[] = [];
     record(phone, own);
     return own;
   };
-  const people = [join('Ann', 1, CAREFUL), join('Bo', 2, CAREFUL), join('Cem', 3, RANDOM), join('Dee', 4, RANDOM), join('Eef', 5, SILENT)];
+  const people = players.map(join);
+  if (players.length === 0) {
+    const [first] = Array.from({ length: 12 }, (_, i) => world.join(`P${i}`));
+    record(first!, people[0] = []);
+  }
   world.pass(9000);
   for (let i = 0; i < 400 && host.view!.kind !== 'reality'; i++) {
     const { at, endsAt } = host.view!;
-    if (at === 'question:early/open') people.push(join('Late', 6, CAREFUL));
+    if (players.length > 0 && at === 'question:early/open') people.push(join({ name: 'Late', seed: 6, style: CAREFUL }));
     world.pass(endsAt === null ? 1500 : Math.max(1, endsAt - world.now));
     world.pass(130);
     if (host.view!.at === at) host.send({ t: 'next', at });
@@ -72,7 +83,7 @@ function playGame() {
   for (const own of people) phones.push(...ends(own));
   return { control: ends(control), wall: ends(wall), phones };
 }
-const GAME = playGame();
+const GAME = playGame(LIVELY);
 
 const nothing = () => undefined;
 const sessionOf = <View,>({ view, now }: Moment<View>, status: Session<View>['status'] = 'open'): Session<View> & { view: View } => ({ view, status, refused: null, send: nothing, serverNow: () => now });
@@ -156,5 +167,37 @@ describe('the moments that not every game has', () => {
     expect(GAME.control.flatMap((m) => faults(`${m.view.at} alone`, (lang) => drawControl({ ...m, view: { ...m.view, screens } }, lang)))).toEqual([]);
     expect(GAME.control.flatMap((m) => faults(`${m.view.at} lost`, (lang) => drawControl(m, lang, 'lost')))).toEqual([]);
     expect(GAME.phones.slice(0, 200).flatMap((m) => faults(`${m.view.at} lost`, (lang) => drawPhone(m, lang, 'lost')))).toEqual([]);
+  });
+});
+
+describe('a room where nobody does anything', () => {
+  const { control, wall, phones } = playGame([]);
+
+  it('sees screens without holes, and no question about nothing', () => {
+    // A question about 0 MW or EUR 0 has no answer, so then it is about a day that could have been.
+    const empty = (text: string) => /(?<![\d.,])0\u00a0MW (less|more|minder|meer)\b|€0, (for|voor|the|het|both|samen)/.exec(text)?.[0] ?? null;
+    expect(wall.flatMap((m) => faults(m.view.at, (lang) => drawWall(m, lang), (text) => secret(m.view.at)(text) ?? empty(text)))).toEqual([]);
+    expect(phones.flatMap((m) => faults(m.view.at, (lang) => drawPhone(m, lang), (text) => secret(m.view.at)(text) ?? empty(text)))).toEqual([]);
+    expect(control.flatMap((m) => faults(m.view.at, (lang) => drawControl(m, lang), empty))).toEqual([]);
+  });
+
+  it('is not thanked for what did not happen', () => {
+    const at = (step: string) => control.find((m) => m.view.at === step)!;
+    const says = (step: string, lang: Lang) => read(renderToString(<>{drawControl(at(step), lang)}</>));
+    const N = { en: wordsEn.nobody, nl: wordsNl.nobody };
+    for (const lang of LANGS) {
+      for (const [step, text] of [
+        ['award:winter/show', N[lang].award], ['award:summer/show', N[lang].award],
+        ['call:evening/shown', N[lang].call], ['call:tennet/shown', N[lang].call], ['call:sunday/shown', N[lang].call],
+        ['hold:evening/ready', N[lang].ready], ['hold:eagles/ready', N[lang].ready],
+        ['match:eagles/inside', N[lang].inside], ['match:eagles/both', N[lang].both], ['match:clouds/both', N[lang].both],
+        ['explain/shown', N[lang].explain], ['final/names', N[lang].names],
+      ] as const) expect(says(step, lang), step).toContain(text);
+      expect(says('done:ahead/show', lang)).toContain({ en, nl }[lang].wall.done.delivered.none);
+      expect(says('hold:evening/ready', lang)).not.toContain({ en: wordsEn, nl: wordsNl }[lang].results.crewNone);
+    }
+    // And in a room that does play, none of this is said.
+    const usual = GAME.control.map((m) => read(renderToString(<>{drawControl(m, 'en')}</>))).join('\n');
+    for (const text of Object.values(N.en)) expect(usual).not.toContain(text);
   });
 });

@@ -56,6 +56,8 @@ export interface Facts {
   blockedPrice: number;
   decoyPrice: number;
   decoyHours: number;
+  /** Nobody traded, so `sells` and `buys` are only an example. */
+  supposed: boolean;
 }
 
 export interface Ask {
@@ -341,13 +343,19 @@ function momentOf(s: State, live: Live): Moment {
   };
 }
 
+/** Prices in EUR per MWh for a question about a trade that did not happen. */
+const SUPPOSED = { sell: POWER_PRICE + 50, buy: POWER_PRICE - 60 } as const;
+
 function factsOf(s: State, live: Live, beat: Beat): Facts | null {
   const season = beat.season ? s.seasons[beat.season] : undefined;
   if (!season || !beat.season) return null;
   const plan = SEASONS[beat.season];
   const day = beat.day ? s.days[beat.day] : undefined;
   const chart = chartOf(s, beat.season, day ? beat.day : null);
-  const matched = beat.day !== null && shown(s, live, `match:${beat.day}`);
+  const match = beat.day !== null && shown(s, live, `match:${beat.day}`) ? day?.match : null;
+  // The question about the money has to be asked with some amounts, also when there was no trade.
+  const supposed = beat.q === 'spread' && match?.mw === 0;
+  const need = day?.needMw ?? 0;
   return {
     companies: s.seats.length,
     cable: cableOf(season),
@@ -355,12 +363,13 @@ function factsOf(s: State, live: Live, beat: Beat): Facts | null {
     request: season.mw,
     minHours: plan.minHours,
     call: day ? day.callMw : Math.max(...chart.hours) - chart.limit,
-    need: day?.needMw ?? 0,
-    sells: matched ? day?.match?.sellValue ?? 0 : 0,
-    buys: matched ? day?.match?.buyValue ?? 0 : 0,
+    need,
+    sells: supposed ? need * SUPPOSED.sell : match?.sellValue ?? 0,
+    buys: supposed ? need * SUPPOSED.buy : match?.buyValue ?? 0,
     blockedPrice: beat.day ? DAYS[beat.day].blocked?.price ?? 0 : 0,
     decoyPrice: plan.decoy?.price ?? 0,
     decoyHours: plan.decoy?.maxHours ?? 0,
+    supposed,
   };
 }
 
@@ -615,7 +624,7 @@ function levelReview(s: State, live: Live, level: Level): LevelReview {
     rounds,
     stars: {
       offers: requests.every((x) => x.contracted >= x.mw) && rounds.every((r) => r.outcome.unsolved === 0),
-      delivered: rounds.every(({ outcome: { hours, unsolved } }) => hours.every((h) => h.relief >= MOSTLY * (h.need - unsolved) && (!h.counter || h.counter.done >= MOSTLY * h.counter.need))),
+      delivered: rounds.some(({ outcome }) => outcome.agreed.mwh > 0) && rounds.every(({ outcome: { hours, unsolved } }) => hours.every((h) => h.relief >= MOSTLY * (h.need - unsolved) && (!h.counter || h.counter.done >= MOSTLY * h.counter.need))),
       understood: last === null ? null : last > 0.5,
     },
     insight: { first: level === 'intra' ? partRight(s, 'late1', right) : last, last },

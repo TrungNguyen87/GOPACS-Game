@@ -43,7 +43,10 @@ export function inWords(view: ControlView, t: Texts, w: Words): string[] {
     }
     case 'match/both': return [R.solved(takenMw(view.sells), facts.need), ...(takenMw(view.sells) > 0 ? [R.money(facts.sells, facts.buys)] : [])];
     case 'hold/ready': {
-      if (view.crew) return [view.crew.names.length > 0 ? R.crew(some(view.crew.names, t, t.wall.final.others)) : R.crewNone];
+      if (view.crew) {
+        const { names, computers } = view.crew;
+        return names.length > 0 ? [R.crew(some(names, t, t.wall.final.others))] : computers > 0 ? [R.crewNone] : [];
+      }
       const pairs = (view.pairs ?? []).filter((p) => p.less !== null || p.more !== null).map((p) => R.pair(p.less ?? R.computer, p.more ?? R.computer));
       return pairs.length > 0 ? [R.pairs(some(pairs, t, t.wall.hold.more))] : [];
     }
@@ -61,7 +64,7 @@ export function inWords(view: ControlView, t: Texts, w: Words): string[] {
       const star = (got: boolean | null, name: string, why: string) => (got ? R.star(name) : `${R.noStar(name)} ${got === null ? D.unasked : why}`);
       return [
         star(stars.offers, D.stars.offers, D.offers[level].no),
-        star(stars.delivered, D.stars.delivered, D.delivered.no),
+        star(stars.delivered, D.stars.delivered, bill ? D.delivered.no : D.delivered.none),
         star(stars.understood, D.stars.understood, insight.last === null ? D.unasked : D.understood(pct(insight.last))),
         ...(insight.first !== null && insight.last !== null && level === 'intra' ? [R.votes(pct(insight.first), pct(insight.last))] : []),
         ...(bill ? [earlier ? R.prices(earlier.paid / earlier.mwh, bill.paid / bill.mwh) : R.price(bill.paid / bill.mwh)] : []),
@@ -85,6 +88,24 @@ export function inWords(view: ControlView, t: Texts, w: Words): string[] {
       return [...line(t.wall.debriefMore.ahead, ahead), ...line(t.wall.debriefMore.intra, intra)];
     }
     default: return [];
+  }
+}
+
+/**
+ * What to say when nobody offered, was called or stood out. The usual words would then claim
+ * something that did not happen. Null in every normal room.
+ */
+export function ifNobody(view: ControlView, w: Words): string | null {
+  const N = w.nobody;
+  switch (`${view.kind}/${view.stage}`) {
+    case 'award/show': return takenMw(view.bids) === 0 ? N.award : null;
+    case 'call/shown': return view.call!.companies === 0 ? N.call : null;
+    case 'match/inside': return takenMw(view.sells) === 0 ? N.inside : null;
+    case 'match/both': return takenMw(view.sells) === 0 ? N.both : null;
+    case 'hold/ready': return (view.pairs?.length ?? view.crew!.names.length + view.crew!.computers) === 0 ? N.ready : null;
+    case 'explain/shown': return view.heard!.listeners === 0 ? N.explain : null;
+    case 'final/names': return Object.values(view.review!.best).every((x) => x === null) ? N.names : null;
+    default: return null;
   }
 }
 

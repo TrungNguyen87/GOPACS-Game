@@ -299,7 +299,7 @@ export function Match({ view }: SceneProps) {
       <div class="two">
         {side(inside)}
         {half
-          ? <div class="order-book outcome"><Beam less={taken} more={0} width={860} /><p>{solved ? M.insideS : taken > 0 ? M.insideNot : M.bothNot}</p><p class="rule">{t.wall.beam.rule}</p></div>
+          ? <div class="order-book outcome"><Beam less={taken} more={0} width={860} /><p>{headOf(view, t).s}</p><p class="rule">{t.wall.beam.rule}</p></div>
           : side(otherAction(inside))}
       </div>
       {!half && (
