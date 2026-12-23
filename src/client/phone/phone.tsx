@@ -1,88 +1,54 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { makeToken, MAX_NAME_LENGTH } from '../../core/ids';
 import type { Lang } from '../../core/protocol';
+import type { Season } from '../../core/scenario';
+import type { Kind } from '../../core/script';
 import type { PlayerView } from '../../core/view';
-import { openSocket } from '../link';
+import { levelOf } from '../reads';
+import { connectTo } from '../room';
 import { useAwake, useSession, type Session } from '../session';
 import { recall, remember } from '../storage';
 import { chooseLang, startLang, TextContext, TEXTS, usePageLang, useT } from '../text/lang';
 import { Connecting } from '../ui/connecting';
 import { useSecondsLeft } from '../ui/controls';
+import { Safe } from '../ui/safe';
+import { isSecret, LevelCard, Sheet } from './card';
+import { Head, TimeBar, useSkipped } from './frame';
 import { MeetPanel, Panel } from './panels';
 import { Customers } from './parts';
+import { Spoken } from './spoken';
 import './phone.css';
 
-/** Screens without the two customers at the bottom: they are in the middle there, or not known yet. */
-const NO_FOOTER: readonly PlayerView['kind'][] = ['lobby', 'warmup', 'meet', 'who', 'auction', 'order', 'again', 'explain', 'final', 'debrief', 'reality'];
-/** Moments at which the customers have been introduced to everybody who was there. */
-const BEFORE_MEETING: readonly PlayerView['kind'][] = ['lobby', 'warmup', 'meet'];
+/** Screens with both customers at the bottom. On all others they are in the middle, not known yet, or not needed. */
+const WITH_FOOTER: readonly Kind[] = ['award', 'call', 'question', 'gate', 'surprise', 'debate', 'match', 'result', 'story'];
+/** Moments at which the customers have not been introduced to everybody yet. */
+const BEFORE_MEETING: readonly Kind[] = ['lobby', 'warmup', 'meet'];
+/** Steps that show what a customer costs, or that begin a season. */
+const WITH_COSTS: readonly Kind[] = ['auction', 'gate', 'surprise', 'order'];
 
-function TimeBar({ view, serverNow }: { view: PlayerView; serverNow: () => number }) {
-  const { hurry } = useT().phone;
-  const left = useSecondsLeft(view.endsAt, serverNow);
-  const most = useRef({ at: '', seconds: 1 });
-  // The delivery has its own clock, and a ringing phone must not look like a quiz.
-  if (left === null || view.kind === 'hold' || view.kind === 'call') return null;
-  if (most.current.at !== view.at) most.current = { at: view.at, seconds: 1 };
-  most.current.seconds = Math.max(most.current.seconds, left);
-  return (
-    <div class="time-bar" role="timer">
-      <i style={{ width: `${(left / most.current.seconds) * 100}%` }} /><b class="num">{left}</b>
-      <span class="hide" aria-live="polite">{left <= 10 && most.current.seconds > 15 ? hurry : ''}</span>
-    </div>
-  );
-}
+/** Goes before everything else on this screen. */
+const isUrgent = (view: PlayerView): boolean => view.ringing !== null || (view.kind === 'hold' && view.tickets.length > 0);
+/** Has this player something to do now, before a clock runs out? */
+const isMyTurn = (view: PlayerView): boolean =>
+  isUrgent(view) || view.kind === 'hold' || view.bid !== null || (view.kind === 'who' && view.stage === 'open') || (view.ask !== null && view.ask.right === null && view.stage !== 'talk');
 
-/** Panels that are one message are read out completely; of the others only the first line. */
-const MESSAGES = '.incoming, .look-up, .verdict, .done-card, .talk-panel';
-const wordsOf = (el: Element): string => [...el.childNodes].map((n) => (n instanceof Element ? ` ${n.textContent} ` : n.textContent)).join('').replace(/\s+/g, ' ').trim();
-/** Running text, so that a voice pauses in the right places. */
-const asText = (parts: readonly string[]): string => parts.reduce((all, x) => `${all}${/[.!?…]$/.test(all) || /^\p{Ll}/u.test(x) ? ' ' : '. '}${x}`);
+/** What this phone has shown its owner: who the customers are, and in which season their costs were. */
+const metKey = (view: PlayerView) => `met:${view.code}`;
+const seasonKey = (view: PlayerView) => `season:${view.code}`;
 
-/**
- * Says aloud what is new on this screen, for who cannot see that something changed. Whoever
- * plays with a keyboard goes on from there, because the button that was pressed is gone.
- */
-function Spoken() {
-  const box = useRef<HTMLParagraphElement>(null);
-  const [said, say] = useState('');
+/** With the season the costs of the customers change. The first step after that says so, once. */
+function useTurned(view: PlayerView | null): Season | null {
+  // Everybody meets their customers in winter.
+  const season = view?.kind === 'meet' ? 'winter' : view && WITH_COSTS.includes(view.kind) ? view.season : null;
+  const turned = useMemo(() => {
+    const last = view && recall(seasonKey(view));
+    return last && season !== last ? season : null;
+  }, [view?.at]);
   useEffect(() => {
-    const phone = box.current!.parentElement!;
-    let last: readonly string[] = [];
-    let at: Element | null = null;
-    let keyed = false;
-    const read = () => {
-      const first = phone.querySelector<HTMLElement>('main :is(h1, .question-text, .hold > span)');
-      if (!first) return;
-      const hold = first.closest<HTMLElement>('.hold');
-      const message = first.closest(MESSAGES);
-      const parts = message ? [...message.querySelectorAll('h1, h2, p')].map(wordsOf) : [hold ? first.firstChild?.textContent ?? '' : wordsOf(first)];
-      // What a button does, or which one was right.
-      parts.push(...[...phone.querySelectorAll('main .effect')].map(wordsOf));
-      const fresh = parts.filter((x) => x && !last.includes(x));
-      if (first === at && fresh.length === 0) return;
-      last = parts;
-      at = first;
-      if (fresh.length > 0) say(asText(fresh));
-      if (!keyed || document.activeElement !== document.body) return;
-      if (!hold) first.tabIndex = -1;
-      (hold ?? first).focus({ preventScroll: true });
-    };
-    const key = (e: KeyboardEvent) => (keyed = e.target instanceof Node && phone.contains(e.target));
-    const pointer = () => (keyed = false);
-    read();
-    const watch = new MutationObserver(read);
-    watch.observe(phone, { childList: true, characterData: true, subtree: true });
-    window.addEventListener('keydown', key, true);
-    window.addEventListener('pointerdown', pointer, true);
-    return () => {
-      watch.disconnect();
-      window.removeEventListener('keydown', key, true);
-      window.removeEventListener('pointerdown', pointer, true);
-    };
-  }, []);
-  return <p ref={box} class="hide" aria-live="assertive">{said}</p>;
+    if (view && season) remember(seasonKey(view), season);
+  }, [view?.at]);
+  return turned;
 }
 
 /** One phone in the game, wherever its messages go. */
@@ -90,19 +56,25 @@ export function PhoneScreen({ session, lang, onLang }: { session: Session<Player
   const { view, send, serverNow, status } = session;
   const t = TEXTS[lang];
   const main = useRef<HTMLElement>(null);
-  const met = useRef(false);
-  const [late, setLate] = useState(false);
+  const goal = useRef<HTMLButtonElement>(null);
+  /** Lies over the panel: the card of this level, or how the whole game works. */
+  const [sheet, setSheet] = useState<'level' | 'game' | null>(null);
+  /** Whoever comes in later first sees which customers they have, and then what this level is about. */
+  const [intro, setIntro] = useState<'meet' | 'card' | null>(null);
+  const turned = useTurned(view);
+  const skipped = useSkipped(view, status === 'open');
 
-  // Whoever comes in later first sees which customers they get.
   useEffect(() => {
-    if (!view || met.current) return;
-    met.current = true;
-    if (!BEFORE_MEETING.includes(view.kind) && recall(`met:${view.code}`) === null) setLate(true);
-  }, [view === null]);
-  useEffect(() => {
-    if (view?.kind === 'meet') remember(`met:${view.code}`, '1');
-    main.current?.scrollTo(0, 0);
+    if (view?.kind === 'meet') remember(metKey(view), '1');
+    // Came in later, or the phone was asleep when everybody met their customers.
+    else if (view && !BEFORE_MEETING.includes(view.kind) && recall(metKey(view)) === null) setIntro('meet');
   }, [view?.at]);
+  useEffect(() => {
+    main.current?.scrollTo(0, 0);
+  }, [view?.at, intro]);
+  useEffect(() => {
+    if (view && isMyTurn(view)) setSheet(null);
+  }, [view?.at, view?.ringing]);
 
   // A clock that ran out here has run out for everybody; the server may still be asleep.
   const left = useSecondsLeft(view?.endsAt ?? null, serverNow);
@@ -113,27 +85,39 @@ export function PhoneScreen({ session, lang, onLang }: { session: Session<Player
   }, [left === 0, view?.at]);
 
   if (!view) return null;
+  const { kind } = view;
+  const level = levelOf(view);
+  const first = isUrgent(view) ? null : intro;
   const seen = () => {
-    remember(`met:${view.code}`, '1');
-    setLate(false);
+    remember(metKey(view), '1');
+    remember(seasonKey(view), view.season ?? 'winter');
+    // The card itself is on the screen already when a level begins.
+    setIntro(level && kind !== 'level' ? 'card' : null);
+  };
+  const close = () => {
+    setSheet(null);
+    goal.current?.focus();
   };
   return (
     <TextContext.Provider value={t}>
-      <div class={`phone is-${view.kind}`} lang={lang} data-at={view.at}>
-        <header class="ph-head">
-          <b>{view.name}</b>
-          <span class="ph-turn">{t.phone.turn}</span>
-          <button type="button" lang={lang === 'en' ? 'nl' : 'en'} onClick={() => onLang(lang === 'en' ? 'nl' : 'en')}>{t.phone.lang}</button>
-        </header>
+      <div class={`phone is-${kind} ${level ?? ''}`} lang={lang} data-at={view.at}>
+        <Head view={view} lang={lang} onLang={onLang} goal={goal} onGoal={() => setSheet(sheet ? null : 'level')} />
         <TimeBar view={view} serverNow={serverNow} />
         {/* Only what must keep its state between two stages is kept: the finger on the button. The
             last screen is long and has no buttons, so there the keyboard scrolls. */}
-        <main ref={main} tabIndex={view.kind === 'reality' ? 0 : undefined} key={view.kind === 'warmup' || view.kind === 'lobby' ? view.kind : view.at}>
-          {late ? <MeetPanel view={view} late onSeen={seen} /> : <Panel view={view} send={send} serverNow={serverNow} />}
+        <main ref={main} inert={sheet !== null} tabIndex={kind === 'reality' ? 0 : undefined} key={first ?? (kind === 'warmup' || kind === 'lobby' ? kind : view.at)}>
+          {first === 'meet' ? <MeetPanel view={view} late onSeen={seen} />
+            : first === 'card' && level ? (
+              <>
+                <LevelCard level={level} secret={isSecret(view)} />
+                <div class="ph-act"><button type="button" class="btn" onClick={() => setIntro(null)}>{t.phone.meet.go}</button></div>
+              </>
+            ) : <Safe at={view.at}><Panel view={view} send={send} serverNow={serverNow} turned={turned} onHelp={() => setSheet('game')} /></Safe>}
         </main>
         <Spoken />
-        {!late && !NO_FOOTER.includes(view.kind) && !view.hold && <Customers view={view} />}
-        {status === 'lost' && <p class="ph-lost" role="alert">{t.lost}</p>}
+        {!first && !turned && WITH_FOOTER.includes(kind) && <Customers view={view} />}
+        {sheet && <Sheet view={view} lang={lang} general={sheet === 'game'} onClose={close} />}
+        {status === 'lost' ? <p class="ph-note" role="alert">{t.lost}</p> : skipped && <p class="ph-note" role="status">{t.phone.skipped}</p>}
       </div>
     </TextContext.Provider>
   );
@@ -178,11 +162,7 @@ export function PhoneApp({ code }: { code: string }) {
   });
   const [lang, setLang] = useState<Lang>(() => startLang());
   const named = useRef<string | null>(null);
-  const socketUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}`;
-  const session = useSession<PlayerView>(
-    (handlers) => openSocket(socketUrl, handlers),
-    () => ({ t: 'join', token, ...(named.current ? { name: named.current } : {}) }),
-  );
+  const session = useSession<PlayerView>(connectTo(code), () => ({ t: 'join', token, ...(named.current ? { name: named.current } : {}) }));
   useAwake();
   // The room has a language; a phone follows it until its owner chooses another one.
   useEffect(() => {
@@ -211,5 +191,5 @@ export function PhoneApp({ code }: { code: string }) {
     };
     screen = <JoinForm lang={lang} onLang={pickLang} onJoin={join} lost={status === 'lost'} />;
   } else screen = <Connecting lost={status === 'lost'} phone><OtherLang lang={lang} onLang={pickLang} /></Connecting>;
-  return <TextContext.Provider value={t}><div class="full-page">{screen}</div></TextContext.Provider>;
+  return <TextContext.Provider value={t}><div class="full-page phone-page">{screen}</div></TextContext.Provider>;
 }

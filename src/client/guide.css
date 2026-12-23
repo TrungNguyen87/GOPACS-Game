@@ -1,0 +1,84 @@
+/* The guides: to read on a phone, on a laptop and on paper. */
+@import './ui/base.css';
+
+html, body { height: auto; }
+html { scroll-behavior: smooth; }
+body { font-size: 1.0625rem; line-height: 1.5; }
+.top, main { width: min(100% - 2.5rem, 56rem); margin-inline: auto; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1rem; }
+.top button { border: 2px solid var(--ink); border-radius: 6px; background: none; padding: .45rem .9rem; font-weight: 700; }
+main { padding-bottom: 4rem; }
+a { color: #145ec1; text-underline-offset: .15em; }
+/* The other places give <em> its own look. Here it is a word on a button, or an aside. */
+em { font-style: italic; }
+
+/* Text does not get wider than is pleasant to read. Tables and pictures may. */
+main > :is(p, ul, ol, blockquote, nav) { max-width: 44rem; }
+p, ul, ol, table, blockquote { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.4rem; }
+li { margin-bottom: .35rem; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.2rem); margin: 1rem 0 .8rem; }
+h2 { font-size: 1.9rem; margin: 2.8rem 0 .8rem; padding-top: .7rem; border-top: 3px solid var(--ink); }
+h3 { font-size: 1.35rem; margin: 1.8rem 0 .6rem; }
+:is(h2, h3).level-1 { color: var(--contract); border-color: var(--contract); }
+:is(h2, h3).level-2 { color: var(--redispatch); border-color: var(--redispatch); }
+img { display: block; max-width: 100%; height: auto; margin: 1.4rem 0; border-radius: 6px; }
+main p:has(> img) { max-width: none; }
+blockquote { background: #fff3cf; border-radius: 8px; padding: .9rem 1.1rem; }
+blockquote p:last-child { margin: 0; }
+hr { border: 0; margin: 0; }
+
+.contents { background: var(--soft); border-radius: 8px; padding: .9rem 1.1rem; }
+.contents ol { columns: 2; column-gap: 2rem; margin: .4rem 0 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.4; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .9rem .5rem 0; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--display); font-weight: 700; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+th:empty { padding: 0; }
+
+/* On a phone a wide picture is there to swipe through, large enough to read. */
+@media screen and (max-width: 40rem) {
+  main p:has(> img) { overflow-x: auto; }
+  main p:has(> img) img { max-width: none; width: 100rem; }
+}
+@media (max-width: 40rem) {
+  .contents ol { columns: 1; }
+  /* Three columns do not fit on a phone: every row becomes a card. */
+  table.wide, table.wide :is(tbody, tr, td) { display: block; }
+  table.wide thead { display: none; }
+  table.wide tr { background: var(--soft); border-radius: 8px; padding: .7rem .9rem; margin-bottom: .6rem; }
+  table.wide td { border: 0; padding: .15rem 0; }
+  table.wide td:not(:first-child)::before { content: attr(data-h); display: block; margin-top: .3rem; font-size: .85rem; font-weight: 700; color: var(--ink-2); }
+  table.wide td:not(:first-child)[data-h='']::before { content: none; }
+}
+
+@page { size: A4; margin: 13mm 16mm 15mm; }
+@page { @bottom-center { content: counter(page); font: 700 9pt 'Barlow Semi Condensed', Arial, sans-serif; color: #4a525d; } }
+@media print {
+  body { font-size: 9.6pt; line-height: 1.34; }
+  /* Without page numbers a list of chapters is of no use on paper. */
+  .top, .contents { display: none; }
+  /* On paper there is no link to the other guides. */
+  h1 + p:has(> em:only-child) { display: none; }
+  main { width: auto; }
+  main { padding: 0; }
+  main > :is(p, ul, ol, blockquote, nav) { max-width: none; }
+  h1 { font-size: 24pt; margin-top: 0; }
+  h2 { font-size: 16pt; margin: 5mm 0 1.8mm; padding-top: 1.5mm; }
+  h3 { font-size: 12pt; margin: 5mm 0 1.5mm; }
+  h1, h2, h3, .small-heading { break-after: avoid; }
+  p, ul, ol, table, blockquote { margin-bottom: 2mm; }
+  li { margin-bottom: .6mm; break-inside: avoid; }
+  /* The last item does not go to the next page on its own. */
+  li:last-child { break-before: avoid; }
+  table { font-size: 8.8pt; line-height: 1.28; }
+  th, td { padding: .7mm 3mm .7mm 0; }
+  tr, img, blockquote { break-inside: avoid; }
+  img { max-height: 90mm; margin: 3mm 0; }
+  a { color: inherit; text-decoration: none; }
+  /* In the guide for players the two levels are a page of their own. */
+  h2:is(.level-1, .after-levels) { break-before: page; margin-top: 0; }
+  /* What comes after the line gives away the answers, so it starts on a page of its own. */
+  hr { break-after: page; }
+  hr + h2 { margin-top: 0; }
+}

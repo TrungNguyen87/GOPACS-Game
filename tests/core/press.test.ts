@@ -71,6 +71,13 @@ describe('a long press on an ordinary button', () => {
     expect(clicks).toBe(0);
   });
 
+  it('does not swallow what comes from a key or a screen reader later on', () => {
+    press(700);
+    vi.advanceTimersByTime(2000);
+    click(true);
+    expect(clicks).toBe(2);
+  });
+
   it('does nothing when the screen has changed under the finger', () => {
     press(700);
     button.isConnected = false;

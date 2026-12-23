@@ -1,10 +1,12 @@
-import { actsFor, type Style } from '../../src/core/bots';
+import { actsFor, perform, type Style } from '../../src/core/bots';
+import { timeLeft } from '../../src/client/control/next';
 import type { ClientMsg, ServerMsg } from '../../src/core/protocol';
 import type { Random } from '../../src/core/random';
-import { Room } from '../../src/core/room';
-import { RoomRunner, type Actor } from '../../src/core/runner';
+import { Room, type Actor } from '../../src/core/room';
+import { RoomRunner, type Who } from '../../src/core/runner';
+import type { Parts } from '../../src/core/script';
 import type { State } from '../../src/core/state';
-import type { HostView, PlayerView } from '../../src/core/view';
+import type { ControlView, PlayerView, ScreenView } from '../../src/core/view';
 
 /** A socket as the server sees it, plus what the screen behind it last received. */
 export class Screen<View> {
@@ -12,11 +14,17 @@ export class Screen<View> {
   refused: string | null = null;
   gone = false;
   closed = false;
+  /** The last sign of life, when the phone has fallen asleep without closing its connection. */
+  asleepSince: number | null = null;
   views = 0;
-  actor: Actor | null = null;
+  who: Who | null = null;
   onView: ((view: View) => void) | null = null;
 
   constructor(readonly world: World) {}
+
+  get actor(): Actor | null {
+    return this.who?.actor ?? null;
+  }
 
   send(msg: ClientMsg | Record<string, unknown> | string): void {
     if (!this.closed) this.world.runner.onMessage(this, typeof msg === 'string' ? msg : JSON.stringify(msg));
@@ -43,6 +51,9 @@ export class Screen<View> {
 // The world does not care which kind of screen it is talking to.
 type AnyScreen = Screen<any>;
 
+/** Every round and every question. */
+export const ALL: Parts = { tennet: true, sunday: true, frost: true, clouds: true, check: true, talk: true };
+
 /** The outside world with a clock that we turn ourselves. */
 export class World {
   now = 1_000_000;
@@ -52,9 +63,11 @@ export class World {
   readonly screens = new Set<AnyScreen>();
   private timers: { at: number; run: () => void; wake: boolean }[] = [];
 
-  constructor() {
-    this.start(Room.create({ code: 'KVTM', hostToken: 'host-secret', lang: 'en', now: this.now }));
-    this.saved = this.runner.room.serialise();
+  constructor(parts: Partial<Parts> = {}) {
+    const room = Room.create({ code: 'KVTM', hostToken: 'host-secret', lang: 'en', now: this.now });
+    room.handle('host:1', { t: 'setup', parts }, this.now);
+    this.start(room);
+    this.saved = room.serialise();
   }
 
   private start(room: Room): void {
@@ -66,8 +79,12 @@ export class World {
       close: (screen) => {
         screen.closed = true;
       },
-      identify: (screen, actor) => {
-        screen.actor = actor;
+      beat: (screen) => screen.asleepSince ?? this.now,
+      hangUp: (screen) => {
+        screen.closed = true;
+      },
+      identify: (screen, who) => {
+        screen.who = who;
       },
       save: () => {
         this.saved = room.serialise();
@@ -87,7 +104,15 @@ export class World {
   restart(): void {
     this.timers = this.timers.filter((t) => t.wake);
     this.start(Room.restore(this.saved)!);
-    for (const screen of this.screens) if (!screen.closed) this.runner.attach(screen, screen.actor);
+    for (const screen of this.screens) if (!screen.closed) this.runner.attach(screen, screen.who);
+  }
+
+  /** The server crashes: the connections are lost as well, and every phone has to come back by itself. */
+  crash(): void {
+    for (const screen of this.screens) screen.closed = true;
+    this.screens.clear();
+    this.restart();
+    this.runner.room.expectAll();
   }
 
   get state(): State {
@@ -111,16 +136,30 @@ export class World {
     this.now = end;
   }
 
-  open<View extends HostView | PlayerView>(): Screen<View> {
+  open<View extends ControlView | ScreenView | PlayerView>(): Screen<View> {
     const screen = new Screen<View>(this);
     this.screens.add(screen);
     this.runner.attach(screen, null);
     return screen;
   }
 
-  host(): Screen<HostView> {
-    const screen = this.open<HostView>();
-    screen.send({ t: 'host', token: 'host-secret' });
+  /** A control screen: with the token of who started the game, or of another device with the key it was lent. */
+  host(token = 'host-secret', key?: string): Screen<ControlView> {
+    const screen = this.open<ControlView>();
+    screen.send({ t: 'host', token, ...(key ? { key } : {}) });
+    return screen;
+  }
+
+  /** A big screen: nobody asks it for a key. It tells what it shows, like the real one. */
+  wall(status = { visible: true, full: true, sound: true }): Screen<ScreenView> {
+    const screen = this.open<ScreenView>();
+    let told = '';
+    screen.onView = ({ at }) => {
+      if (at === told) return;
+      told = at;
+      this.at(50, () => screen.send({ t: 'seen', at, ...status }));
+    };
+    screen.send({ t: 'watch' });
     return screen;
   }
 
@@ -138,47 +177,67 @@ export function autoplay(screen: Screen<PlayerView>, random: Random, style: Styl
   screen.onView = (view) => {
     if (done === view.at) return;
     done = view.at;
-    for (const { after, msg } of actsFor(view, random, style, world.now)) world.at(after, () => screen.send(msg));
+    for (const act of actsFor(view, random, style, world.now)) world.at(act.after, () => perform(act, screen.view, view.at, (msg) => screen.send(msg)));
   };
   if (screen.view) screen.onView(screen.view);
 }
 
-/** The facilitator goes on, waiting for clocks where there are any, until a moment is reached. */
-export function goTo(world: World, host: Screen<HostView>, at: string): void {
+/** The button "+20 s". */
+export function longer(host: Screen<ControlView>): void {
+  const view = host.view!;
+  host.send({ t: 'longer', at: view.at, left: timeLeft(view, host.world.now) });
+}
+
+/** The end of this step: when the clock is at zero, and one press later unless it goes on by itself. */
+function step(world: World, host: Screen<ControlView>): void {
+  const { at, endsAt } = host.view!;
+  if (endsAt !== null) {
+    // Exactly to the end of the clock, so that tests can count from the start of a step.
+    world.pass(Math.max(1, endsAt - world.now));
+    world.pass(130);
+  }
+  if (host.view!.at !== at) return;
+  host.send({ t: 'next', at });
+  world.pass(130);
+}
+
+/** The game master goes on, giving people all the time on the clock, until a moment is reached. */
+export function goTo(world: World, host: Screen<ControlView>, at: string): void {
   if (!host.view) world.pass(200);
   for (let i = 0; i < 400; i++) {
     if (host.view!.at === at) return;
-    const { at: before, endsAt } = host.view!;
-    if (endsAt !== null) {
-      // Exactly to the end of the clock, so that tests can count from the start of a step.
-      world.pass(Math.max(1, endsAt - world.now));
-      world.pass(130);
-    } else {
-      host.send({ t: 'next', at: before });
-      world.pass(130);
-    }
+    step(world, host);
   }
   throw new Error(`never reached ${at}`);
 }
 
-/** Lets the facilitator click through the whole game. `each` sees every new moment. */
-export function playThrough(world: World, host: Screen<HostView>, each?: (view: HostView) => void): HostView[] {
-  const seen: HostView[] = [];
-  for (let clicks = 0; clicks < 400; clicks++) {
+/** The game master walks through the whole game. `each` sees every new moment. */
+export function playThrough(world: World, host: Screen<ControlView>, each?: (view: ControlView) => void): ControlView[] {
+  const seen: ControlView[] = [];
+  for (let i = 0; i < 400; i++) {
     const view = host.view!;
     seen.push(view);
     each?.(view);
     if (view.kind === 'reality') return seen;
-    const before = view.at;
-    if (view.endsAt !== null) {
-      // Wait for the clock like a real facilitator; it always ends.
-      for (let s = 0; s < 200 && host.view!.at === before; s++) world.pass(1000);
-    } else {
-      world.pass(3000);
-      host.send({ t: 'next', at: host.view!.at });
-      world.pass(200);
-    }
-    if (host.view!.at === before) throw new Error(`stuck at ${before}`);
+    if (view.endsAt === null) world.pass(3000);
+    step(world, host);
+    if (host.view!.at === view.at) throw new Error(`stuck at ${view.at}`);
   }
   throw new Error('the game does not end');
+}
+
+/** Nobody touches the control screen after Start: the game goes on by itself, up to the talk at the end. */
+export function watchThrough(world: World, host: Screen<ControlView>, each?: (view: ControlView) => void): ControlView[] {
+  host.send({ t: 'setup', auto: true });
+  host.send({ t: 'next', at: host.view!.at });
+  const seen: ControlView[] = [];
+  for (let s = 0; s < 6 * 3600; s++) {
+    world.pass(500);
+    const view = host.view!;
+    if (seen.at(-1)?.at === view.at) continue;
+    seen.push(view);
+    each?.(view);
+    if (view.kind === 'debrief') return seen;
+  }
+  throw new Error(`the game stops at ${host.view!.at}`);
 }

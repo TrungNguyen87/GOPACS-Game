@@ -1,0 +1,145 @@
+# Changelog
+
+What changed in the game, newest first. *Nederlands: zie onder elke versie.*
+
+## 0.2.1 – 23 December 2026
+
+After a critical check of version 0.2, in which the game was led and played from the guides alone.
+
+### For the game master
+
+- During a delivery the control screen says in words what the big screen counts: how long until the start, when to hold, how many MW are
+  still missing, and in level 2 both sides. Before, it already said *Hold!* while the room still had to wait.
+- The card has every amount and percentage that the room sees, says what not to give away yet, and also fits the moment when you show an earlier step again.
+- The clock stands still during a break, and goes on by itself when the room is back.
+- Before you finish a round or a level early, the control screen says what the room will miss.
+- The talk card *What this game left out* is in every game. The three questions at the start and the end are in games of 45 minutes or longer.
+- When almost everybody is right in the first vote, the talk and the second vote are left out. Every screen now says so.
+- TenneT’s call always takes twelve seconds, so there is time to tell what is going on.
+- The minutes in the run sheet are only playing time, and the control screen says so. The time that is left includes the talking.
+
+### For the players
+
+- Your score is a percentage of what you could have earned, so starting later is no disadvantage. The best price is the one that would have earned you the most.
+- After every auction your phone says which price would have been better, and why.
+- Pressed too early? Your phone says so, and you can press again. Did you not pick up? It explains why you still have to deliver.
+- What the computer did while your phone was gone gives no points and no praise.
+- On the last screen you see what you were good at, if you stood out.
+
+### On the big screen
+
+- From the first redispatch on, the price of level 1 stands next to that of level 2.
+- The line holds when at least nine tenths has been delivered. That was already so, but nobody could see it.
+- Nothing gives away any more that level 2 needs an opposite elsewhere, before the room has voted on it.
+
+### Safe and fast
+
+- A phone that says nothing for 90 seconds counts as gone, and the computer takes over its MW.
+- A game is deleted 24 hours after it was opened, or at most 12 hours later if people are still playing. Every screen then says so.
+- A mistake in one picture no longer makes the whole screen empty.
+- A game with 100 players needs a third less computing time.
+
+### Guides and tests
+
+- All four guides are rewritten where they did not match the game, or left a question open.
+- New tests: a game master who presses anything at any moment, and a comparison of every number on the control screen with the big screen.
+
+### Nieuw in het Nederlands
+
+Na een kritische controle van versie 0.2, waarbij het spel is geleid en gespeeld met alleen de handleidingen.
+
+**Voor de spelleider**
+
+- Tijdens het leveren zegt het regiescherm in woorden wat het grote scherm telt: hoelang het nog duurt, wanneer de zaal moet vasthouden, hoeveel MW er
+  nog mist, en in level 2 beide kanten. Eerder stond er al *Houd vast!* terwijl de zaal nog moest wachten.
+- De kaart heeft elk bedrag en elk percentage dat de zaal ziet, zegt wat je nog niet moet verklappen, en past ook bij een eerdere stap die je nog eens toont.
+- In een pauze staat de klok stil. Hij loopt vanzelf verder als de zaal terug is.
+- Rond je een ronde of level eerder af, dan zegt het regiescherm eerst wat de zaal daardoor mist.
+- De gesprekskaart *Wat dit spel weglaat* zit in elk spel. De drie vragen aan het begin en het eind zitten in spellen vanaf 45 minuten.
+- Heeft bijna iedereen het bij de eerste stemming goed, dan vervallen het gesprek en de tweede stemming. Elk scherm zegt dat nu ook.
+- TenneT belt altijd twaalf seconden lang, zodat je tijd hebt om te vertellen wat er gebeurt.
+- De minuten in het draaiboek zijn alleen speeltijd, en dat staat er nu bij. In de tijd die nog rest, telt het praten wel mee.
+
+**Voor de spelers**
+
+- Je score is een percentage van wat je had kunnen verdienen. Later beginnen is dus geen nadeel. De beste prijs is de prijs die je het meest had opgeleverd.
+- Na elke veiling zegt je telefoon welke prijs beter was geweest, en waarom.
+- Te vroeg gedrukt? Je telefoon zegt het, en je mag opnieuw drukken. Niet opgenomen? Dan legt hij uit waarom je toch moet leveren.
+- Wat de computer deed terwijl je telefoon weg was, geeft geen punten en geen compliment.
+- Op het laatste scherm zie je waar je goed in was, als je opviel.
+
+**Op het grote scherm**
+
+- Vanaf de eerste redispatch staat de prijs van level 1 naast die van level 2.
+- De lijn houdt het als ten minste negen tiende is geleverd. Dat was al zo, maar niemand kon het zien.
+- Niets verklapt nog dat er in level 2 elders iets tegenover moet staan, voordat de zaal erover heeft gestemd.
+
+**Veilig en snel**
+
+- Een telefoon die 90 seconden niets laat horen, geldt als weg, en de computer neemt de MW’s over.
+- Een spel wordt 24 uur na het openen gewist, of hoogstens 12 uur later als er dan nog wordt gespeeld. Elk scherm zegt dat dan.
+- Een fout in één beeld maakt niet meer het hele scherm leeg.
+- Een spel met 100 spelers heeft een derde minder rekentijd nodig.
+
+**Handleidingen en tests**
+
+- Alle vier de handleidingen zijn herschreven waar ze niet klopten met het spel, of een vraag openlieten.
+- Nieuwe tests: een spelleider die op elk moment van alles indrukt, en een vergelijking van elk getal op het regiescherm met het grote scherm.
+
+## 0.2.0 – 23 December 2026
+
+### New
+
+- **Two levels.** Level 1 is day-ahead: an auction for contracts and a call before 07:00. Level 2 is intraday: something
+  changes after the market has closed, and the room solves it with redispatch. Each level has its own goal, actions, rounds and result
+  with up to three stars.
+- **A control screen for the game master**, separate from the big screen for the room. It shows at every step what to say, what
+  to watch, what the room sees, the right answer and what comes next, so nobody has to look at the big screen to lead the game. It works on a laptop, a tablet
+  and a phone, and on up to five devices at the same time.
+- **By hand or automatic.** The game master presses *Next*, or the game goes on by itself with time to read. This can change at any moment.
+- **A timeline and a run sheet**: read ahead, show an earlier step again, leave out a round, or finish a round or a level when time is short.
+- **Choose by time**: 35, 45 or 60 minutes. New rounds: colder than forecast, and the clouds stay away. *TenneT calls too* is now an extra round.
+- **Guides** for the game master and for players, in English and Dutch: in `docs/`, as PDF, and as pages of the game itself.
+- A break screen, a bell, a sound test, and warnings when the big screen is hidden, silent or gone.
+- `CHANGELOG.md`, `MEMORY.md` and `CLAUDE.md`.
+
+### Changed
+
+- The big screen only shows. There is nothing left on it to press, and it can be opened on another computer at `/screen/` with the code.
+- The trial for one person shows the control screen, the big screen and a phone together.
+- Whoever does not have to deliver predicts whether the line will hold.
+- When nobody makes an offer, every screen says so, and the questions continue with an example.
+- The guides for the facilitator (`FACILITATOR.md`, `BEGELEIDER.md`) are replaced by `GAME-MASTER.md` and `SPELLEIDER.md`.
+
+### Nieuw in het Nederlands
+
+- **Twee levels.** Level 1 is day-ahead: een veiling voor contracten en een afroep vóór 07:00 uur. Level 2 is intraday: er verandert iets nadat de
+  markt is gesloten, en de zaal lost het op met redispatch. Elk level heeft een eigen doel, eigen acties, rondes en een resultaat met tot drie sterren.
+- **Een regiescherm voor de spelleider**, los van het grote scherm voor de zaal. Het laat bij elke stap zien wat je zegt, waar je op let, wat de zaal
+  ziet, wat het goede antwoord is en wat er daarna komt. Het werkt op een laptop, een tablet en een telefoon, op maximaal vijf apparaten tegelijk.
+- **Met de hand of automatisch.** De spelleider drukt op *Verder*, of het spel gaat vanzelf door met tijd om te lezen. Wisselen kan altijd.
+- **Een tijdlijn en een draaiboek**: vooruitlezen, een eerdere stap nog eens tonen, een ronde overslaan, of een ronde of level afronden als de tijd dringt.
+- **Kiezen op tijd**: 35, 45 of 60 minuten. Nieuwe rondes: kouder dan verwacht, en de wolken blijven weg. *TenneT belt ook* is nu een extra ronde.
+- **Handleidingen** voor de spelleider en voor spelers, in het Nederlands en Engels: in `docs/`, als pdf en als pagina’s van het spel zelf.
+- Een scherm voor de pauze, een bel, een test voor het geluid, en een waarschuwing als het grote scherm verborgen, stil of weg is.
+- `CHANGELOG.md`, `MEMORY.md` en `CLAUDE.md`.
+
+### Veranderd
+
+- Het grote scherm laat alleen zien; er valt niets meer op te drukken. Het kan ook op een andere computer open, op `/screen/` met de code.
+- Wie het spel alleen probeert, ziet het regiescherm, het grote scherm en een telefoon naast elkaar.
+- Wie niets hoeft te leveren, voorspelt of de lijn het houdt.
+- Als niemand iets aanbiedt, zeggen alle schermen dat ook, en gaan de vragen verder met een voorbeeld.
+- De oude handleidingen (`FACILITATOR.md`, `BEGELEIDER.md`) zijn vervangen door `GAME-MASTER.md` en `SPELLEIDER.md`.
+
+## 0.1.0 – 22 December 2026
+
+The first version. A central computer with a projector, and everybody on their own phone after scanning a QR code.
+
+- Contracts from GOPACS Auctions (October 2026), the call before 07:00, calls by TenneT (November 2026), redispatch, and the meter.
+- Two winter days and one in summer, with bids, votes, talking in pairs and holding a button together.
+- For 3 to 100 players, in English and Dutch, on a laptop or online with Cloudflare. No app and no accounts.
+- Live figures from the public interface of GOPACS Auctions on the last screen.
+
+*De eerste versie. Een centrale computer met een beamer, en iedereen op de eigen telefoon na het scannen van een QR-code. Voor 3 tot 100
+spelers, in het Nederlands en Engels, op een laptop of online met Cloudflare.*

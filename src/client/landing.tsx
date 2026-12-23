@@ -7,12 +7,17 @@ import { chooseLang, startLang, TextContext, TEXTS, usePageLang } from './text/l
 import { LangSwitch } from './ui/bits';
 import './landing.css';
 
-/** The first page: start a game here, or join one. */
+/** The guides are ordinary pages of the same website, one for each language. */
+export const GUIDES: Record<Lang, { players: string; master: string }> = {
+  en: { players: '/players', master: '/game-master' },
+  nl: { players: '/spelers', master: '/spelleider' },
+};
+
+/** The first page: join a game, lead one, or put one on the big screen. */
 export function Landing({ go }: { go: (path: string) => void }) {
   const [lang, setLang] = useState<Lang>(() => startLang());
   const [needsKey, setNeedsKey] = useState(false);
   const [key, setKey] = useState('');
-  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const t = TEXTS[lang];
@@ -44,7 +49,6 @@ export function Landing({ go }: { go: (path: string) => void }) {
     }
     setBusy(false);
   };
-  const joinable = normaliseRoomCode(code);
   return (
     <TextContext.Provider value={t}>
       <div class="landing" lang={lang}>
@@ -55,26 +59,47 @@ export function Landing({ go }: { go: (path: string) => void }) {
           <p>{L.lead}</p>
         </header>
         <div class="landing-cards">
-          <form class="landing-card" onSubmit={(e) => { e.preventDefault(); if (joinable) go(`/${joinable}`); }}>
-            <h2>{L.join}</h2>
-            <label>{L.code}<input class="code-input" value={code} maxLength={CODE_LENGTH + 2} autocomplete="off" autocapitalize="characters" spellcheck={false} enterkeyhint="go" onInput={(e) => setCode(e.currentTarget.value.toUpperCase())} /></label>
-            <button type="submit" class="btn" disabled={!joinable}>{L.go}</button>
-          </form>
+          <CodeCard h={L.join} s={L.joinHint} go={L.joinGo} onCode={(code) => go(`/${code}`)} />
           <form class="landing-card" onSubmit={start}>
             <h2>{L.start}</h2>
             <p>{L.startHint}</p>
             {needsKey && <label>{L.key}<input type="password" value={key} autocomplete="off" required onInput={(e) => setKey(e.currentTarget.value)} /></label>}
-            <button type="submit" class="btn contract" disabled={busy || (needsKey && !key)}>{L.start}</button>
+            <button type="submit" class="btn contract" disabled={busy || (needsKey && !key)}>{L.go}</button>
             {problem && <p class="problem" role="alert">{problem}</p>}
           </form>
+          <CodeCard h={L.screen} s={L.screenHint} go={L.screenGo} quiet onCode={(code) => go(`/screen/${code}`)} />
           <div class="landing-card">
             <h2>{L.demo}</h2>
             <p>{L.demoHint}</p>
-            <button type="button" class="btn quiet" onClick={() => go('/demo')}>{L.demo}</button>
+            <a class="btn quiet" href="/demo" onClick={(e) => { e.preventDefault(); go('/demo'); }}>{L.demo}</a>
           </div>
         </div>
-        <p class="unofficial">{L.unofficial}</p>
+        <footer>
+          <nav class="landing-guides" aria-label={L.guides}>
+            <b>{L.guides}</b>
+            <a href={GUIDES[lang].players}>{L.players}</a>
+            <a href={GUIDES[lang].master}>{L.master}</a>
+          </nav>
+          <p class="unofficial">{L.unofficial}</p>
+        </footer>
       </div>
     </TextContext.Provider>
+  );
+}
+
+function CodeCard({ h, s, go, quiet = false, onCode }: { h: string; s: string; go: string; quiet?: boolean; onCode: (code: string) => void }) {
+  const [typed, setTyped] = useState('');
+  const code = normaliseRoomCode(typed);
+  return (
+    <TextContext.Consumer>
+      {(t) => (
+        <form class="landing-card" onSubmit={(e) => { e.preventDefault(); if (code) onCode(code); }}>
+          <h2>{h}</h2>
+          <p>{s}</p>
+          <label>{t.landing.code}<input class="code-input" value={typed} maxLength={CODE_LENGTH + 2} autocomplete="off" autocapitalize="characters" spellcheck={false} enterkeyhint="go" onInput={(e) => setTyped(e.currentTarget.value.toUpperCase())} /></label>
+          <button type="submit" class={`btn${quiet ? ' quiet' : ''}`} disabled={!code}>{go}</button>
+        </form>
+      )}
+    </TextContext.Consumer>
   );
 }

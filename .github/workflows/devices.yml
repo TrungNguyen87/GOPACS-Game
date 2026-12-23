@@ -1,4 +1,4 @@
-# Only on the branch `devices`: tries the game on computers that are not at hand. Macs are dear, so not on every change.
+# Only on the branch `devices`: tries the newest version on a computer that is not at hand.
 name: Devices
 
 on:
@@ -9,38 +9,20 @@ permissions:
   contents: read
 
 jobs:
-  finger:
-    runs-on: macos-26
-    timeout-minutes: 13
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        # A folder as Windows makes it when somebody unpacks the project for the second time.
+        working-directory: GOPACS-Game (1)
     steps:
       - uses: actions/checkout@v6
+        with:
+          path: GOPACS-Game (1)
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - name: Prepare the phone, the finger and the game at the same time
-        timeout-minutes: 5
-        run: |
-          mkdir -p /tmp/finger
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          UDID=$(xcrun simctl create small com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation com.apple.CoreSimulator.SimRuntime.iOS-26-5)
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          (xcrun simctl bootstatus "$UDID" -b > boot.log 2>&1; date '+phone is on at %T') & BOOT=$!
-          (npm install > npm.log 2>&1 && npm run build > build.log 2>&1; date '+game is built at %T') & GAME=$!
-          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen > brew.log 2>&1 || tail -5 brew.log
-          (cd devices/finger && xcodegen generate)
-          xcodebuild build-for-testing -quiet -project devices/finger/Finger.xcodeproj -scheme Finger -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd
-          date '+finger is built at %T'
-          wait $BOOT $GAME
-      - name: One player with real touches in the Safari of a small iPhone
-        timeout-minutes: 6
-        run: |
-          nohup npm run play > game.log 2>&1 &
-          nohup xcodebuild test-without-building -project devices/finger/Finger.xcodeproj -scheme Finger -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd > test.log 2>&1 &
-          for i in $(seq 1 120); do curl -sf http://localhost:8787/api/info > /dev/null && break; sleep 0.5; done
-          UNTIL=auction:winter/open node devices/brain.mjs out
-      - name: What was seen
-        if: always()
-        run: |
-          grep -v "^    t = " test.log | tail -25 || true
-          tail -5 game.log || true
-          for f in out/*.jpg; do echo "::group::photo $(basename "$f") $(stat -f%z "$f")"; base64 -b 900 -i "$f" | sed 's/^/PHOTO /'; echo "::endgroup::"; done
+      - run: npm install
+      - run: node devices/start.mjs
+      - run: npm test

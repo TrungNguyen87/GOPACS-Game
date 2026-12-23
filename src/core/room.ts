@@ -1,16 +1,25 @@
 import {
-  addHeld, canOrder, closeAuction, closeOrders, freeOrder, holdLength, isComputer, openAuction, openOrders,
-  placeContractBid, placeOrder, prepareDay, prepareSeason, readMeters, ring, HOLD,
+  addHeld, closeAuction, closeOrders, holdLength, isComputer, openAuction, openOrders,
+  placeContractBid, placeOrder, prepareDay, prepareSeason, readMeters, ring, ticketsOf, HOLD,
 } from './engine';
 import { cleanName } from './ids';
-import type { ClientMsg, Lang, Refusal } from './protocol';
-import { CHECKS, QUESTIONS, type CheckId } from './questions';
-import { HOST, type Actor } from './runner';
+import { LENT_MS, type ClientMsg, type Lang, type Refusal, type Signal } from './protocol';
+import { AGREED, CHECKS, QUESTIONS, type CheckId } from './questions';
 import { DAYS, helpingMove, MIN_COMPANIES, MOVES, SEASONS } from './scenario';
-import { ALL_PARTS, buildScript, type Beat, type Parts } from './script';
-import { answerKey, tapKey } from './score';
+import { buildScript, jumpTo, LENGTHS, minutesOf, TURNS, type Beat, type Jump, type Parts } from './script';
+import { answerKey, guessKey, tapKey } from './score';
 import { MARGIN, type Player, type State } from './state';
-import { firstOrder, hasReview, hostView, playerView, type HostView, type Live, type PlayerView } from './view';
+import {
+  controlView, hasReview, hasRounds, playerView, screenView,
+  type ControlView, type Live, type PlayerView, type ScreenStatus, type ScreenView,
+} from './view';
+
+/** Who is behind a connection: a control screen, a big screen, or a player by public id. */
+export type Actor = string;
+/** A big screen has no key and no rights. */
+export const SCREEN: Actor = 'screen';
+/** Control screens are called host:1, host:2 and so on. */
+export const isHost = (actor: Actor | null): actor is Actor => actor?.startsWith('host:') ?? false;
 
 export interface NewRoom {
   code: string;
@@ -24,19 +33,27 @@ export interface Changes {
   all: boolean;
   /** Only these players do. */
   who: ReadonlySet<Actor>;
+  /** Something small changed for all phones, for example the last price; a moment later is soon enough. */
+  crowd: boolean;
   /** Something changed that must survive a restart. */
   save: boolean;
 }
 
 export const MAX_PLAYERS = 120;
-const LIFETIME_MS = 24 * 3600_000;
+const HOUR_MS = 3600_000;
+const LIFETIME_MS = 24 * HOUR_MS;
+/** For a game that is still being played then. A forgotten tab does not keep it for ever. */
+const AT_MOST_MS = 36 * HOUR_MS;
 /** Once everybody is done the clock runs out this soon: enough to see your own choice. */
 const GRACE_MS = 1800;
+/** But never before the room has had a chance to read the question. */
+const OPEN_MS = 10_000;
+/** After the switch to automatic, a step that was waiting goes on after this time. */
+const SOON_MS = 10_000;
 const LONGER_MS = 20_000;
 /** A phone keeps ringing at least this long, so that the room sees and hears it. */
 const RING_MS = 6000;
-/** Talking is pointless when nearly everybody already has it right. */
-const AGREED = 0.85;
+export const MAX_CONTROLS = 5;
 
 /**
  * One game. Messages and the clock go in, views come out; there is no input or output
@@ -45,8 +62,14 @@ const AGREED = 0.85;
 export class Room {
   private script: Beat[];
   private readonly online = new Set<string>();
+  /** On their way back after a crash; until the next step the clock waits for them. */
+  private readonly expected = new Set<string>();
   private readonly down = new Map<string, number>();
+  private screens: ScreenStatus = { n: 0, at: null, visible: false, full: false, sound: false };
+  private controls = 0;
+  private signal: { what: Signal; n: number } = { what: 'bell', n: 0 };
   private changedAll = false;
+  private changedCrowd = false;
   private changedWho = new Set<Actor>();
   private mustSave = false;
 
@@ -56,17 +79,26 @@ export class Room {
 
   static create(options: NewRoom): Room {
     return new Room({
-      v: 1,
+      v: 3,
       code: options.code,
-      hostToken: options.hostToken,
+      keys: [{ id: 'host:1', token: options.hostToken }],
+      lent: null,
       lang: options.lang,
-      parts: { ...ALL_PARTS },
+      parts: { ...LENGTHS[45] },
+      auto: false,
+      sound: true,
+      cover: null,
+      look: null,
+      stopped: false,
+      played: [],
       openedAt: options.now,
       beat: 0,
       stage: 0,
       startedAt: options.now,
       endsAt: null,
       pausedLeft: null,
+      over: false,
+      unhurried: false,
       seats: [],
       players: [],
       banned: [],
@@ -75,14 +107,14 @@ export class Room {
       seasons: {},
       days: {},
       answers: {},
-      heard: {},
+      heard: { swap: {}, last: {} },
     });
   }
 
   /** Null when the saved game is from an incompatible version. */
   static restore(saved: string): Room | null {
     const state = JSON.parse(saved) as State;
-    return state.v === 1 ? new Room(state) : null;
+    return state.v === 3 ? new Room(state) : null;
   }
 
   serialise(): string {
@@ -95,13 +127,26 @@ export class Room {
     return { lang: this.s.lang, full: this.s.players.length >= MAX_PLAYERS };
   }
 
-  helloHost(token: string): { actor: Actor } | { error: Refusal } {
-    return token === this.s.hostToken ? { actor: HOST } : { error: 'token' };
+  /** A known device comes back with its own token; a new one also brings the key that it was lent. */
+  helloHost(msg: { token: string; key?: string }, now: number): { actor: Actor } | { error: Refusal } {
+    const { s } = this;
+    const known = s.keys.find((k) => k.token === msg.token);
+    if (known) return { actor: known.id };
+    if (!s.lent || s.lent.key !== msg.key || now > s.lent.until || s.keys.length >= MAX_CONTROLS) return { error: 'token' };
+    s.lent = null;
+    const id = `host:${Math.max(...s.keys.map((k) => Number(k.id.slice(5)))) + 1}`;
+    s.keys.push({ id, token: msg.token });
+    this.touchAll();
+    return { actor: id };
   }
 
   helloPlayer(msg: { token: string; name?: string }, now: number): { actor: Actor } | { error: Refusal } {
     const known = this.s.players.find((p) => p.token === msg.token);
-    if (known) return { actor: known.id };
+    if (known) {
+      // The finger may have been lifted while there was no connection. A phone that still holds, says so again.
+      if (this.down.has(known.id)) this.press(known, false, now);
+      return { actor: known.id };
+    }
     if (this.s.banned.includes(msg.token)) return { error: 'removed' };
     const name = cleanName(msg.name);
     if (name === null) return { error: 'name' };
@@ -118,7 +163,7 @@ export class Room {
     let seat = s.seats.indexOf(null);
     const tookOver = seat >= 0;
     if (!tookOver) seat = s.seats.push(null) - 1;
-    const open = this.stage.seconds !== undefined && (s.endsAt === null || s.endsAt - now > 5000);
+    const open = this.stage.seconds !== undefined && !s.over && (s.endsAt === null || s.endsAt - now > 5000);
     const player: Player = { id: `p${++s.count}`, token, name: unique, seat, since: s.beat === 0 || open ? s.beat : s.beat + 1, tookOver };
     s.seats[seat] = player.id;
     s.players.push(player);
@@ -126,7 +171,7 @@ export class Room {
       // While there is time to bid, a latecomer decides, and not the computer that sat here.
       const { kind, season, day } = this.beat;
       if (kind === 'auction') delete s.seasons[season!]!.bids[seat];
-      else if (kind === 'order') freeOrder(s, day!, seat);
+      else if (kind === 'order') delete s.days[day!]!.orders[seat];
     }
     this.touchAll();
     return player;
@@ -140,18 +185,25 @@ export class Room {
     s.seats[player.seat] = null;
     s.banned.push(player.token);
     for (const picks of Object.values(s.answers)) delete picks[id];
-    delete s.heard[id];
+    for (const turn of TURNS) delete s.heard[turn][id];
     this.online.delete(id);
     this.down.delete(id);
     this.touchAll();
   }
 
-  hasPlayer(id: Actor): boolean {
-    return this.s.players.some((p) => p.id === id);
+  /** May this connection stay? Not after a player was removed, or when the control was taken back. */
+  knows(actor: Actor): boolean {
+    return actor === SCREEN || (isHost(actor) ? this.s.keys.some((k) => k.id === actor) : this.s.players.some((p) => p.id === actor));
+  }
+
+  /** All connections were lost at once, so whoever is back first is not the only one. */
+  expectAll(): void {
+    for (const p of this.s.players) this.expected.add(p.id);
   }
 
   setOnline(id: Actor, online: boolean, now: number): void {
-    if (!this.hasPlayer(id) || this.online.has(id) === online) return;
+    this.expected.delete(id);
+    if (!this.s.players.some((p) => p.id === id) || this.online.has(id) === online) return;
     if (online) this.online.add(id);
     else {
       this.release(id, now);
@@ -159,6 +211,14 @@ export class Room {
     }
     this.changedWho.add(id);
     if (!online) this.hurry(now);
+  }
+
+  /** What the big screens really show, and how many control screens there are. */
+  setScreens(screens: ScreenStatus, controls: number): void {
+    if (JSON.stringify([this.screens, this.controls]) === JSON.stringify([screens, controls])) return;
+    this.screens = screens;
+    this.controls = controls;
+    this.touch(SCREEN);
   }
 
   // ---------------------------------------------------------------- what changed
@@ -173,26 +233,90 @@ export class Room {
   }
 
   takeChanges(): Changes | null {
-    if (!this.changedAll && this.changedWho.size === 0) return null;
-    const changes = { all: this.changedAll, who: this.changedWho, save: this.mustSave };
-    this.changedAll = this.mustSave = false;
+    if (!this.changedAll && !this.changedCrowd && this.changedWho.size === 0) return null;
+    const changes = { all: this.changedAll, crowd: this.changedCrowd, who: this.changedWho, save: this.mustSave };
+    this.changedAll = this.changedCrowd = this.mustSave = false;
     this.changedWho = new Set();
     return changes;
   }
 
   // ---------------------------------------------------------------- clock
 
+  /** Time to delete it: a day after it was opened, or soon after that when people are in the middle of a game. */
   expired(now: number): boolean {
-    return now >= this.s.openedAt + LIFETIME_MS;
+    const { openedAt, startedAt } = this.s;
+    // A control screen that somebody forgot to close is nobody who plays.
+    const idle = this.online.size === 0 && now - startedAt >= HOUR_MS;
+    return now >= openedAt + (idle ? LIFETIME_MS : AT_MOST_MS);
   }
 
-  nextWakeAt(): number {
-    return this.s.endsAt ?? this.s.openedAt + LIFETIME_MS;
+  nextWakeAt(now: number): number {
+    const due = this.s.openedAt + LIFETIME_MS;
+    return this.s.endsAt ?? (now < due ? due : due + Math.ceil((now + 1 - due) / HOUR_MS) * HOUR_MS);
   }
 
+  /** One step at most: after a long sleep of the server the game picks up where it was, and does not race to catch up. */
   tick(now: number): void {
-    // After a long sleep several stages may be over; each starts when the one before it ended.
-    for (let end = this.s.endsAt; end !== null && now >= end; end = this.s.endsAt) this.advance(end);
+    if (this.s.endsAt !== null && now >= this.s.endsAt) this.timeIsUp(now);
+  }
+
+  private timeIsUp(now: number): void {
+    const { s } = this;
+    if (this.stage.follows) {
+      this.advance(now);
+      return;
+    }
+    if (s.auto) {
+      // Nobody there at all, for example because the laptop went to sleep: wait for the game master.
+      if (this.online.size === 0 && this.controls === 0) this.hold();
+      else this.advance(now);
+      return;
+    }
+    s.endsAt = null;
+    s.over = true;
+    this.touchAll();
+  }
+
+  /** By hand or automatic, at any moment. */
+  private switchMode(auto: boolean, now: number): void {
+    const { s } = this;
+    if (s.auto === auto) return;
+    s.auto = auto;
+    const { seconds, read } = this.stage;
+    // The time for the players goes on as it was. Time to read only counts when somebody waits for it to pass.
+    if (seconds !== undefined && !s.over) return;
+    const lasts = auto && (s.over || read !== undefined) ? Math.max(SOON_MS, (read ?? 0) * 1000) : null;
+    // In a break or a look back that time only begins when the room is back.
+    s.stopped = this.away && lasts !== null;
+    s.pausedLeft = this.away ? lasts : null;
+    s.endsAt = this.away || lasts === null ? null : now + lasts;
+  }
+
+  /** The room is looking at something else than the game: at the word Break, or at an earlier step. */
+  private get away(): boolean {
+    return this.s.cover === 'break' || this.s.look !== null;
+  }
+
+  /** Nobody can do two things at once: the clock waits while the room is away, and goes on when it is back. After a break also not behind the join code. */
+  private turn(change: () => void, now: number): void {
+    const { s } = this;
+    const before = this.away;
+    change();
+    if (this.away && !before) {
+      s.stopped = s.endsAt !== null;
+      this.pause(now);
+    } else if (!this.away && s.cover === null && s.stopped) this.resume(now);
+    this.touchAll();
+  }
+
+  private resume(now: number): void {
+    const { s } = this;
+    s.stopped = false;
+    if (s.pausedLeft === null) return;
+    s.endsAt = now + s.pausedLeft;
+    s.pausedLeft = null;
+    this.touchAll();
+    this.hurry(now);
   }
 
   // ---------------------------------------------------------------- flow
@@ -209,34 +333,65 @@ export class Room {
     return `${this.beat.id}/${this.stage.id}`;
   }
 
+  /** Delivering is real time: no pause, no extra seconds, no cutting short. */
+  private get delivering(): boolean {
+    return this.beat.kind === 'hold' && this.stage.id === 'run';
+  }
+
   private advance(now: number): void {
     this.leave(now);
+    const next = this.following();
+    if (next) this.enter(next[0], next[1], now);
+    else {
+      this.s.endsAt = null;
+      this.touchAll();
+    }
+  }
+
+  /** Position in the script after this one; null at the very end. */
+  private following(): [beat: number, stage: number] | null {
     const { s, beat } = this;
     let stage = s.stage + 1;
     if (beat.kind === 'debate' && this.stage.id === 'open' && this.agreed()) stage = beat.stages.length - 1;
-    if (stage < beat.stages.length) this.enter(s.beat, stage, now);
-    else if (s.beat + 1 < this.script.length) this.enter(s.beat + 1, 0, now);
+    return stage < beat.stages.length ? [s.beat, stage] : this.landing(s.beat + 1);
+  }
+
+  /** The first position from this beat on that has something to show, because a lot may have been cut short. */
+  private landing(index: number): [beat: number, stage: number] | null {
+    const beat = this.script[index];
+    if (!beat) return null;
+    if (beat.kind === 'done' && !hasRounds(this.s, beat.section)) return this.landing(index + 1);
+    return [index, beat.kind === 'final' && !hasReview(this.s) ? 1 : 0];
   }
 
   private enter(beat: number, stage: number, now: number): void {
     const { s } = this;
-    // "What this room did" would be empty when everything was skipped.
-    if (this.script[beat]!.kind === 'final' && stage === 0 && !hasReview(s)) stage = 1;
+    this.expected.clear();
     s.beat = beat;
     s.stage = stage;
     s.startedAt = now;
     s.pausedLeft = null;
+    s.over = false;
+    s.unhurried = false;
+    s.cover = null;
+    s.look = null;
+    s.stopped = false;
+    if (stage === this.beat.stages.length - 1) s.played.push(this.beat.id);
     const { season, day, kind } = this.beat;
     if (season && !s.seasons[season]) prepareSeason(s, season);
     if (day && !s.days[day]) prepareDay(s, day);
-    const { id, seconds } = this.stage;
-    s.endsAt = seconds === undefined ? null : now + seconds * 1000;
+    const { id, seconds, read } = this.stage;
+    const lasts = seconds ?? (s.auto ? read : undefined);
+    s.endsAt = lasts === undefined ? null : now + lasts * 1000;
     if (kind === 'call' && seconds !== undefined) ring(s, s.days[day!]!);
     else if (kind === 'auction' && id === 'open') openAuction(s, season!);
-    else if (kind === 'order' && id === 'open') openOrders(s, day!, (seat) => firstOrder(this.script, s.beat, s.players.find((p) => p.seat === seat)));
-    else if (kind === 'hold' && id === 'run') {
+    else if (kind === 'order' && id === 'open') openOrders(s, day!);
+    else if (this.delivering) {
       s.days[day!]!.startsAt = now + HOLD.countdown;
       s.endsAt = now + holdLength(DAYS[day!].hours.length);
+    } else if (kind === 'debate' && id === 'again') {
+      // Also when everybody keeps the first answer, there has been a second vote.
+      s.answers.lateAgain ??= {};
     }
     this.touchAll();
     // Nobody to wait for, for example when no phone has a call.
@@ -254,8 +409,11 @@ export class Room {
     else if (kind === 'debate' && id === 'open') s.answers.late1 = { ...s.answers.late };
     else if (kind === 'call' && this.stage.seconds !== undefined) {
       // A contract cannot be refused, so silence is acceptance.
-      s.days[day!]!.accepted = s.days[day!]!.called.map((c) => c.seat);
-    } else if (kind === 'hold' && id === 'run') {
+      const state = s.days[day!]!;
+      const seats = state.called.map((c) => c.seat);
+      state.silent = seats.filter((seat) => !state.accepted.includes(seat));
+      state.accepted = seats;
+    } else if (this.delivering) {
       for (const player of [...this.down.keys()]) this.release(player, now);
       readMeters(s, day!, absent);
     }
@@ -265,7 +423,9 @@ export class Room {
 
   private agreed(): boolean {
     const picks = Object.values(this.s.answers.late ?? {});
-    return picks.length === 0 || picks.filter((p) => p === QUESTIONS.late.right).length / picks.length >= AGREED;
+    // As long as nobody has voted, the talk is what comes next. Only without players there is nobody to talk.
+    if (picks.length === 0) return this.s.players.length === 0;
+    return picks.filter((p) => p === QUESTIONS.late.right).length / picks.length >= AGREED;
   }
 
   // ---------------------------------------------------------------- waiting for people
@@ -297,19 +457,25 @@ export class Room {
       done = (p) => state.accepted.includes(p.seat);
     } else return null;
     const ready = who.filter(done);
-    return { ready, waiting: who.filter((p) => !done(p) && this.online.has(p.id)) };
+    return { ready, waiting: who.filter((p) => !done(p) && (this.online.has(p.id) || this.expected.has(p.id))) };
   }
 
-  /** Do not make people wait for a clock when everybody is done. */
+  /**
+   * Do not make people wait for a clock when everybody is done. Except when trading: there the
+   * standing changes with every order, so everybody may use all the time to answer the others.
+   */
   private hurry(now: number): void {
     const { s } = this;
-    if (s.endsAt === null) return;
+    const { kind } = this.beat;
+    if (s.endsAt === null || this.stage.seconds === undefined || s.over || s.unhurried || kind === 'order') return;
     const asked = this.asked();
     if (!asked || asked.waiting.length > 0) return;
-    const ringing = this.beat.kind === 'call';
+    const ringing = kind === 'call';
+    // The game master tells a whole story while TenneT rings.
+    if (this.stage.id === 'tennet') return;
     // With an empty room there is nobody to be fast for; the clock then runs as shown.
     if (asked.ready.length === 0 && !ringing) return;
-    const end = Math.max(now + GRACE_MS, ringing ? s.startedAt + RING_MS : 0);
+    const end = Math.max(now + GRACE_MS, s.startedAt + (ringing ? RING_MS : OPEN_MS));
     if (s.endsAt <= end) return;
     s.endsAt = end;
     this.touchAll();
@@ -318,50 +484,69 @@ export class Room {
   // ---------------------------------------------------------------- messages
 
   handle(actor: Actor, msg: ClientMsg, now: number): void {
-    if (actor === HOST) this.handleHost(msg, now);
+    if (isHost(actor)) this.handleHost(actor, msg, now);
     else {
+      // Nobody has the id of a big screen, so that can say what it likes.
       const player = this.s.players.find((p) => p.id === actor);
       if (player) this.handlePlayer(player, msg, now);
     }
   }
 
-  private handleHost(msg: ClientMsg, now: number): void {
-    const { s } = this;
+  private handleHost(actor: Actor, msg: ClientMsg, now: number): void {
+    const { s, delivering } = this;
     switch (msg.t) {
       case 'setup':
         if (msg.lang) s.lang = msg.lang;
-        if (msg.parts && this.beat.kind === 'lobby') {
-          s.parts = { ...s.parts, ...msg.parts } satisfies Parts;
-          this.script = buildScript(s.parts);
-        }
+        if (msg.sound !== undefined) s.sound = msg.sound;
+        if (msg.parts) this.choose({ ...s.parts, ...msg.parts });
+        if (msg.auto !== undefined) this.switchMode(msg.auto, now);
         this.touchAll();
         break;
       case 'next':
-        // The line has to be held to the end; everything else the facilitator may cut short.
-        if (msg.at === this.here && !(this.beat.kind === 'hold' && this.stage.id === 'run')) this.advance(now);
+        // The line has to be held to the end; everything else the game master may cut short.
+        if (msg.at === this.here && !delivering) this.advance(now);
         break;
-      case 'skip':
-        if (msg.at === this.here) this.skipChapter(now);
+      case 'jump':
+        if (msg.at === this.here && !delivering) this.jump(msg.over, now);
         break;
       case 'pause':
-        if (s.endsAt !== null && this.beat.kind !== 'hold') {
-          s.pausedLeft = Math.max(1000, s.endsAt - now);
-          s.endsAt = null;
-          this.touchAll();
-        }
+        this.pause(now);
         break;
       case 'resume':
-        if (s.pausedLeft !== null) {
-          s.endsAt = now + s.pausedLeft;
-          s.pausedLeft = null;
-          this.touchAll();
-          this.hurry(now);
-        }
+        if (s.pausedLeft === null) break;
+        // Going on is also the end of a break or a look back, or the game would go on behind it.
+        if (s.cover === 'break') s.cover = null;
+        s.look = null;
+        this.resume(now);
         break;
       case 'longer':
-        if (s.endsAt !== null && this.beat.kind !== 'hold') s.endsAt += LONGER_MS;
-        else if (s.pausedLeft !== null) s.pausedLeft += LONGER_MS;
-        else break;
+        this.longer(msg, now);
+        break;
+      case 'look': {
+        const index = msg.beat === null ? null : this.script.findIndex((b) => b.id === msg.beat);
+        if (delivering || (index !== null && (index >= s.beat || !s.played.includes(msg.beat!)))) break;
+        this.turn(() => {
+          s.look = index;
+          s.cover = null;
+        }, now);
+        break;
+      }
+      case 'cover':
+        this.turn(() => {
+          s.cover = msg.what;
+        }, now);
+        break;
+      case 'signal':
+        this.signal = { what: msg.what, n: this.signal.n + 1 };
+        this.touch(SCREEN);
+        break;
+      case 'lend':
+        s.lent = { key: msg.key, until: now + LENT_MS };
+        this.touchAll();
+        break;
+      case 'reclaim':
+        s.keys = s.keys.filter((k) => k.id === actor);
+        s.lent = null;
         this.touchAll();
         break;
       case 'remove':
@@ -371,19 +556,58 @@ export class Room {
     }
   }
 
-  /**
-   * Jumps to the next chapter; in the last one to the next kind of step, because time runs
-   * out there. The auction cannot be left out: everything builds on it.
-   */
-  private skipChapter(now: number): void {
+  /** Also just after the time has run out: then the phones open again. */
+  private longer({ at, left }: Extract<ClientMsg, { t: 'longer' }>, now: number): void {
+    const { s } = this;
+    if (at !== this.here || this.delivering || this.stage.seconds === undefined) return;
+    // Two control screens can hear the same key, or two people press at once. Once is enough.
+    if ((s.pausedLeft ?? (s.endsAt === null ? 0 : s.endsAt - now)) > left + LONGER_MS / 2) return;
+    if (s.pausedLeft !== null) s.pausedLeft += LONGER_MS;
+    else if (this.away) {
+      s.pausedLeft = LONGER_MS;
+      s.stopped = true;
+    } else s.endsAt = (s.endsAt ?? now) + LONGER_MS;
+    s.over = false;
+    s.unhurried = this.asked()?.waiting.length === 0;
+    this.touchAll();
+  }
+
+  /** Paused at the last moment, with enough time to pick it up again. */
+  private hold(): void {
+    const { s } = this;
+    s.endsAt = null;
+    s.pausedLeft = SOON_MS;
+    this.touchAll();
+  }
+
+  private pause(now: number): void {
+    const { s } = this;
+    if (s.endsAt === null || s.endsAt <= now || this.delivering) return;
+    s.pausedLeft = Math.max(1000, s.endsAt - now);
+    s.endsAt = null;
+    this.touchAll();
+  }
+
+  /** What is still to come can be changed; what has been played cannot. */
+  private choose(parts: Parts): void {
+    const { s } = this;
+    const script = buildScript(parts);
+    const same = (b: Beat, i: number) => script[i]?.id === b.id && (i < s.beat || script[i]!.stages.length === b.stages.length);
+    if (!this.script.slice(0, s.beat + 1).every(same)) return;
+    s.parts = parts;
+    this.script = script;
+  }
+
+  /** Over the rest of this round or this level. There is no way back, so the control screen asks twice. */
+  private jump(over: Jump, now: number): void {
     const { s, beat } = this;
-    if (beat.chapter === 'winter' || beat.kind === 'lobby') return;
-    const next = this.script.findIndex((b, i) => i > s.beat && (beat.chapter === 'end' ? b.kind !== beat.kind : b.chapter !== beat.chapter));
-    if (next < 0) return;
+    const to = jumpTo(this.script, s.beat, over);
+    const next = to === null ? null : this.landing(to);
+    if (!next) return;
     // A question that was cut off has no answer, for nobody.
     if (beat.q && s.stage < beat.stages.length - 1) delete s.answers[answerKey(beat)];
     this.down.clear();
-    this.enter(next, 0, now);
+    this.enter(next[0], next[1], now);
   }
 
   private handlePlayer(player: Player, msg: ClientMsg, now: number): void {
@@ -393,27 +617,33 @@ export class Room {
       return;
     }
     if (msg.t === 'heard') {
-      if (this.beat.kind !== 'explain') return;
-      s.heard[player.id] = msg.items;
+      // Whoever was still marking when the clock stopped, is heard one stage later.
+      const turn = TURNS.find((id) => msg.at === `${this.beat.id}/${id}`);
+      if (this.beat.kind !== 'explain' || !turn || this.beat.stages.findIndex((x) => x.id === turn) > s.stage) return;
+      s.heard[turn][player.id] = msg.items;
       this.changed(player);
       return;
     }
     // Everything else belongs to one moment; a tap that arrives late is ignored.
-    if (!('at' in msg) || msg.at !== this.here) return;
+    if (!('at' in msg) || msg.at !== this.here || s.over) return;
     const { kind, season, day } = this.beat;
     const { id } = this.stage;
     if (msg.t === 'answer') this.answer(player, msg.pick, msg.q);
     else if (msg.t === 'accept' && kind === 'call' && this.stage.seconds !== undefined) {
       const state = s.days[day!]!;
       if (state.called.some((c) => c.seat === player.seat) && !state.accepted.includes(player.seat)) state.accepted.push(player.seat);
+    } else if (msg.t === 'guess' && kind === 'hold' && id === 'ready') {
+      // Who has something to deliver knows more than the others, and decides about it.
+      if (ticketsOf(s, day!, player.seat).length > 0) return;
+      (s.answers[guessKey(day!)] ??= {})[player.id] = msg.holds ? 0 : 1;
     } else if (msg.t === 'bid' && id === 'open' && msg.margin <= MARGIN.max && msg.margin % MARGIN.step === 0) {
       if (kind === 'auction') {
         // Final means final: that is how the real auction works too.
         if (s.seasons[season!]!.bids[player.seat]?.final || msg.action !== SEASONS[season!].action) return;
         placeContractBid(s, season!, player.seat, msg.margin, msg.final);
       } else if (kind === 'order') {
-        if (!canOrder(s, day!, player.seat, msg.action)) return;
         placeOrder(s, day!, player.seat, msg.action, msg.margin, msg.final);
+        this.changedCrowd = true;
       }
     } else if (msg.t === 'out' && id === 'open' && kind === 'auction') {
       const state = s.seasons[season!]!;
@@ -424,6 +654,7 @@ export class Room {
       const state = s.days[day!]!;
       delete state.orders[player.seat];
       if (!state.out.includes(player.seat)) state.out.push(player.seat);
+      this.changedCrowd = true;
     } else return;
     this.changed(player);
     this.hurry(now);
@@ -458,7 +689,7 @@ export class Room {
 
   private buttonWorks(): boolean {
     const { kind } = this.beat;
-    return kind === 'lobby' || (kind === 'warmup' && this.stage.seconds !== undefined) || (kind === 'hold' && this.stage.id === 'run');
+    return kind === 'lobby' || (kind === 'warmup' && ['cook', 'letgo'].includes(this.stage.id)) || this.delivering;
   }
 
   private press(player: Player, down: boolean, now: number): void {
@@ -466,39 +697,47 @@ export class Room {
     if (!down) this.release(player.id, now);
     else if (this.buttonWorks()) this.down.set(player.id, now);
     else return;
-    this.changedWho.add(HOST);
+    this.touch(SCREEN);
   }
 
   private release(id: string, now: number): void {
     const since = this.down.get(id);
     if (since === undefined) return;
     this.down.delete(id);
-    const { kind, day } = this.beat;
     const player = this.s.players.find((p) => p.id === id);
-    if (kind === 'hold' && this.stage.id === 'run' && player) addHeld(this.s, day!, player.seat, since, now);
+    if (this.delivering && player) addHeld(this.s, this.beat.day!, player.seat, since, now);
   }
 
   // ---------------------------------------------------------------- views
 
-  view(actor: Actor): HostView | PlayerView {
+  view(actor: Actor): ControlView | ScreenView | PlayerView {
     const live: Live = { script: this.script, online: this.online, down: this.down };
-    if (actor !== HOST) return playerView(this.s, live, this.s.players.find((p) => p.id === actor)!);
+    if (!isHost(actor) && actor !== SCREEN) return playerView(this.s, live, this.s.players.find((p) => p.id === actor)!);
     const asked = this.asked();
-    return hostView(this.s, live, {
+    const extra = {
       done: asked && { n: asked.ready.length, of: asked.ready.length + asked.waiting.length },
       ready: new Set(asked?.ready.map((p) => p.id)),
       minutes: minutesOf(this.script.slice(this.s.beat)),
+      signal: this.signal,
+    };
+    if (actor === SCREEN) {
+      const view = screenView(this.s, live, extra);
+      return ['lobby', 'warmup'].includes(view.kind) ? view : { ...view, people: [] };
+    }
+    const place = (to: [beat: number, stage: number]) => `${this.script[to[0]]!.id}/${this.script[to[0]]!.stages[to[1]]!.id}`;
+    const jump = (over: Jump) => {
+      const to = jumpTo(this.script, this.s.beat, over);
+      const lands = to === null ? null : this.landing(to);
+      return lands && { at: place(lands), minutes: minutesOf(this.script.slice(this.s.beat, lands[0])) };
+    };
+    const next = this.following();
+    return controlView(this.s, live, extra, {
+      me: actor,
+      waiting: asked?.waiting.map((p) => p.name) ?? [],
+      next: next && place(next),
+      jumps: { round: jump('round'), level: jump('level') },
+      screens: this.screens,
+      controls: this.controls,
     });
   }
-}
-
-/** Expected length: the clocks, plus half a minute of talk for every reveal. */
-export function minutesOf(script: readonly Beat[]): number {
-  let seconds = 0;
-  for (const beat of script) {
-    if (beat.kind === 'debrief') seconds += 300;
-    else if (beat.kind === 'hold') seconds += 45;
-    else for (const stage of beat.stages) seconds += stage.seconds === undefined ? 20 : stage.seconds * 0.7;
-  }
-  return Math.round(seconds / 60);
 }

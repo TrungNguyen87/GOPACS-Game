@@ -1,20 +1,42 @@
 import type { Action } from './scenario';
-import type { Parts } from './script';
+import { PART_KEYS, type Jump, type Parts } from './script';
+import type { Cover } from './state';
+
+/** A sound that the game master makes on the big screen. */
+export type Signal = 'bell' | 'test';
 
 export type Lang = 'en' | 'nl';
+
+/** The key for another control screen stands on a screen that others may see, so it works for one device and not for long. */
+export const LENT_MS = 120_000;
 
 /** Everything a screen can send. `at` names the moment the sender was looking at, so a late tap never hits the next step. */
 export type ClientMsg =
   // who am I
-  | { t: 'host'; token: string }
+  /** The control screen. A second device brings its own token and the key it was lent. */
+  | { t: 'host'; token: string; key?: string }
+  /** A big screen: may look, not touch. */
+  | { t: 'watch' }
   | { t: 'join'; token: string; name?: string }
-  // the facilitator
-  | { t: 'setup'; lang?: Lang; parts?: Partial<Parts> }
+  // a big screen tells what the room really sees and hears, after every step
+  | { t: 'seen'; at: string; visible: boolean; full: boolean; sound: boolean }
+  // the game master
+  | { t: 'setup'; lang?: Lang; parts?: Partial<Parts>; auto?: boolean; sound?: boolean }
   | { t: 'next'; at: string }
   | { t: 'pause' }
   | { t: 'resume' }
-  | { t: 'longer' }
-  | { t: 'skip'; at: string }
+  /** 20 seconds more. `left`: what the sender saw on the clock, in milliseconds. */
+  | { t: 'longer'; at: string; left: number }
+  | { t: 'jump'; at: string; over: Jump }
+  /** Show an earlier step once more on the big screen; null: back to the game. */
+  | { t: 'look'; beat: string | null }
+  | { t: 'cover'; what: Cover | null }
+  /** A sound on the big screen: a bell to get silence, or the test before the start. */
+  | { t: 'signal'; what: Signal }
+  /** This key opens one other control screen, for a short time. */
+  | { t: 'lend'; key: string }
+  /** From now on this is the only control screen. */
+  | { t: 'reclaim' }
   | { t: 'remove'; id: string }
   // a player
   /** In the lobby several questions are open at once; `q` says which one. */
@@ -23,15 +45,17 @@ export type ClientMsg =
   /** No bid or order from me this time. */
   | { t: 'out'; at: string }
   | { t: 'accept'; at: string }
+  /** Will the line hold? Asked of who has nothing to deliver. */
+  | { t: 'guess'; at: string; holds: boolean }
   | { t: 'hold'; down: boolean }
-  | { t: 'heard'; items: number[] }
+  | { t: 'heard'; at: string; items: number[] }
   // the countdown on this screen ran out
   | { t: 'due' };
 
 export type Refusal =
   /** No room with this code (any more). */
   | 'no-room'
-  /** Wrong key for the big screen. */
+  /** Wrong key for the control screen. */
   | 'token'
   /** Unknown phone: ask for a name. */
   | 'name'
@@ -63,40 +87,62 @@ export function parseClientMsg(raw: unknown): ClientMsg | null {
   if (typeof m !== 'object' || m === null) return null;
   const { t, at } = m;
   const here = text(at, 60);
+  const flag = (value: unknown): value is boolean => typeof value === 'boolean';
   switch (t) {
     case 'host':
-      return text(m.token, 64) ? { t, token: m.token } : null;
+      return text(m.token, 64) ? { t, token: m.token, ...(text(m.key, 64) ? { key: m.key } : {}) } : null;
+    case 'watch':
+    case 'pause':
+    case 'resume':
+    case 'reclaim':
+    case 'due':
+      return { t };
     case 'join':
       if (!text(m.token, 64)) return null;
       return typeof m.name === 'string' ? { t, token: m.token, name: m.name } : { t, token: m.token };
+    case 'seen':
+      return here && flag(m.visible) && flag(m.full) && flag(m.sound) ? { t, at, visible: m.visible, full: m.full, sound: m.sound } : null;
     case 'setup': {
       const parts: Partial<Parts> = {};
       const given = (typeof m.parts === 'object' && m.parts !== null ? m.parts : {}) as Fields;
-      for (const key of ['winter2', 'summer', 'check'] as const) if (typeof given[key] === 'boolean') parts[key] = given[key];
-      return { t, parts, ...(m.lang === 'en' || m.lang === 'nl' ? { lang: m.lang } : {}) };
+      for (const key of PART_KEYS) if (flag(given[key])) parts[key] = given[key];
+      return {
+        t, parts,
+        ...(m.lang === 'en' || m.lang === 'nl' ? { lang: m.lang } : {}),
+        ...(flag(m.auto) ? { auto: m.auto } : {}),
+        ...(flag(m.sound) ? { sound: m.sound } : {}),
+      };
     }
+    case 'longer':
+      return here && whole(m.left, 0, 3_600_000) ? { t, at, left: m.left } : null;
+    case 'jump':
+      return here && (m.over === 'round' || m.over === 'level') ? { t, at, over: m.over } : null;
     case 'next':
-    case 'skip':
     case 'accept':
     case 'out':
       return here ? { t, at } : null;
-    case 'pause':
-    case 'resume':
-    case 'longer':
-    case 'due':
-      return { t };
+    case 'look':
+      return m.beat === null || text(m.beat, 60) ? { t, beat: m.beat } : null;
+    case 'cover':
+      return m.what === null || m.what === 'join' || m.what === 'break' ? { t, what: m.what } : null;
+    case 'signal':
+      return m.what === 'bell' || m.what === 'test' ? { t, what: m.what } : null;
+    case 'lend':
+      return text(m.key, 64) && m.key.length >= 16 ? { t, key: m.key } : null;
     case 'remove':
       return text(m.id, 16) ? { t, id: m.id } : null;
     case 'answer':
       return here && whole(m.pick, 0, 9) ? { t, at, pick: m.pick, ...(text(m.q, 20) ? { q: m.q } : {}) } : null;
     case 'bid':
-      return here && (m.action === 'less' || m.action === 'more') && whole(m.margin, 0, 1000) && typeof m.final === 'boolean'
+      return here && (m.action === 'less' || m.action === 'more') && whole(m.margin, 0, 1000) && flag(m.final)
         ? { t, at, action: m.action, margin: m.margin, final: m.final }
         : null;
+    case 'guess':
+      return here && flag(m.holds) ? { t, at, holds: m.holds } : null;
     case 'hold':
-      return typeof m.down === 'boolean' ? { t, down: m.down } : null;
+      return flag(m.down) ? { t, down: m.down } : null;
     case 'heard':
-      return Array.isArray(m.items) && m.items.length <= 4 && m.items.every((i) => whole(i, 0, 3)) ? { t, items: [...new Set(m.items as number[])] } : null;
+      return here && Array.isArray(m.items) && m.items.length <= 4 && m.items.every((i) => whole(i, 0, 3)) ? { t, at, items: [...new Set(m.items as number[])] } : null;
     default:
       return null;
   }

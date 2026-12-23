@@ -38,8 +38,9 @@ export function useSession<View>(connect: Connect, hello: () => ClientMsg | null
           if (offset.current === null || seen > offset.current) offset.current = seen;
           setRefused(null);
           setView(msg.view as View);
-        } else if (msg.t === 'refused') {
-          setRefused(msg.why);
+        } else {
+          // `gone`: the room was deleted. Without a word the last picture would just stay there.
+          setRefused(msg.t === 'refused' ? msg.why : 'no-room');
         }
       },
     });

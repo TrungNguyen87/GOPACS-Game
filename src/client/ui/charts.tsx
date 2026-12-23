@@ -1,4 +1,4 @@
-import type { Chart } from '../../core/engine';
+import { GOOD_ENOUGH, type Chart } from '../../core/engine';
 import { SEASONS, type Action } from '../../core/scenario';
 import type { BoardBid } from '../../core/view';
 import { Glyph, type GlyphName } from '../art/icons';
@@ -7,54 +7,46 @@ import './charts.css';
 
 /**
  * Load of one area per hour against the limit of its cable. What is over the limit is
- * red; what flexibility took away stays visible as a ghost in the colour of the product
- * that did it, so the audience can see who solved the problem.
+ * red; what the called contracts take away stays visible as a ghost in their colour, so
+ * the audience can see who solved that hour.
  */
 export function LoadChart({ chart, width = 1100, height = 560 }: { chart: Chart; width?: number; height?: number }) {
   const t = useT();
-  const { from, hours, limit, byContract, byRedispatch, tennet } = chart;
+  const { from, hours, limit, byContract, tennet } = chart;
   const top = 112;
   const bottom = 48;
   const peak = Math.max(limit, ...hours);
   const step = width / hours.length;
   const y = (mw: number) => top + (height - top - bottom) * (1 - mw / peak);
   const base = y(0);
-  const loads = hours.map((mw, i) => mw - byContract[i]! - byRedispatch[i]!);
+  const loads = hours.map((mw, i) => mw - byContract[i]!);
   const special = hours.map((mw, i) => mw > limit || loads[i]! < mw);
-  const products = [byContract.some(Boolean) && 'contract', byRedispatch.some(Boolean) && 'redispatch'].filter((p) => p !== false);
   return (
     <figure class="chart-box">
-      <svg class="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${t.host.warmup.limit(limit)}. ${hours.flatMap((_, i) => (special[i] ? [`${t.f.clock(from + i)}: ${t.mw(loads[i]!)}`] : [])).join(', ')}`}>
+      <svg class="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${t.wall.warmup.limit(limit)}. ${hours.flatMap((_, i) => (special[i] ? [`${t.f.clock(from + i)}: ${t.mw(loads[i]!)}`] : [])).join(', ')}`}>
         {hours.map((mw, i) => {
           const load = loads[i]!;
           const x = i * step + 2;
           const w = step - 4;
           const under = Math.min(load, limit);
-          const contract = y(mw - byContract[i]!) - y(mw);
-          const redispatch = y(mw - byRedispatch[i]!) - y(mw);
-          const ghost = contract + redispatch;
+          const ghost = y(load) - y(mw);
           return (
             <g key={i}>
               <rect x={x} y={y(under)} width={w} height={base - y(under)} rx={load > limit ? 0 : 4} class={special[i] ? 'load now' : 'load'} />
               <rect x={x} y={y(Math.max(load, limit))} width={w} height={Math.max(0, y(limit) - y(Math.max(load, limit)) - 2)} rx="4" class="over" />
-              {contract > 0 && <rect x={x + 1.5} y={y(mw) + 1.5} width={w - 3} height={contract - 4} rx="4" class="removed by-contract" />}
-              {redispatch > 0 && <rect x={x + 1.5} y={y(mw) + 1.5} width={w - 3} height={redispatch - 4} rx="4" class="removed by-redispatch" />}
+              {ghost > 0 && <rect x={x + 1.5} y={y(mw) + 1.5} width={w - 3} height={ghost - 4} rx="4" class="called" />}
               {ghost >= 34 && <text x={x + w / 2} y={y(mw) + ghost / 2 + 9} font-size="26" text-anchor="middle" class="strong">−{t.f.num(mw - load)}</text>}
               {mw > limit && <text x={x + w / 2} y={y(mw) - 14} font-size="34" text-anchor="middle" class="strong halo">{t.f.num(mw)}</text>}
               <text x={x + w / 2} y={height - 12} font-size="25" text-anchor="middle" class={special[i] ? 'strong' : ''}>{step >= 84 || i % 2 === 0 ? t.f.clock(from + i) : ''}</text>
             </g>
           );
         })}
-        <text x="0" y="28" font-size="29">{t.host.chart.title[chart.season]}</text>
+        <text x="0" y="28" font-size="29">{t.wall.chart.title[chart.season]}</text>
         <line class="axis" x1="0" x2={width} y1={base} y2={base} />
         <line class="limit" x1="0" x2={width} y1={y(limit)} y2={y(limit)} />
-        <text x="4" y={y(limit) - 14} font-size="30" class="strong">{t.host.warmup.limit(limit)}</text>
+        <text x="4" y={y(limit) - 14} font-size="30" class="strong">{t.wall.warmup.limit(limit)}</text>
       </svg>
-      {products.length > 0 && (
-        <figcaption class="key">
-          {products.map((p) => <span key={p}><i class={p} />{p === 'redispatch' ? t.host.result.redispatch : `${t.host.result.calls}${tennet === null ? '' : ` (${t.host.chart.forTennet(t.f.clock(from + tennet))})`}`}</span>)}
-        </figcaption>
-      )}
+      {byContract.some(Boolean) && <figcaption class="key"><i />{t.wall.chart.contract}{tennet !== null && ` (${t.wall.chart.forTennet(t.f.clock(from + tennet))})`}</figcaption>}
     </figure>
   );
 }
@@ -69,7 +61,12 @@ export function priceRange(...lists: readonly (readonly { price: number }[])[]):
 const OTHERS: Record<string, GlyphName> = { decoy: 'charger', blocked: 'shipyard' };
 const DECOY_MINUTES = (SEASONS.winter.decoy?.maxHours ?? 0) * 60;
 
-export const sumMw = (bids: readonly { mw: number }[]): number => bids.reduce((sum, b) => sum + b.mw, 0);
+const sumMw = (bids: readonly { mw: number }[]): number => bids.reduce((sum, b) => sum + b.mw, 0);
+/** Does not fit, or would cause trouble elsewhere. */
+const refused = (b: BoardBid): boolean => b.misfit !== null || b.blocked !== null;
+
+/** How many MW have to fit in the picture: all bids, and always a bit more than is needed. */
+export const mwRange = (bids: readonly BoardBid[], need: number): number => Math.max(sumMw(bids), sumMw(bids.filter(refused)) + need * 1.3);
 
 interface Label { text: string; x: number; y: number; size: number; anchor: 'start' | 'middle' | 'end' }
 /** Letters of the display font are about half as wide as they are high. */
@@ -99,8 +96,8 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
   height?: number;
 }) {
   const t = useT();
-  const out = bids.filter((b) => b.misfit || b.blocked);
-  const inside = bids.filter((b) => !b.misfit && !b.blocked);
+  const out = bids.filter(refused);
+  const inside = bids.filter((b) => !refused(b));
   const gap = out.length > 0 ? 36 : 0;
   const top = 96;
   const bottom = 44;
@@ -116,7 +113,6 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
     const w = b.mw * unit;
     const tall = Math.max(6, Math.abs(y(b.price) - zero));
     const from = Math.min(zero, y(b.price));
-    const refused = b.misfit !== null || b.blocked !== null;
     const taken = b.taken > 0;
     // The last one in is often used only partly: then its picture stands in the part that is used.
     const part = taken ? Math.max(1, (w * b.taken) / b.mw) : w;
@@ -124,9 +120,9 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
     const kind = b.kind ?? OTHERS[b.id];
     return (
       <g key={b.id}>
-        <rect x={x + 1.5} y={from} width={w - 3} height={tall} rx="4" class={refused ? 'bid refused' : 'bid'} />
+        <rect x={x + 1.5} y={from} width={w - 3} height={tall} rx="4" class={refused(b) ? 'bid refused' : 'bid'} />
         {taken && <rect x={x + 1.5} y={from} width={Math.max(1, part - 3)} height={tall} rx="4" class={`bid taken ${tone}`} />}
-        {icon >= 26 && kind && <Glyph kind={kind} x={x + (part - icon) / 2} y={from + tall - icon - 6} size={icon} color={taken ? '#fff' : '#15181d'} tile={taken ? `var(--${tone})` : refused ? '#fff' : '#8794a0'} />}
+        {icon >= 26 && kind && <Glyph kind={kind} x={x + (part - icon) / 2} y={from + tall - icon - 6} size={icon} color={taken ? '#fff' : '#15181d'} tile={taken ? `var(--${tone})` : refused(b) ? '#fff' : '#8794a0'} />}
       </g>
     );
   };
@@ -138,7 +134,7 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
     return (
       <g key={b.id}>
         {block(b, x)}
-        <text x={x} y={Math.min(zero, y(b.price)) - 46} font-size="26" class="strong">{b.misfit ? t.host.board.tooShort(DECOY_MINUTES) : t.host.board.full}</text>
+        <text x={x} y={Math.min(zero, y(b.price)) - 46} font-size="26" class="strong">{b.misfit ? t.wall.board.tooShort(DECOY_MINUTES) : t.wall.board.full}</text>
       </g>
     );
   });
@@ -180,28 +176,33 @@ export function MeritChart({ bids, need, needText, tone, range, mw, width = 860,
   const needX = start + need * unit;
   const flag = needX > width * 0.7;
   return (
-    <svg class="chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMinYMax meet" role="img" aria-label={`${needText}. ${lastIn ? `${t.host.board.lastIn}: ${t.f.eur(lastIn.price)}` : ''}`}>
+    <svg class="chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMinYMax meet" role="img" aria-label={`${needText}. ${lastIn ? `${t.wall.board.lastIn}: ${t.f.eur(lastIn.price)}` : ''}`}>
       {outBlocks}
       {blocks}
       <line class="axis" x1="0" x2={width} y1={zero} y2={zero} />
       <line class="need" x1={needX} x2={needX} y1="34" y2={height - bottom + 8} />
+      {/* People meet this picture in the auction. The cheap bids stand on the left, so there is room above them. */}
+      {tone === 'contract' && needX > widthOf(t.wall.board.axes, 26) && <text x="0" y="64" font-size="26">{t.wall.board.axes}</text>}
       <text x={needX + (flag ? -12 : 12)} y="28" font-size="30" class="strong" text-anchor={flag ? 'end' : 'start'}>{needText}</text>
       {/* On top of the dashed line. */}
       {labels.map((l) => <text key={`${l.text} ${l.x}`} x={l.x} y={l.y} font-size={l.size} text-anchor={l.anchor} class="strong halo">{l.text}</text>)}
-      {lastIn && <text x={Math.max(leftOf(lastIn) + lastIn.taken * unit - 6, widthOf(t.host.board.lastIn, 26))} y={height - 10} font-size="26" class="strong" text-anchor="end">{t.host.board.lastIn}</text>}
-      {firstOut && <text x={leftOf(firstOut) + 10} y={height - 10} font-size="26" text-anchor="start">{firstOut.price === lastIn!.price ? t.host.board.sameLater : t.host.board.firstOut}</text>}
+      {lastIn && <text x={Math.max(leftOf(lastIn) + lastIn.taken * unit - 6, widthOf(t.wall.board.lastIn, 26))} y={height - 10} font-size="26" class="strong" text-anchor="end">{t.wall.board.lastIn}</text>}
+      {firstOut && <text x={leftOf(firstOut) + 10} y={height - 10} font-size="26" text-anchor="start">{firstOut.price === lastIn!.price ? t.wall.board.sameLater : t.wall.board.firstOut}</text>}
     </svg>
   );
 }
 
 /**
  * The country as a see-saw. MW less on one side need as many MW more on the other,
- * otherwise it tips over. `null` is a side nobody has filled in yet.
+ * otherwise it tips over. `null` is a side nobody has filled in yet. What is enough for the
+ * meter hardly tips it.
  */
 export function Beam({ less, more, width = 760 }: { less: number; more: number | null; width?: number }) {
   const t = useT();
   const level = more !== null && Math.abs(less - more) < 0.05;
-  const tilt = level || more === null ? 0 : Math.sign(less - more) * -9;
+  const nearly = more !== null && !level && Math.min(less, more) >= GOOD_ENOUGH * Math.max(less, more);
+  const tilt = level || more === null ? 0 : Math.sign(less - more) * (nearly ? -2 : -9);
+  const verdict = t.wall.beam[level ? 'country' : nearly ? 'nearly' : 'off'];
   const side = (x: number, action: Action, mw: number | null) => (
     <g transform={`translate(${x} 0) rotate(${-tilt})`}>
       <rect x="-118" y="-116" width="236" height="104" rx="14" class={mw === 0 ? 'weight empty' : 'weight'} />
@@ -210,7 +211,7 @@ export function Beam({ less, more, width = 760 }: { less: number; more: number |
     </g>
   );
   return (
-    <svg class="chart beam" viewBox={`0 0 ${width} ${more === null ? 262 : 300}`} role="img" aria-label={`${t.mw(less)} ${t.less.less}, ${more === null ? '?' : t.mw(more)} ${t.less.more}. ${level ? t.host.beam.country : t.host.beam.off}`}>
+    <svg class="chart beam" viewBox={`0 0 ${width} ${more === null ? 262 : 300}`} role="img" aria-label={`${t.mw(less)} ${t.less.less}, ${more === null ? '?' : t.mw(more)} ${t.less.more}. ${verdict}`}>
       <g class="arm" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${width / 2}px 176px` }}>
         <g transform={`translate(${width / 2} 176)`}>
           <rect x={-width / 2 + 20} y="-10" width={width - 40} height="18" rx="9" class="plank" />
@@ -219,7 +220,7 @@ export function Beam({ less, more, width = 760 }: { less: number; more: number |
         </g>
       </g>
       <path d={`M${width / 2} 182L${width / 2 - 44} 252H${width / 2 + 44}z`} class="plank" />
-      {more !== null && <text x={width / 2} y="288" font-size="30" text-anchor="middle" class="strong">{level ? t.host.beam.country : t.host.beam.off}</text>}
+      {more !== null && <text x={width / 2} y="288" font-size="30" text-anchor="middle" class="strong">{verdict}</text>}
     </svg>
   );
 }

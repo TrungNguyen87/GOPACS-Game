@@ -2,8 +2,9 @@ import { HOUR_MS } from './engine';
 import type { ClientMsg } from './protocol';
 import { QUESTIONS } from './questions';
 import type { Random } from './random';
-import { helpingMove, MOVES, placeFor, type Action } from './scenario';
-import type { PlayerView } from './view';
+import { helpingMove, MOVES, placeFor, type Action, type Season } from './scenario';
+import { MARGIN } from './state';
+import type { PhoneBid, PlayerView } from './view';
 
 /**
  * Players for tests, the demo and the load test. They see what a phone sees and send what
@@ -28,11 +29,21 @@ export const SILENT: Style = { knew: 0, knows: 0, margin: () => 30, idle: 1, hol
 export interface Act {
   /** Milliseconds from now. */
   after: number;
-  msg: ClientMsg;
+  /** A trader decides at the last moment, with the phone as it looks then. */
+  msg: ClientMsg | ((view: PlayerView) => ClientMsg | null);
 }
 
-/** What a player does when a new moment begins. `short` is the side that lacks orders, for bots that watch the big screen. */
-export function actsFor(view: PlayerView, random: Random, style: Style, now: number, short: Action | null = null): Act[] {
+/** Carries out what is due; a phone that has moved on in the meantime is left alone. */
+export function perform({ msg }: Act, view: PlayerView | null, at: string, send: (msg: ClientMsg) => void): void {
+  if (typeof msg !== 'function') send(msg);
+  else if (view?.at === at) {
+    const now = msg(view);
+    if (now) send(now);
+  }
+}
+
+/** What a player does when a new moment begins. */
+export function actsFor(view: PlayerView, random: Random, style: Style, now: number): Act[] {
   const { at, kind, stage, season } = view;
   if (view.hold) {
     return view.hold.hours.filter((h) => h.mine).flatMap((hour) => {
@@ -66,23 +77,53 @@ export function actsFor(view: PlayerView, random: Random, style: Style, now: num
     const tap = (pick: number, wait: number): Act => ({ after: wait, msg: { t: 'answer', at, pick } });
     return first === right ? [tap(right, after)] : [tap(first, after), tap(right, after + 1500)];
   }
-  if (view.bid && stage === 'open') {
-    const { mode, choices, now: current } = view.bid;
-    const free = choices.filter((c) => !c.busy).map((c) => c.action);
-    const action = current.action ?? (short && free.includes(short) ? short : random.pick(free));
+  if (view.bid?.mode === 'contract') {
+    const { action } = view.bid.choices[0]!;
     const margin = style.margin(random);
-    const move = MOVES.findIndex((m) => m.action === action && m.place === placeFor(season!, action));
+    // In summer some people first press what helped in winter.
+    const move = view.bid.now.action || random.next() < style.knows ? helpingMove(season!) : helpingMove('winter');
     return [
-      // Without help some people first press what helped last time.
-      { after, msg: { t: 'answer', at, pick: current.action || random.next() < style.knows ? move : helpingMove('winter') } },
+      { after, msg: { t: 'answer', at, pick: move } },
       { after, msg: { t: 'bid', at, action, margin: Math.max(0, margin - 10), final: false } },
-      { after: mode === 'contract' ? after + 1000 : after, msg: { t: 'bid', at, action, margin, final: true } },
+      { after: after + 1000, msg: { t: 'bid', at, action, margin, final: true } },
     ];
   }
+  if (view.bid) return trade(at, season!, random, style);
   if (view.ringing) return [{ after: Math.min(after, 5000), msg: { t: 'accept', at } }];
+  if (view.guess) return [{ after: after / 3, msg: { t: 'guess', at, holds: random.next() < 0.75 } }];
   if (kind === 'explain' && (stage === 'swap' || stage === 'last') && view.heard === null) {
     const forgot = random.int(0, 4);
-    return [{ after, msg: { t: 'heard', items: [0, 1, 2, 3].filter((i) => i !== forgot) } }];
+    return [{ after, msg: { t: 'heard', at, items: [0, 1, 2, 3].filter((i) => i !== forgot) } }];
   }
   return [];
+}
+
+/** An order on the side that is short, and later a second look: is it still used? */
+function trade(at: string, season: Season, random: Random, style: Style): Act[] {
+  const margin = style.margin(random);
+  const sensible = random.next() < style.knows;
+  const short = ({ book }: PhoneBid): Action => (book!.less.mw <= book!.more.mw ? 'less' : 'more');
+  const order = (action: Action, asked: number, final: boolean): ClientMsg => ({ t: 'bid', at, action, margin: asked, final });
+  let chosen: Action = 'less';
+  const start = random.int(3000, 24_000);
+  return [
+    {
+      after: start,
+      msg: ({ bid }) => {
+        chosen = sensible ? short(bid!) : random.pick(bid!.choices).action;
+        return { t: 'answer', at, pick: MOVES.findIndex((m) => m.action === chosen && m.place === placeFor(season, chosen)) };
+      },
+    },
+    { after: start + 1, msg: () => order(chosen, margin, false) },
+    { after: start + random.int(1500, 4000), msg: () => order(chosen, margin, true) },
+    {
+      after: random.int(32_000, 55_000),
+      msg: ({ bid }) => {
+        const { book, now } = bid!;
+        if (!sensible || !now.action || book!.mine === 'in') return null;
+        // Too dear: come down a little. Too few on the other side: go there.
+        return book!.mine === 'price' ? order(now.action, Math.max(0, now.margin - 20), true) : order(short(bid!), MARGIN.start, true);
+      },
+    },
+  ];
 }

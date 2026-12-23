@@ -26,8 +26,12 @@ const OPEN_AT_LAST_MS = 24_000;
 const PING_EVERY_MS = 15_000;
 const PONG_WITHIN_MS = 6_000;
 const MAX_WAIT_MS = 5_000;
-/** These name the step they belong to, or simply set something, so hearing them twice does no harm. The big button repeats itself. */
-const REPEATABLE: ReadonlySet<ClientMsg['t']> = new Set(['join', 'answer', 'bid', 'out', 'accept', 'heard', 'next', 'skip', 'setup', 'remove']);
+/**
+ * These name the step they belong to, or simply set something, so hearing them twice does
+ * no harm. The big button repeats itself. What moves the game or its clock is left out: when
+ * the game master presses Next and nothing happens, it must not happen half a minute later.
+ */
+const REPEATABLE: ReadonlySet<ClientMsg['t']> = new Set(['join', 'answer', 'bid', 'out', 'accept', 'guess', 'heard', 'setup', 'remove', 'cover', 'look', 'lend', 'reclaim']);
 /** Below what the server accepts in one go. */
 const MAX_KEPT = 30;
 /** The server uses this close code when coming back is pointless (removed, room gone). */
@@ -170,6 +174,8 @@ export function openSocket(url: string, handlers: LinkHandlers): Link {
       ping = setInterval(checkAlive, PING_EVERY_MS);
       handlers.onStatus('open');
       if (unsure.length > 0) checkAlive();
+      // A sign of life at once: only from the first one on can the server notice that this phone has fallen silent.
+      else ws.send('ping');
     };
     ws.onmessage = (event) => {
       attempt = 0;

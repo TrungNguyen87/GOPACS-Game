@@ -89,20 +89,28 @@
 .city .dark .grow, .city .dark .beacon { fill-opacity: 0; }
 .city .rotor { animation: turn 8s linear infinite; }
 .city .sails { animation-duration: 16s; }
-.city.calm .turbine .rotor { animation-play-state: paused; }
-.city .eagles { fill: #1c2230; animation: glide 9s ease-out both; }
+.city.eagles .rotor { animation-play-state: paused; }
+.city .birds { fill: #1c2230; animation: glide 9s ease-out both; }
+.city.clouds .clouds { animation: leave 7s 0.6s ease-in both; }
+/* Weaker than the text that it falls behind. */
+.city .snow { fill: #fff; fill-opacity: 0.45; }
+.city .snow > g { animation: fall 12s linear infinite; }
 .city .ferry { animation: sail 70s linear infinite; }
 
 @keyframes heat { from { transform: scale(0.9); } to { transform: scale(1.12); } }
 .city .heat { transform-box: fill-box; transform-origin: center; }
 @keyframes turn { to { transform: rotate(360deg); } }
-@keyframes glide { from { transform: translate(-260px, 60px); } to { transform: translate(420px, 96px); } }
+/* From the right: the text is on the left. */
+@keyframes glide { from { transform: translate(2150px, -160px) scale(1.7); } to { transform: translate(1380px, 40px) scale(1.7); } }
+@keyframes leave { to { transform: translateX(2100px); } }
+@keyframes fall { to { transform: translateY(var(--fall)); } }
 @keyframes sail { 0% { transform: translateX(300px); } 48% { transform: translateX(1500px); } 52% { transform: translateX(1500px); } 100% { transform: translateX(300px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .city .rotor, .city .ferry, .city .hot .heat { animation: none; }
+  .city .rotor, .city .ferry, .city .hot .heat, .city .snow > g { animation: none; }
   .city .ferry { transform: translateX(980px); }
-  .city .eagles { animation: none; transform: translate(420px, 96px); }
+  .city .birds { animation: none; transform: translate(1380px, 40px) scale(1.7); }
+  .city.clouds .clouds { display: none; }
 }
 
 /* Company tiles */

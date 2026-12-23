@@ -13,6 +13,9 @@ interface Question {
 /** Asked before and after the game, so that the room can see what changed. */
 export const CHECKS = ['place', 'contract', 'opposite'] as const;
 
+/** When this part of the room is right in the first vote of level 2, there is nobody left to convince: then no talk and no second vote. */
+export const AGREED = 0.85;
+
 export const QUESTIONS = {
   place: { right: 1, first: [1, 0, 2, 3], again: [0, 2, 1, 3] },
   contract: { right: 1, first: [0, 1, 2, 3], again: [1, 2, 0, 3] },

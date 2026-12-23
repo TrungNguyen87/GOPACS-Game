@@ -19,7 +19,7 @@ describe('names', () => {
   it('removes control and invisible characters, collapses spaces, limits length', () => {
     expect(cleanName('  Anna\u0000\u200b   de  Vries ')).toBe('Anna de Vries');
     expect([...cleanName('x'.repeat(99))!].length).toBe(18);
-    expect(cleanName('👷‍♀️ Trung')).toContain('Trung');
+    expect(cleanName('👷‍♀️ Noor')).toContain('Noor');
   });
   it('rejects empty and non-text input', () => {
     for (const bad of ['', '   ', '\u200b\u200e', 5, null, undefined, {}]) expect(cleanName(bad)).toBeNull();
