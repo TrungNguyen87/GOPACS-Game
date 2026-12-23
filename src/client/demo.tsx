@@ -1,16 +1,18 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { actsFor, CAREFUL } from '../core/bots';
+import { actsFor, CAREFUL, perform } from '../core/bots';
 import { makeRoomCode } from '../core/ids';
-import type { ClientMsg, Lang, ServerMsg } from '../core/protocol';
+import type { Lang, ServerMsg } from '../core/protocol';
 import { Random } from '../core/random';
 import { Room } from '../core/room';
-import { HOST, RoomRunner } from '../core/runner';
-import type { HostView, PlayerView } from '../core/view';
-import { HostScreen } from './host/host';
+import { RoomRunner } from '../core/runner';
+import type { ControlView, PlayerView, ScreenView } from '../core/view';
+import { ControlScreen } from './control/control';
 import type { Link, LinkHandlers } from './link';
 import { PhoneScreen } from './phone/phone';
 import { useSession, type Connect } from './session';
 import { chooseLang, isLang, startLang, TextContext, TEXTS, usePageLang } from './text/lang';
+import { WallScreen } from './wall/wall';
 import './demo.css';
 
 const NAMES = ['Aisha', 'Bram', 'Chloe', 'Daan', 'Emre', 'Fenna', 'Guus', 'Hanna', 'Ilias', 'Jet', 'Koen'];
@@ -58,32 +60,24 @@ class Theatre {
   }
 
   private addBot(name: string, random: Random): void {
-    let at = '';
+    let view: PlayerView | null = null;
     const conn: Conn = {
       receive: (data) => {
         const msg = JSON.parse(data) as ServerMsg;
         if (msg.t !== 'view') return;
-        const view = msg.view as PlayerView;
-        if (view.at === at) return;
-        at = view.at;
-        for (const { after, msg: act } of actsFor(view, random, CAREFUL, Date.now())) this.after(after, () => this.say(conn, act, act.t === 'bid' && view.kind === 'order' ? view : null));
+        const before = view?.at;
+        const now = (view = msg.view as PlayerView);
+        if (now.at === before) return;
+        for (const act of actsFor(now, random, CAREFUL, Date.now())) {
+          this.after(act.after, () => perform(act, view, now.at, (does) => this.runner.onMessage(conn, JSON.stringify(does))));
+        }
       },
     };
     this.runner.attach(conn, null);
-    this.say(conn, { t: 'join', token: `bot-${name}`, name });
+    this.runner.onMessage(conn, JSON.stringify({ t: 'join', token: `bot-${name}`, name }));
   }
 
-  /** People look at the big screen before they choose a side; so do these. */
-  private say(conn: Conn, msg: ClientMsg, ordering: PlayerView | null = null): void {
-    if (ordering && msg.t === 'bid' && !ordering.bid!.advice) {
-      const tanks = (this.runner.room.view(HOST) as HostView).tanks;
-      const short = tanks && (tanks.less <= tanks.more ? 'less' : 'more');
-      if (short && ordering.bid!.choices.some((c) => c.action === short && !c.busy)) msg = { ...msg, action: short };
-    }
-    this.runner.onMessage(conn, JSON.stringify(msg));
-  }
-
-  /** A connection like the real one, for one of the two screens. */
+  /** A connection like the real one, for one of the three screens. */
   readonly connect: Connect = (handlers: LinkHandlers): Link => {
     const conn: Conn = { receive: (data) => handlers.onMessage(JSON.parse(data) as ServerMsg) };
     this.runner.attach(conn, null);
@@ -103,22 +97,27 @@ class Theatre {
   }
 }
 
-/** After a click on the phone the keys belong to the big screen again, except for sliding a price. */
+/** After a click on the phone the keys belong to the control screen again, except for sliding a price. */
 const release = (e: MouseEvent) => {
   const at = document.activeElement;
   if (e.detail > 0 && at instanceof HTMLElement && at.getAttribute('type') !== 'range') setTimeout(() => at.blur());
 };
 
-/** The big screen and one phone side by side, without a server. */
+type Tab = 'control' | 'big' | 'phone';
+const TABS: readonly Tab[] = ['control', 'big', 'phone'];
+
+/** The three screens of a game on one page, without a server: one person is the game master, the room and a player. */
 export function Demo() {
   const theatre = useMemo(() => new Theatre(startLang()), []);
   useEffect(() => () => theatre.close(), []);
-  const host = useSession<HostView>(theatre.connect, () => ({ t: 'host', token: TOKEN }));
-  // One person looks at both screens, so here they always speak the same language.
-  const lang = isLang(host.view?.lang) ? host.view.lang : startLang();
+  const control = useSession<ControlView>(theatre.connect, () => ({ t: 'host', token: TOKEN }));
+  const wall = useSession<ScreenView>(theatre.connect, () => ({ t: 'watch' }));
+  // One person looks at all of them, so here they always speak the same language.
+  const lang = isLang(control.view?.lang) ? control.view.lang : startLang();
   const t = TEXTS[lang];
-  const phone = useSession<PlayerView>(theatre.connect, () => ({ t: 'join', token: 'me', name: lang === 'nl' ? 'Jij' : 'You' }));
-  const [tab, setTab] = useState<'big' | 'phone'>('big');
+  const me = lang === 'nl' ? 'Jij' : 'You';
+  const phone = useSession<PlayerView>(theatre.connect, () => ({ t: 'join', token: 'me', name: me }));
+  const [tab, setTab] = useState<Tab>('control');
   usePageLang(lang);
   // Only a change is somebody's choice. The language it opens with is not, and must not
   // stop this phone from following a room later on.
@@ -127,14 +126,25 @@ export function Demo() {
     if (opened.current) chooseLang(lang);
     opened.current = true;
   }, [lang]);
-  const pickLang = (next: Lang) => host.send({ t: 'setup', lang: next });
+  const pickLang = (next: Lang) => control.send({ t: 'setup', lang: next });
+  /** The game waits for this phone, but on a small screen another one may be in front. */
+  const wanted = control.view?.waiting.includes(phone.view?.name ?? me) ?? false;
+  const pane = (name: Tab, screen: ComponentChildren) => (
+    <section class={`demo-${name}`} aria-label={t.demo[name]}>
+      <h2>{t.demo[name]}</h2>
+      <div onClick={name === 'phone' ? release : undefined}>{screen}</div>
+    </section>
+  );
   return (
     <TextContext.Provider value={t}>
-      <div class={`demo show-${tab}`}>
-        <div class="demo-big">{host.view && <HostScreen session={host} joinOrigin={t.demo.address} online={false} />}</div>
-        <div class="demo-phone" onClick={release}><div>{phone.view && <PhoneScreen session={phone} lang={lang} onLang={pickLang} />}</div></div>
+      <div class={`demo show-${tab}`} lang={lang}>
+        {pane('big', wall.view && <WallScreen session={wall} joinOrigin={t.demo.address} online={false} />)}
+        {pane('control', control.view && <ControlScreen session={{ ...control, view: control.view }} joinOrigin={t.demo.address} online={false} lang={lang} onLang={pickLang} />)}
+        {pane('phone', phone.view && <PhoneScreen session={phone} lang={lang} onLang={pickLang} />)}
         <nav class="demo-tabs">
-          {(['big', 'phone'] as const).map((x) => <button key={x} type="button" aria-pressed={tab === x} onClick={() => setTab(x)}>{x === 'big' ? t.demo.big : t.demo.phone}</button>)}
+          {TABS.map((x) => (
+            <button key={x} type="button" aria-pressed={tab === x} class={x === 'phone' && wanted ? 'wanted' : ''} onClick={() => setTab(x)}>{t.demo[x]}</button>
+          ))}
         </nav>
       </div>
     </TextContext.Provider>

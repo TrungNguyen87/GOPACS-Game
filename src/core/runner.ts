@@ -1,9 +1,17 @@
 import { parseClientMsg, type ClientMsg, type ServerMsg } from './protocol';
-import type { Room } from './room';
+import { isHost, SCREEN, type Actor, type Room } from './room';
+import type { ScreenStatus } from './view';
 
-/** `host`, or the public id of a player. */
-export type Actor = string;
-export const HOST: Actor = 'host';
+/** What a big screen last told about itself. */
+export type Seen = Omit<ScreenStatus, 'n'>;
+
+/** Who is behind a connection. Small enough to keep with the socket while the server sleeps. */
+export interface Who {
+  actor: Actor;
+  seen?: Seen;
+}
+
+const isPerson = (actor: Actor | null): actor is Actor => actor !== null && actor !== SCREEN && !isHost(actor);
 
 /**
  * Everything the room needs from the outside world. The Durable Object, the browser-only
@@ -15,7 +23,7 @@ export interface RoomIO<Conn> {
   /** Close for good: the client must not reconnect. */
   close(conn: Conn): void;
   /** Remember who is behind a connection, also when the server sleeps in between. */
-  identify(conn: Conn, actor: Actor): void;
+  identify(conn: Conn, who: Who): void;
   save(): void;
   /** Ask to be woken (`onWake`) at this time. Replaces the previous request. */
   wakeAt(time: number): void;
@@ -23,14 +31,20 @@ export interface RoomIO<Conn> {
   later(ms: number, run: () => void): void;
 }
 
-/** The big screen is sent at most this often, however many phones talk at once. */
-const HOST_PAUSE_MS = 120;
+/** The big screen and the control screen are sent at most this often, however many phones talk at once. */
+const WALL_PAUSE_MS = 120;
+/** And all phones together, when only the last price has changed. */
+const CROWD_PAUSE_MS = 1500;
+/** Anybody who knows the code can open a big screen; one classroom never needs this many. */
+export const MAX_SCREENS = 20;
 /** A person cannot do more than this; a broken or hostile phone can. */
 const MAX_MESSAGES = 40;
 const MESSAGE_WINDOW_MS = 2000;
 
 interface Line {
   actor: Actor | null;
+  /** Only of a big screen. */
+  seen: Seen | null;
   /** Last view sent, to leave out updates that change nothing for this screen. */
   sent: string;
   windowStart: number;
@@ -45,18 +59,23 @@ interface Line {
 export class RoomRunner<Conn> {
   private readonly lines = new Map<Conn, Line>();
   private wake: number | undefined;
-  private hostSentAt = 0;
-  private hostWaiting = false;
+  private readonly wall: Throttle;
+  private readonly crowd: Throttle;
 
   constructor(
     readonly room: Room,
     private readonly io: RoomIO<Conn>,
-  ) {}
+  ) {
+    this.wall = new Throttle(io, WALL_PAUSE_MS, () => this.sendWall());
+    this.crowd = new Throttle(io, CROWD_PAUSE_MS, () => this.sendCrowd());
+  }
 
   /** A connection opened, or was found again after the server slept. */
-  attach(conn: Conn, actor: Actor | null): void {
-    this.lines.set(conn, { actor, sent: '', windowStart: 0, messages: 0 });
-    if (actor !== null && actor !== HOST) this.room.setOnline(actor, true, this.io.now());
+  attach(conn: Conn, who: Who | null): void {
+    this.lines.set(conn, { actor: who?.actor ?? null, seen: who?.seen ?? null, sent: '', windowStart: 0, messages: 0 });
+    if (!who) return;
+    if (isPerson(who.actor)) this.room.setOnline(who.actor, true, this.io.now());
+    else this.countScreens();
   }
 
   onMessage(conn: Conn, raw: unknown): void {
@@ -66,7 +85,11 @@ export class RoomRunner<Conn> {
     const msg = parseClientMsg(raw);
     if (!msg) return;
     this.room.tick(now);
-    if (msg.t === 'host' || msg.t === 'join') {
+    if (msg.t === 'watch') {
+      if (line.actor === null) this.onWatch(conn, line);
+    } else if (msg.t === 'seen') {
+      if (line.actor === SCREEN) this.onSeen(conn, line, msg);
+    } else if (msg.t === 'host' || msg.t === 'join') {
       // One connection is one screen: it cannot fill the room with players.
       if (line.actor === null) this.onHello(conn, line, msg, now);
     } else if (line.actor !== null) this.room.handle(line.actor, msg, now);
@@ -76,10 +99,11 @@ export class RoomRunner<Conn> {
   onClose(conn: Conn): void {
     const actor = this.lines.get(conn)?.actor;
     this.lines.delete(conn);
-    if (!actor || actor === HOST) return;
+    if (!actor) return;
     const now = this.io.now();
     this.room.tick(now);
-    if (![...this.lines.values()].some((l) => l.actor === actor)) this.room.setOnline(actor, false, now);
+    if (!isPerson(actor)) this.countScreens();
+    else if (![...this.lines.values()].some((l) => l.actor === actor)) this.room.setOnline(actor, false, now);
     this.afterChange();
   }
 
@@ -107,32 +131,69 @@ export class RoomRunner<Conn> {
   }
 
   private onHello(conn: Conn, line: Line, msg: Extract<ClientMsg, { t: 'host' | 'join' }>, now: number): void {
-    const result = msg.t === 'host' ? this.room.helloHost(msg.token) : this.room.helloPlayer(msg, now);
+    const result = msg.t === 'host' ? this.room.helloHost(msg, now) : this.room.helloPlayer(msg, now);
     if ('error' in result) {
       this.reply(conn, { t: 'refused', why: result.error });
       return;
     }
-    line.actor = result.actor;
-    line.sent = '';
-    this.io.identify(conn, result.actor);
-    if (result.actor !== HOST) this.room.setOnline(result.actor, true, now);
+    this.identify(conn, line, { actor: result.actor });
+    if (isHost(result.actor)) this.countScreens();
+    else this.room.setOnline(result.actor, true, now);
     this.room.touch(result.actor);
+  }
+
+  private onWatch(conn: Conn, line: Line): void {
+    if (this.count((l) => l.actor === SCREEN) >= MAX_SCREENS) {
+      this.reply(conn, { t: 'refused', why: 'full' });
+      return;
+    }
+    this.identify(conn, line, { actor: SCREEN });
+    this.countScreens();
+    this.room.touch(SCREEN);
+  }
+
+  private onSeen(conn: Conn, line: Line, { at, visible, full, sound }: Extract<ClientMsg, { t: 'seen' }>): void {
+    line.seen = { at, visible, full, sound };
+    this.io.identify(conn, { actor: SCREEN, seen: line.seen });
+    this.countScreens();
+  }
+
+  private identify(conn: Conn, line: Line, who: Who): void {
+    line.actor = who.actor;
+    line.sent = '';
+    this.io.identify(conn, who);
+  }
+
+  private count(test: (line: Line) => boolean): number {
+    return [...this.lines.values()].filter(test).length;
+  }
+
+  /**
+   * The game master cannot see the big screen, so the control screen says what is on it.
+   * Anybody with the code can open one on a laptop, so the one counts that somebody has put
+   * at full screen with sound.
+   */
+  private countScreens(): void {
+    const seen = [...this.lines.values()].flatMap((l) => (l.actor === SCREEN && l.seen ? [l.seen] : []));
+    const weight = (x: Seen) => (x.full ? 4 : 0) + (x.sound ? 2 : 0) + (x.visible ? 1 : 0);
+    const main = seen.sort((a, b) => weight(b) - weight(a))[0] ?? { at: null, visible: false, full: false, sound: false };
+    this.room.setScreens({ n: this.count((l) => l.actor === SCREEN), ...main }, this.count((l) => isHost(l.actor)));
   }
 
   private afterChange(): void {
     const changes = this.room.takeChanges();
     if (changes) {
-      let host = false;
       for (const [conn, line] of this.lines) {
         if (line.actor === null) continue;
-        if (line.actor === HOST) host = true;
-        else if (!this.room.hasPlayer(line.actor)) {
-          this.reply(conn, { t: 'refused', why: 'removed' });
+        if (!this.room.knows(line.actor)) {
+          this.reply(conn, { t: 'refused', why: isHost(line.actor) ? 'token' : 'removed' });
           this.io.close(conn);
           this.lines.delete(conn);
-        } else if (changes.all || changes.who.has(line.actor)) this.sendView(conn, line);
+          this.countScreens();
+        } else if (isPerson(line.actor) && (changes.all || changes.who.has(line.actor))) this.sendView(conn, line);
       }
-      if (host) this.hostSoon();
+      this.wall.soon();
+      if (changes.crowd && !changes.all) this.crowd.soon();
       if (changes.save) this.io.save();
     }
     const wake = this.room.nextWakeAt();
@@ -142,27 +203,20 @@ export class RoomRunner<Conn> {
     }
   }
 
-  private hostSoon(): void {
-    if (this.hostWaiting) return;
-    const pause = this.hostSentAt + HOST_PAUSE_MS - this.io.now();
-    if (pause <= 0) {
-      this.sendHost();
-      return;
+  /** The control screens and the big screens; all big screens get the same. */
+  private sendWall(): void {
+    let big: string | undefined;
+    for (const [conn, line] of this.lines) {
+      if (line.actor === SCREEN) this.sendView(conn, line, (big ??= JSON.stringify(this.room.view(SCREEN))));
+      else if (isHost(line.actor)) this.sendView(conn, line);
     }
-    this.hostWaiting = true;
-    this.io.later(pause, () => {
-      this.hostWaiting = false;
-      this.sendHost();
-    });
   }
 
-  private sendHost(): void {
-    this.hostSentAt = this.io.now();
-    for (const [conn, line] of this.lines) if (line.actor === HOST) this.sendView(conn, line);
+  private sendCrowd(): void {
+    for (const [conn, line] of this.lines) if (isPerson(line.actor) && this.room.knows(line.actor)) this.sendView(conn, line);
   }
 
-  private sendView(conn: Conn, line: Line): void {
-    const view = JSON.stringify(this.room.view(line.actor!));
+  private sendView(conn: Conn, line: Line, view = JSON.stringify(this.room.view(line.actor!))): void {
     if (line.sent === view) return;
     line.sent = view;
     // Assembled by hand so that the clock is not part of the comparison above.
@@ -171,5 +225,36 @@ export class RoomRunner<Conn> {
 
   private reply(conn: Conn, msg: ServerMsg): void {
     this.io.send(conn, JSON.stringify(msg));
+  }
+}
+
+/** Runs something at once, but never more often than once per pause; the last call always counts. */
+class Throttle {
+  private ranAt = Number.NEGATIVE_INFINITY;
+  private waiting = false;
+
+  constructor(
+    private readonly io: Pick<RoomIO<unknown>, 'now' | 'later'>,
+    private readonly pause: number,
+    private readonly run: () => void,
+  ) {}
+
+  soon(): void {
+    if (this.waiting) return;
+    const wait = this.ranAt + this.pause - this.io.now();
+    if (wait <= 0) {
+      this.now();
+      return;
+    }
+    this.waiting = true;
+    this.io.later(wait, () => {
+      this.waiting = false;
+      this.now();
+    });
+  }
+
+  private now(): void {
+    this.ranAt = this.io.now();
+    this.run();
   }
 }

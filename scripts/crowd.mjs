@@ -31,7 +31,7 @@ function player(i) {
   // Some servers turn away visitors that do not say what they are.
   const socket = new WebSocket(url, { headers: { 'User-Agent': 'gopacs-game-crowd/1.0' } });
   const timers = new Set();
-  let at = '';
+  let view = null;
   const say = (msg) => socket.readyState === WebSocket.OPEN && socket.send(JSON.stringify(msg));
   const heart = setInterval(() => socket.readyState === WebSocket.OPEN && socket.send('ping'), 15_000);
   socket.on('open', () => say({ t: 'join', token: `crowd-${run}-${i}`, name: NAMES[i % NAMES.length] }));
@@ -45,14 +45,14 @@ function player(i) {
     if (msg.t === 'refused') console.log(`Player ${i + 1}: refused (${msg.why})`);
     if (msg.t !== 'view') return;
     stats.late.push(Date.now() - msg.now);
-    if (msg.view.at === at) return;
-    at = msg.view.at;
-    // What was planned for the previous step no longer matters, except letting go of the button.
-    for (const { after, msg: act } of bots.actsFor(msg.view, random, bots.CAREFUL, msg.now)) {
+    const before = view?.at;
+    const now = (view = msg.view);
+    if (now.at === before) return;
+    for (const act of bots.actsFor(now, random, bots.CAREFUL, msg.now)) {
       const timer = setTimeout(() => {
         timers.delete(timer);
-        say(act);
-      }, after);
+        bots.perform(act, view, now.at, say);
+      }, act.after);
       timers.add(timer);
     }
   });
@@ -61,7 +61,7 @@ function player(i) {
     timers.forEach(clearTimeout);
   });
   socket.on('error', (e) => console.log(`Player ${i + 1}: ${e.message}`));
-  return { socket, at: () => at };
+  return { socket, at: () => view?.at ?? '-' };
 }
 
 const players = [];

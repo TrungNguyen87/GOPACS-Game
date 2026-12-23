@@ -2,7 +2,7 @@ import { abortAllDurableObjects, evictDurableObject, runDurableObjectAlarm, runI
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ServerMsg } from '../../src/core/protocol';
-import type { HostView, PlayerView } from '../../src/core/view';
+import type { ControlView, PlayerView } from '../../src/core/view';
 
 const ORIGIN = 'https://game.test';
 const call = (path: string, init?: RequestInit) => exports.default.fetch(new Request(ORIGIN + path, init));
@@ -58,7 +58,7 @@ const stubOf = (code: string) => {
 
 async function room() {
   const { code, hostToken } = await openRoom();
-  const host = await Tab.open<HostView>(code);
+  const host = await Tab.open<ControlView>(code);
   host.send({ t: 'host', token: hostToken });
   const anna = await Tab.open<PlayerView>(code);
   anna.send({ t: 'join', token: 'anna-token', name: 'Anna' });
@@ -67,11 +67,13 @@ async function room() {
 }
 
 /** To the first step that has a clock. */
-async function cook(host: Tab<HostView>) {
-  host.send({ t: 'next', at: 'lobby/open' });
-  await until(() => host.view!.at === 'warmup/story');
-  host.send({ t: 'next', at: 'warmup/story' });
-  await until(() => host.view!.at === 'warmup/cook');
+/** The game master presses Next until the game is there. */
+async function goTo(host: Tab<ControlView>, goal: string) {
+  while (host.view!.at !== goal) {
+    const { at } = host.view!;
+    host.send({ t: 'next', at });
+    await until(() => host.view!.at !== at);
+  }
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -122,7 +124,7 @@ describe('the live figures', () => {
 describe('a room', () => {
   it('connects the big screen and a phone', async () => {
     const { host, anna, code } = await room();
-    expect(host.view).toMatchObject({ role: 'host', code, at: 'lobby/open' });
+    expect(host.view).toMatchObject({ role: 'control', code, at: 'lobby/open' });
     expect(anna.view).toMatchObject({ role: 'player', name: 'Anna', at: 'lobby/open' });
     host.send({ t: 'next', at: 'lobby/open' });
     await until(() => anna.view!.at === 'warmup/story' && host.view!.at === 'warmup/story');
@@ -134,9 +136,10 @@ describe('a room', () => {
     await until(() => anna.pongs === 1);
   });
 
-  it('ends a step when the alarm goes off, exactly once', async () => {
+  it('goes on when the alarm goes off, exactly one step', async () => {
     const { host, stub } = await room();
-    await cook(host);
+    host.send({ t: 'setup', auto: true });
+    await goTo(host, 'warmup/cook');
     // Too early: nothing happens.
     expect(await runDurableObjectAlarm(stub)).toBe(true);
     expect(host.view!.at).toBe('warmup/cook');
@@ -162,20 +165,34 @@ describe('a room', () => {
     expect(host.closed).toBeNull();
   });
 
+  it('only closes the phones when the time is up and the game is led by hand', async () => {
+    const { host, anna, stub } = await room();
+    await goTo(host, 'who:winter/open');
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
+    await runDurableObjectAlarm(stub);
+    await until(() => anna.view!.over && host.view!.over);
+    expect(host.view).toMatchObject({ at: 'who:winter/open', endsAt: null });
+    // From here on it asks for one alarm only: the one that deletes the room.
+    await runInDurableObject(stub, async (_, state) => {
+      expect(await state.storage.getAlarm()).toBeGreaterThan(now + 20 * 3600_000);
+    });
+  });
+
   it('has lost nothing after a crash in the middle of a step', async () => {
     const { code, hostToken, host, anna, stub } = await room();
     anna.send({ t: 'answer', at: 'lobby/open', q: 'place', pick: 1 });
     await until(() => anna.view!.checks![0]!.pick === 1);
-    await cook(host);
+    await goTo(host, 'who:winter/open');
     await abortAllDurableObjects();
-    // Nobody has reconnected yet, but the clock of the room goes on.
+    // Nobody has reconnected yet, but the clock of the room goes on: by hand it stops at zero.
     const now = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(now + 21_000);
+    vi.spyOn(Date, 'now').mockReturnValue(now + 60_000);
     expect(await runDurableObjectAlarm(stub)).toBe(true);
-    const back = await Tab.open<HostView>(code);
+    const back = await Tab.open<ControlView>(code);
     back.send({ t: 'host', token: hostToken });
     await until(() => back.view);
-    expect(back.view!.at).toBe('warmup/letgo');
+    expect(back.view).toMatchObject({ at: 'who:winter/open', over: true });
     await runInDurableObject(stub, (_, state) => {
       expect(JSON.parse(state.storage.kv.get<string>('room')!)).toMatchObject({ answers: { place: { p1: 1 } } });
     });
@@ -198,7 +215,7 @@ describe('a room', () => {
     await until(() => host.view!.people[0]!.lit);
     expect(host.view!.done).toEqual({ n: 1, of: 1 });
     await abortAllDurableObjects();
-    const back = await Tab.open<HostView>(code);
+    const back = await Tab.open<ControlView>(code);
     back.send({ t: 'host', token: hostToken });
     await until(() => back.view);
     expect(back.view!.done).toEqual({ n: 1, of: 2 });
@@ -221,6 +238,18 @@ describe('a room', () => {
     await until(() => anna.closed && host.closed);
     expect(anna.messages.at(-1)).toEqual({ t: 'gone' });
     vi.restoreAllMocks();
+    expect((await call(`/api/rooms/${code}`)).status).toBe(404);
+    await runInDurableObject(stub, (_, state) => {
+      expect(state.storage.kv.get('room')).toBeUndefined();
+    });
+  });
+
+  it('is deleted at once when it was made by an older version of the game', async () => {
+    const { code, stub } = await room();
+    await runInDurableObject(stub, (_, state) => {
+      state.storage.kv.put('room', JSON.stringify({ v: 1, players: [{ name: 'Anna' }] }));
+    });
+    await evictDurableObject(stub);
     expect((await call(`/api/rooms/${code}`)).status).toBe(404);
     await runInDurableObject(stub, (_, state) => {
       expect(state.storage.kv.get('room')).toBeUndefined();

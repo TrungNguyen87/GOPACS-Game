@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Room, type NewRoom } from '../core/room';
-import { RoomRunner, type Actor } from '../core/runner';
+import { RoomRunner, type Who } from '../core/runner';
 
 /** Longer waits are left to the alarm, so that a quiet room can be put to sleep. */
 const EXACT_TIMER_MS = 120_000;
@@ -21,6 +21,8 @@ export class GameRoom extends DurableObject<Env> {
     const saved = ctx.storage.kv.get<string>('room');
     const room = saved === undefined ? null : Room.restore(saved);
     if (room) this.start(room);
+    // From before an update: nobody can play it any more, and there are names in it.
+    else if (saved !== undefined) void ctx.blockConcurrencyWhile(() => ctx.storage.deleteAll());
   }
 
   /** Create the room. False when this code is in use. */
@@ -92,7 +94,7 @@ export class GameRoom extends DurableObject<Env> {
         }
       },
       close: (ws) => ws.close(4000, 'removed'),
-      identify: (ws, actor) => ws.serializeAttachment(actor),
+      identify: (ws, who) => ws.serializeAttachment(who),
       save: () => storage.kv.put('room', room.serialise()),
       wakeAt: (time) => {
         clearTimeout(this.timer);
@@ -104,7 +106,7 @@ export class GameRoom extends DurableObject<Env> {
       later: (ms, run) => void setTimeout(run, ms),
     });
     const sockets = this.ctx.getWebSockets();
-    for (const ws of sockets) this.runner.attach(ws, ws.deserializeAttachment() as Actor | null);
+    for (const ws of sockets) this.runner.attach(ws, ws.deserializeAttachment() as Who | null);
     // After a sleep they are all still there; after a crash there are none.
     if (sockets.length === 0) room.expectAll();
   }

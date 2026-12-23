@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { cuesEn } from '../../src/client/control/cues.en';
+import { cuesNl } from '../../src/client/control/cues.nl';
+import { wordsEn } from '../../src/client/control/words.en';
+import { wordsNl } from '../../src/client/control/words.nl';
 import { en } from '../../src/client/text/en';
 import { nl } from '../../src/client/text/nl';
 
@@ -14,7 +18,11 @@ function* pairs(a: unknown, b: unknown, path: string): Generator<{ path: string;
   if (typeof a !== 'object' || a === null) yield { path, a, b };
   else for (const key of new Set([...Object.keys(a), ...Object.keys(b as object)])) yield* pairs((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key], path ? `${path}.${key}` : key);
 }
-const ALL = [...pairs(en, nl, '')].filter(({ path }) => !path.startsWith('f.'));
+const ALL = [
+  ...[...pairs(en, nl, '')].filter(({ path }) => !path.startsWith('f.')),
+  ...pairs(wordsEn, wordsNl, 'control'),
+  ...pairs(cuesEn, cuesNl, 'cue'),
+];
 const FIXED = ALL.filter((p): p is { path: string; a: string; b: string } => typeof p.a === 'string');
 const MADE = ALL.filter((p): p is { path: string; a: Fn; b: Fn } => typeof p.a === 'function');
 

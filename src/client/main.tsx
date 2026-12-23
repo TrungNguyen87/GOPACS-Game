@@ -1,39 +1,17 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { normaliseRoomCode } from '../core/ids';
-import type { HostView } from '../core/view';
-import { Demo } from './demo';
-import { HostScreen } from './host/host';
 import { Landing } from './landing';
-import { openSocket } from './link';
 import { PhoneApp } from './phone/phone';
-import { useSession } from './session';
-import { recall } from './storage';
-import { isLang, startLang, TextContext, TEXTS, usePageLang } from './text/lang';
-import { Connecting } from './ui/connecting';
+import { later } from './ui/later';
 import { countLongPresses } from './ui/press';
 import './ui/base.css';
 
-/** The central screen of an existing room. Only the computer that opened it knows the key. */
-function HostApp({ code }: { code: string }) {
-  const session = useSession<HostView>(
-    (handlers) => openSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}`, handlers),
-    () => ({ t: 'host', token: recall(`host:${code}`) ?? '-' }),
-  );
-  const [joinOrigin, setJoinOrigin] = useState(location.origin);
-  const lang = isLang(session.view?.lang) ? session.view.lang : startLang();
-  usePageLang(lang);
-  const t = TEXTS[lang];
-  useEffect(() => {
-    // On a laptop the page may be open on localhost, but phones need its address on the Wi-Fi.
-    fetch('/api/info').then(async (r) => r.ok && setJoinOrigin(((await r.json()) as { joinOrigin: string }).joinOrigin)).catch(() => undefined);
-  }, []);
-  let screen = <Connecting lost={session.status === 'lost'} />;
-  if (session.refused === 'token' || session.refused === 'no-room') {
-    screen = <div class="join-form"><h1>{session.refused === 'token' ? t.wrongHost : t.noRoom}</h1><a class="btn quiet" href="/">{t.home}</a></div>;
-  } else if (session.view) screen = <HostScreen session={session} joinOrigin={joinOrigin} online />;
-  return <TextContext.Provider value={t}><div class="full-page">{screen}</div></TextContext.Provider>;
-}
+const Demo = later(() => import('./demo').then((m) => m.Demo));
+/** For the game master only: it knows the answers. */
+const ControlApp = later<{ code: string }>(() => import('./control/control').then((m) => m.ControlApp));
+/** For everybody: it needs no key. */
+const WallApp = later<{ code: string }>(() => import('./wall/wall').then((m) => m.WallApp));
 
 function App() {
   const [path, setPath] = useState(location.pathname);
@@ -49,10 +27,10 @@ function App() {
   };
   const [first = '', second = ''] = path.split('/').filter(Boolean);
   if (first === 'demo') return <Demo />;
-  if (first === 'host') {
-    const code = normaliseRoomCode(second);
-    if (code) return <HostApp key={code} code={code} />;
-  }
+  const of = normaliseRoomCode(second);
+  if (first === 'host' && of) return <ControlApp key={path} code={of} />;
+  if (first === 'screen' && of) return <WallApp key={path} code={of} />;
+  // A room code has no vowels, so no other page can look like one.
   const code = normaliseRoomCode(first);
   return code ? <PhoneApp key={code} code={code} /> : <Landing go={go} />;
 }

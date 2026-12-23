@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { useId, useMemo } from 'preact/hooks';
 import { LOOK } from '../areas';
 import './city.css';
 
@@ -57,7 +58,7 @@ function Tree({ x, s = 1 }: { x: number; s?: number }) {
 
 export function Turbine({ x, y, s, pace }: { x: number; y: number; s: number; pace: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${s})`} class="turbine">
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
       <path d="M-4 0L-2 -190H2L5 0z" class="mast" />
       <g transform="translate(0 -190)">
         <g class="rotor" style={{ animationDuration: `${pace}s` }}>
@@ -327,9 +328,24 @@ function Clouds() {
 function Eagles() {
   const bird = 'M0 0C-10 -12 -26 -16 -44 -12C-32 -8 -22 -2 -14 8C-8 8 -4 10 0 14C4 10 8 8 14 8C22 -2 32 -8 44 -12C26 -16 10 -12 0 0z';
   return (
-    <g class="eagles">
+    <g class="birds">
       {[[0, 0, 1], [-70, 38, 0.8], [64, 46, 0.85], [-134, 84, 0.66], [130, 96, 0.7]].map(([x, y, s]) => (
         <path key={x} transform={`translate(${x} ${y}) scale(${s})`} d={bird} />
+      ))}
+    </g>
+  );
+}
+
+/** Falls in three depths; how far a flake has fallen when the picture opens is fixed, like the stars. */
+function Snow({ sky }: { sky: number }) {
+  return (
+    <g class="snow">
+      {[0, 1, 2].map((depth) => (
+        <g key={depth} style={{ animationDuration: `${16 - depth * 4}s`, '--fall': `${sky + PICTURE.height}px` }}>
+          {[-sky - (sky + PICTURE.height), -sky].map((from) => Array.from({ length: 34 }, (_, i) => (
+            <circle key={`${from} ${i}`} cx={(i * 577 + depth * 211) % PICTURE.width} cy={from + ((i * 389 + depth * 97) % (sky + PICTURE.height))} r={2.4 + depth * 1.6} />
+          )))}
+        </g>
       ))}
     </g>
   );
@@ -343,24 +359,34 @@ export interface CityState {
   hot?: readonly number[];
   /** Districts without power. */
   dark?: readonly number[];
-  /** Wind turbines stand still, and why. */
-  eagles?: boolean;
+  /** What was not in the forecast: eagles stop the wind turbines, it snows, or the clouds drift away. */
+  surprise?: 'eagles' | 'frost' | 'clouds';
 }
 
 const MARKS = Object.values(LOOK).sort((a, b) => a.index - b.index).map((l) => l.mark);
 
-/**
- * The whole picture, or one district when `only` is given. `sky` adds room above the
- * roofs for a headline. `id` keeps gradients of two pictures on one page apart.
- */
-export function City({ scene, hot = [], dark = [], eagles = false, only, sky = 0, id = 'city' }: CityState & { only?: number; sky?: number; id?: string }) {
+interface CityProps extends CityState {
+  /** One district instead of the whole picture. */
+  only?: number;
+  /** Room above the roofs for a headline. */
+  sky?: number;
+}
+
+/** A large drawing, and some screens around it change many times per second: it is only made again when it looks different. */
+export function City(props: CityProps) {
+  return useMemo(() => <Drawing {...props} />, [JSON.stringify(props)]);
+}
+
+function Drawing({ scene, hot = [], dark = [], surprise, only, sky = 0 }: CityProps) {
+  // Two pictures on one page must not share their gradients.
+  const id = useId();
   const shown = only === undefined ? [0, 1, 2, 3] : [only];
   const x0 = (only ?? 0) * DISTRICT_WIDTH;
   // One district is a small picture: its skyline and the quay, without the water.
   const box = only === undefined ? [0, -sky, PICTURE.width, PICTURE.height + sky] : [x0, QUAY - SKYLINE, DISTRICT_WIDTH, SKYLINE + 14];
   return (
     <svg
-      class={`city ${scene}${eagles ? ' calm' : ''}`}
+      class={`city ${scene}${surprise ? ` ${surprise}` : ''}`}
       viewBox={box.join(' ')}
       preserveAspectRatio="xMidYMax slice"
       aria-hidden="true"
@@ -418,7 +444,8 @@ export function City({ scene, hot = [], dark = [], eagles = false, only, sky = 0
         );
       })}
       {only === undefined && <Ferry />}
-      {eagles && <Eagles />}
+      {surprise === 'eagles' && <Eagles />}
+      {surprise === 'frost' && <Snow sky={sky} />}
     </svg>
   );
 }

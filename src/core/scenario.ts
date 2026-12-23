@@ -7,7 +7,14 @@ export type Place = 'kadijk' | 'hemweg';
 /** What a player can do with a customer: take less from the grid, or more. */
 export type Action = 'less' | 'more';
 export type Season = 'winter' | 'summer';
-export type DayId = 'winter1' | 'winter2' | 'summer';
+/**
+ * The timeline has a door in it: at 12:00 on the day before, the day-ahead market closes. Each
+ * side of that door is a level of the game. Before it the grid operator calls contracts; after
+ * it only redispatch is left.
+ */
+export type Level = 'ahead' | 'intra';
+/** One round of the game is one day: three with a call, three with a surprise. */
+export type DayId = 'evening' | 'tennet' | 'sunday' | 'eagles' | 'frost' | 'clouds';
 
 /** The four buttons on a phone. Picks are stored as an index in this list. */
 export const MOVES: readonly { place: Place; action: Action }[] = [
@@ -47,31 +54,38 @@ export const placeFor = (season: Season, action: Action): Place => (action === S
 /** Index in MOVES of the button that relieves the cable. */
 export const helpingMove = (season: Season): number => MOVES.findIndex((m) => m.place === 'kadijk' && m.action === SEASONS[season].action);
 
-export type HourWhy = 'tennet' | 'redispatch' | 'contract';
+/** What an hour of delivering is about. In a quiet hour nobody has to do anything: then it is a matter of waiting. */
+export type HourWhy = 'tennet' | 'redispatch' | 'contract' | 'quiet';
 
 export interface DayPlan {
+  level: Level;
   season: Season;
-  /** Part of the contracted MW that the operator calls. */
+  /** Part of the requested MW that the operator calls. Only in the first level. */
   callShare: number;
-  /** Hours to deliver, in order. */
+  /** Hours on the wall during the delivery, in order. */
   hours: readonly { hour: number; why: HourWhy }[];
-  /** Best counter bid of the day, from a district that has no room for it. */
+  /** Best counter bid of the day, from a district that has no room for it. Only in the second level. */
   blocked: { area: Area; mw: number; price: number } | null;
+  /** In reality contracts and redispatch work side by side. This is the day of which the call shows on the same cable. */
+  besides: DayId | null;
 }
 
+const promised = { level: 'ahead', blocked: null, besides: null } as const;
+const traded = { level: 'intra', callShare: 0 } as const;
+
+/** In the order of the game. In the first level you wait for your own hour; in the second you hold together with your partner. */
 export const DAYS: Record<DayId, DayPlan> = {
-  winter1: { season: 'winter', callShare: 0.6, hours: [{ hour: 19, why: 'redispatch' }, { hour: 20, why: 'contract' }], blocked: null },
-  winter2: {
-    season: 'winter',
-    callShare: 0.9,
-    hours: [{ hour: 18, why: 'tennet' }, { hour: 19, why: 'redispatch' }, { hour: 20, why: 'contract' }],
-    blocked: { area: 'noord', mw: 4, price: 145 },
-  },
-  summer: { season: 'summer', callShare: 0.8, hours: [{ hour: 13, why: 'contract' }, { hour: 14, why: 'redispatch' }], blocked: null },
+  evening: { ...promised, season: 'winter', callShare: 0.8, hours: [{ hour: 19, why: 'quiet' }, { hour: 20, why: 'contract' }] },
+  tennet: { ...promised, season: 'winter', callShare: 1, hours: [{ hour: 18, why: 'tennet' }, { hour: 19, why: 'quiet' }, { hour: 20, why: 'contract' }] },
+  sunday: { ...promised, season: 'summer', callShare: 0.8, hours: [{ hour: 12, why: 'quiet' }, { hour: 13, why: 'contract' }] },
+  eagles: { ...traded, season: 'winter', hours: [{ hour: 19, why: 'redispatch' }], blocked: null, besides: 'evening' },
+  frost: { ...traded, season: 'winter', hours: [{ hour: 19, why: 'redispatch' }], blocked: { area: 'noord', mw: 4, price: 145 }, besides: 'evening' },
+  clouds: { ...traded, season: 'summer', hours: [{ hour: 14, why: 'redispatch' }], blocked: null, besides: 'sunday' },
 };
+export const DAY_IDS = Object.keys(DAYS) as DayId[];
 
 /** Overload on the day itself, as a part of the number of companies. */
-export const REDISPATCH_SHARE = 0.45;
+export const REDISPATCH_SHARE = 0.5;
 
 /** Load per hour for a 40 MW cable: winter is the chart of the workshop deck, summer is feed-in. */
 export const PROFILE: Record<Season, { from: number; mw: readonly number[] }> = {

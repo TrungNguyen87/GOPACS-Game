@@ -1,18 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PAIRS } from '../../src/core/customers';
 import {
-  billAtCost, canOrder, closeAuction, closeOrders, openAuction, openOrders, outcomeOf, placeContractBid, placeOrder,
+  billAtCost, closeAuction, closeOrders, openAuction, openOrders, outcomeOf, placeContractBid, placeOrder,
   prepareDay, prepareSeason, readMeters, tanks, ticketsOf, waitingPrice,
 } from '../../src/core/engine';
 import { Random } from '../../src/core/random';
 import { Room } from '../../src/core/room';
-import { DAYS, MIN_COMPANIES, type DayId, type Season } from '../../src/core/scenario';
+import { DAY_IDS, DAYS, MIN_COMPANIES, type DayId, type Season } from '../../src/core/scenario';
 import { contractResult, orderResult, type BidResult } from '../../src/core/score';
 import { MARGIN, type State } from '../../src/core/state';
 
 type Style = 'shy' | 'sensible' | 'greedy';
 const MARGINS: Record<Style, [number, number]> = { shy: [0, 0], sensible: [2, 5], greedy: [10, 15] };
-const DAY_IDS = Object.keys(DAYS) as DayId[];
 
 /** Plays only the market side, without rooms and phones: a thousand games take about a second. */
 function market(players: number, seed: number) {
@@ -27,8 +26,9 @@ function market(players: number, seed: number) {
   const note = (seat: number, r: BidResult | null) => {
     if (r && r.points !== null) points[seat]!.push(r.points);
   };
-  const busy = s.seats.map(() => 0);
-  const days: { day: DayId; ok: boolean; unsolved: number; called: number; bill: number; atCost: number; calls: number; waited: number }[] = [];
+  /** Rounds with something to deliver, per level. */
+  const busy = { ahead: s.seats.map(() => 0), intra: s.seats.map(() => 0) };
+  const days: { day: DayId; ok: boolean; unsolved: number; busy: number; bill: number; atCost: number; mwh: number; waited: number }[] = [];
 
   for (const season of ['winter', 'summer'] as const) {
     prepareSeason(s, season);
@@ -38,24 +38,26 @@ function market(players: number, seed: number) {
     closeAuction(s, season, () => true);
     for (let seat = 0; seat < players; seat++) note(seat, contractResult(s, season, seat));
     for (const day of DAY_IDS.filter((d) => DAYS[d].season === season)) {
+      const { level } = DAYS[day];
       prepareDay(s, day);
-      openOrders(s, day, () => false);
-      for (const seat of order()) {
-        const { less, more } = tanks(s, day);
+      if (level === 'intra') {
+        openOrders(s, day);
         // Like people who watch the two tanks: help the side that is short.
-        const wanted = less <= more ? 'less' : 'more';
-        const action = canOrder(s, day, seat, wanted) ? wanted : wanted === 'less' ? 'more' : 'less';
-        placeOrder(s, day, seat, action, margin(seat), true);
+        for (const seat of order()) {
+          const { less, more } = tanks(s, day);
+          placeOrder(s, day, seat, less <= more ? 'less' : 'more', margin(seat), true);
+        }
+        closeOrders(s, day, () => true);
+        for (let seat = 0; seat < players; seat++) note(seat, orderResult(s, day, seat));
       }
-      closeOrders(s, day, () => true);
-      for (let seat = 0; seat < players; seat++) {
-        note(seat, orderResult(s, day, seat));
-        if (ticketsOf(s, day, seat).length > 0) busy[seat]!++;
-      }
+      const deliver = s.seats.map((_, seat) => ticketsOf(s, day, seat).length > 0);
+      deliver.forEach((d, seat) => (busy[level][seat]! += Number(d)));
       readMeters(s, day, () => true);
       const o = outcomeOf(s, day)!;
-      const state = s.days[day]!;
-      days.push({ day, ok: o.ok, unsolved: o.unsolved, called: state.called.length, bill: o.redispatchBill, atCost: billAtCost(s, day), calls: o.contractBill, waited: waitingPrice(s, day) * o.contractMwh });
+      days.push({
+        day, ok: o.ok, unsolved: o.unsolved, busy: deliver.slice(0, players).filter(Boolean).length / players,
+        bill: o.agreed.bill, atCost: billAtCost(s, day), mwh: o.agreed.mwh, waited: level === 'ahead' ? waitingPrice(s, day) * o.agreed.mwh : 0,
+      });
     }
   }
   return { s, style, points, busy, days, players };
@@ -77,24 +79,35 @@ describe.each([3, 10, 25, 60])('a room with %i players', (n) => {
     expect(by('sensible')).toBeGreaterThan(by('greedy') + 20);
   });
 
-  it('gives nearly everybody who is not greedy something to deliver', () => {
-    const busy = games.flatMap((g) => g.busy.slice(0, n).filter((_, seat) => g.style[seat] !== 'greedy'));
-    expect(busy.filter((b) => b === 0).length / busy.length).toBeLessThan(0.1);
-    for (const g of games) for (const d of g.days) expect(d.called).toBeGreaterThan(0);
+  it('gives most people something to deliver in every round of level 1, and nearly everybody in the end', () => {
+    const part = (day: DayId) => mean(games.flatMap((g) => g.days.filter((d) => d.day === day).map((d) => d.busy)));
+    for (const day of DAY_IDS) expect(part(day)).toBeGreaterThan(0.45);
+    const calm = games.flatMap((g) => g.busy.ahead.slice(0, n).map((x, seat) => x + g.busy.intra[seat]!).filter((_, seat) => g.style[seat] !== 'greedy'));
+    expect(calm.filter((x) => x === 0).length / calm.length).toBeLessThan(0.03);
   });
 
   it('usually finds enough on both sides, but not always', () => {
-    const solved = games.flatMap((g) => g.days).filter((d) => d.unsolved === 0).length / (games.length * 3);
-    expect(solved).toBeGreaterThan(0.85);
+    const traded = games.flatMap((g) => g.days).filter((d) => DAYS[d.day].level === 'intra');
+    expect(traded.filter((d) => d.unsolved === 0).length / traded.length).toBeGreaterThan(0.85);
   });
 
   it('makes waiting for the day itself dearer than the contracts, nearly always', () => {
-    const sum = (g: ReturnType<typeof market>, pick: 'calls' | 'waited') => g.days.reduce((total, d) => total + d[pick], 0);
-    expect(games.filter((g) => sum(g, 'waited') > sum(g, 'calls')).length / games.length).toBeGreaterThan(0.95);
+    const sum = (g: ReturnType<typeof market>, pick: 'bill' | 'waited') => g.days.filter((d) => DAYS[d.day].level === 'ahead').reduce((total, d) => total + d[pick], 0);
+    expect(games.filter((g) => sum(g, 'waited') > sum(g, 'bill')).length / games.length).toBeGreaterThan(0.95);
   });
 
   it('never costs less than what it costs the companies', () => {
     for (const g of games) for (const d of g.days) if (d.unsolved === 0) expect(d.bill).toBeGreaterThanOrEqual(d.atCost);
+  });
+
+  it('costs about as much per MWh as the instructions say', () => {
+    const price = (level: 'ahead' | 'intra', pick: 'bill' | 'atCost') => {
+      const days = games.flatMap((g) => g.days).filter((d) => DAYS[d.day].level === level);
+      return days.reduce((sum, d) => sum + d[pick], 0) / days.reduce((sum, d) => sum + d.mwh, 0);
+    };
+    const between = (x: number, lo: number, hi: number) => expect(lo < x && x < hi, `${x}`).toBe(true);
+    between(price('ahead', 'bill'), 75, 95);
+    between(price('intra', 'bill'), 145, 190);
   });
 });
 
@@ -137,7 +150,7 @@ describe('the best price that a phone shows afterwards', () => {
       for (let seat = 0; seat < n; seat++) {
         for (const season of ['winter', 'summer'] as const) check(contractResult(s, season, seat), true, auctionAgain(s, season, seat));
       }
-      for (const day of DAY_IDS) {
+      for (const day of DAY_IDS.filter((d) => DAYS[d].level === 'intra')) {
         const checkDay = () => {
           for (let seat = 0; seat < n; seat++) {
             const r = orderResult(s, day, seat);

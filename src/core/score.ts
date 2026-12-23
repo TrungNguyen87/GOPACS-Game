@@ -1,11 +1,12 @@
-import { canOrder, contractCost, orderCost, shareOf, ticketsOf } from './engine';
+import { contractCost, orderCost, orderOffers, offerId, outcomeOf, seatOf, shareOf, ticketsOf } from './engine';
+import { fillInOrder, meritOrder } from './market';
 import { QUESTIONS, type QuestionId } from './questions';
-import { DAYS, type Action, type DayId, type Season } from './scenario';
+import { DAYS, type Action, type DayId, type Level, type Season } from './scenario';
 import type { Beat } from './script';
 import { MARGIN, type Player, type State } from './state';
 
 /** Points for good judgement, never for good cards or fast fingers. */
-export const POINTS = { bid: 100, right: 50, tried: 10, deliver: 50 } as const;
+export const POINTS = { bid: 100, right: 50, tried: 10, deliver: 50, guess: 10 } as const;
 
 /**
  * How well a price was judged: the part of the possible profit that this company got.
@@ -31,6 +32,9 @@ export const answerKey = (beat: Beat): string => (beat.kind === 'again' ? `${bea
 
 /** Where the first tap on one of the four buttons is kept. */
 export const tapKey = (beat: string): string => `tap:${beat}`;
+
+/** Who has nothing to deliver says beforehand whether the line will hold: 0 is yes, 1 is no. */
+export const guessKey = (day: DayId): string => `guess:${day}`;
 
 export interface Item {
   got: number;
@@ -76,7 +80,11 @@ export function contractResult(s: State, season: Season, seat: number): BidResul
   return judge(bid?.price ?? null, contractCost(season, seat), state.won.includes(seat), true, state.won.map((x) => state.bids[x]!.price), state.best[seat]);
 }
 
-export type OrderResult = BidResult & { action: Action };
+export type OrderResult = BidResult & {
+  action: Action;
+  /** MW on the other side, if that is what kept this order out and not its own price. */
+  short: number | null;
+};
 
 export function orderResult(s: State, dayId: DayId, seat: number): OrderResult | null {
   const day = s.days[dayId];
@@ -84,14 +92,21 @@ export function orderResult(s: State, dayId: DayId, seat: number): OrderResult |
   const { sells, buys } = day.match;
   const onSide = (action: Action, price: number | null): OrderResult => {
     const fills = action === 'less' ? sells : buys;
-    return { action, ...judge(price, orderCost(DAYS[dayId].season, seat, action), seat in day.best, action === 'less', fills.map((f) => f.price), day.best[seat]) };
+    return { action, short: null, ...judge(price, orderCost(DAYS[dayId].season, seat, action), seat in day.best, action === 'less', fills.map((f) => f.price), day.best[seat]) };
   };
   const order = day.orders[seat];
-  if (order) return onSide(order.action, order.price);
+  if (order) {
+    const result = onSide(order.action, order.price);
+    // With enough orders on the other side this one would have been used: that is nobody's bad judgement.
+    const others = orderOffers(s, dayId);
+    const queue = order.action === 'less' ? meritOrder(others.sells, 'sell') : meritOrder(others.buys.filter((o) => seatOf(o.id) !== null), 'buy');
+    const good = !result.chosen && fillInOrder(queue, day.needMw).some((f) => f.offerId === offerId(seat));
+    return good ? { ...result, short: day.match.mw, points: null } : result;
+  }
   // Who stayed out is shown the better of the chances that were there.
   const chance = (r: OrderResult) => (r.points === null || r.limit === null ? 0 : Math.abs(r.limit - r.own));
-  const missed = (['less', 'more'] as const).filter((a) => canOrder(s, dayId, seat, a)).map((a) => onSide(a, null));
-  return missed.sort((a, b) => chance(b) - chance(a))[0] ?? null;
+  const [less, more] = [onSide('less', null), onSide('more', null)];
+  return chance(less) >= chance(more) ? less : more;
 }
 
 /** Average delivered part over the hours of one day, or null for a day without any. */
@@ -113,10 +128,10 @@ export interface Tally {
 }
 
 /**
- * Adds up what has been revealed so far; `shown` tells whether the result of a beat may
- * be known. Only decisions this player could still take count.
+ * Adds up what has been revealed so far, in the whole game or in one level; `shown` tells
+ * whether the result of a beat may be known. Only decisions this player could still take count.
  */
-export function tallyOf(s: State, script: readonly Beat[], player: Player, shown: (index: number) => boolean): Tally {
+export function tallyOf(s: State, script: readonly Beat[], player: Player, shown: (index: number) => boolean, level: Level | null = null): Tally {
   const tally: Tally = { market: { got: 0, of: 0 }, know: { got: 0, of: 0 }, deliver: { got: 0, of: 0 }, score: 0, items: 0, ofItems: 0 };
   const decidedAt = (id: string) => script.findIndex((b) => b.id === id);
   const add = (item: Item, decided: number, got: number, of: number) => {
@@ -130,7 +145,7 @@ export function tallyOf(s: State, script: readonly Beat[], player: Player, shown
     if (r) add(tally.market, decided, r.points ?? 0, r.points === null ? 0 : POINTS.bid);
   };
   script.forEach((beat, index) => {
-    if (!shown(index)) return;
+    if (!shown(index) || (level && beat.section !== level)) return;
     if (beat.kind === 'award') {
       addBid(contractResult(s, beat.season!, player.seat), decidedAt(`auction:${beat.season}`));
     } else if (beat.kind === 'match') {
@@ -142,6 +157,8 @@ export function tallyOf(s: State, script: readonly Beat[], player: Player, shown
     } else if (beat.kind === 'hold') {
       const share = deliveredShare(s, beat.day!, player.seat);
       if (share !== null) add(tally.deliver, index, POINTS.deliver * share, POINTS.deliver);
+      const guess = s.answers[guessKey(beat.day!)]?.[player.id];
+      if (guess !== undefined) add(tally.know, index, (guess === 0) === outcomeOf(s, beat.day!)?.ok ? POINTS.guess : 0, POINTS.guess);
     }
   });
   const got = tally.market.got + tally.know.got + tally.deliver.got;

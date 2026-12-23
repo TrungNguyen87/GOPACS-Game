@@ -3,10 +3,10 @@ import { CAREFUL } from '../../src/core/bots';
 import { Random } from '../../src/core/random';
 import { MAX_PLAYERS } from '../../src/core/room';
 import { MARGIN } from '../../src/core/state';
-import type { HostView, PlayerView } from '../../src/core/view';
-import { autoplay, goTo, playThrough, World, type Screen } from './world';
+import type { ControlView, PlayerView } from '../../src/core/view';
+import { ALL, autoplay, goTo, playThrough, World, type Screen } from './world';
 
-const names = (host: Screen<HostView>) => host.view!.people.map((p) => p.name);
+const names = (host: Screen<ControlView>) => host.view!.people.map((p) => p.name);
 
 describe('joining', () => {
   it('needs a name, and tidies it', () => {
@@ -33,9 +33,9 @@ describe('joining', () => {
     expect(names(host)).toEqual(['Sam', 'sam 2', 'SAM 3']);
   });
 
-  it('refuses a wrong key for the big screen', () => {
+  it('refuses a wrong key for the control screen', () => {
     const world = new World();
-    const fake = world.open<HostView>();
+    const fake = world.open<ControlView>();
     fake.send({ t: 'host', token: 'guess' });
     expect(fake.refused).toBe('token');
     fake.send({ t: 'next', at: 'lobby/open' });
@@ -98,7 +98,7 @@ describe('latecomers', () => {
     const world = new World();
     const host = world.host();
     world.join('Anna');
-    goTo(world, host, 'call:winter1/shown');
+    goTo(world, host, 'call:evening/shown');
     const before = world.state;
     const late = world.join('Late');
     const after = world.state;
@@ -110,8 +110,10 @@ describe('latecomers', () => {
     // So the phone says where that contract comes from.
     expect(late.view!.tookOver).toBe(true);
     // The bid was not theirs, so it earns no points either.
-    goTo(world, host, 'result:winter1/show');
-    expect(late.view!.tally!.market.of).toBe(100);
+    goTo(world, host, 'result:evening/show');
+    expect(late.view!.tally!.market.of).toBe(0);
+    goTo(world, host, 'done:ahead/show');
+    expect(late.view!.deeds!.of).toBe(1);
   });
 
   it('decide about the bid themselves while there is time for it', () => {
@@ -133,23 +135,25 @@ describe('latecomers', () => {
     expect(late.view!.contract).toMatchObject({ price: null, chosen: false });
   });
 
-  it('order themselves too, and hear which side is short', () => {
+  it('order themselves too, and see which side is short', () => {
     const world = new World();
     const host = world.host();
+    const at = 'order:eagles/open';
     const phones = Array.from({ length: 9 }, (_, i) => world.join(`P${i}`));
-    goTo(world, host, 'order:winter1/open');
-    // The last one is still thinking, otherwise the clock would stop.
-    phones.slice(1).forEach((p) => p.send({ t: 'bid', at: 'order:winter1/open', action: 'less', margin: 0, final: true }));
+    goTo(world, host, at);
+    phones.forEach((p) => p.send({ t: 'bid', at, action: 'less', margin: 0, final: true }));
     // One takes the last computer company, the other one gets a new company.
     for (const name of ['Late', 'Later']) {
       const late = world.join(name);
       const { seat } = world.state.players.at(-1)!;
-      expect(world.state.days.winter1!.orders[seat]).toBeUndefined();
-      expect(late.view!.bid).toMatchObject({ advice: 'more', now: { action: 'more', final: false } });
-      late.send({ t: 'bid', at: 'order:winter1/open', action: 'more', margin: 0, final: true });
+      expect(world.state.days.eagles!.orders[seat]).toBeUndefined();
+      const { book, now } = late.view!.bid!;
+      expect(now).toMatchObject({ action: null, final: false, counts: false });
+      expect(book!.less.mw).toBeGreaterThan(book!.more.mw);
+      late.send({ t: 'bid', at, action: 'more', margin: 0, final: true });
     }
-    goTo(world, host, 'match:winter1/both');
-    expect(world.state.days.winter1!.match!.buys).toHaveLength(2);
+    goTo(world, host, 'match:eagles/both');
+    expect(world.state.days.eagles!.match!.buys).toHaveLength(2);
   });
 
   it('get a new company when no computer is left', () => {
@@ -162,34 +166,15 @@ describe('latecomers', () => {
     // No bid in the auction, so no contract; ordering later works as for everybody.
     expect(late.view!.contract).toBeNull();
     expect(late.view!.tookOver).toBe(false);
-    goTo(world, host, 'order:winter1/open');
-    expect(late.view!.bid).not.toBeNull();
-    // Help belongs to the first time, whenever that is.
-    expect(late.view!.bid!.advice).not.toBeNull();
-    others[0]!.send({ t: 'bid', at: 'order:winter1/open', action: 'less', margin: 0, final: true });
-    late.send({ t: 'bid', at: 'order:winter1/open', action: 'more', margin: 0, final: true });
-    goTo(world, host, 'match:winter1/both');
+    goTo(world, host, 'order:eagles/open');
+    others[0]!.send({ t: 'bid', at: 'order:eagles/open', action: 'less', margin: 0, final: true });
+    late.send({ t: 'bid', at: 'order:eagles/open', action: 'more', margin: 0, final: true });
+    goTo(world, host, 'match:eagles/both');
     expect(late.view!.order).toMatchObject({ action: 'more', chosen: true });
   });
 
-  it('are helped with their first order, also on a later day', () => {
-    const world = new World();
-    const host = world.host();
-    const anna = world.join('Anna');
-    goTo(world, host, 'order:winter1/open');
-    expect(anna.view!.bid!.advice).not.toBeNull();
-    goTo(world, host, 'call:winter2/tennet');
-    const late = world.join('Late');
-    goTo(world, host, 'order:winter2/open');
-    expect(late.view!.bid!.advice).not.toBeNull();
-    // Yesterday's prices mean nothing to somebody who was not there.
-    expect(late.view!.bid!.yesterday).toBeNull();
-    expect(anna.view!.bid!.advice).toBeNull();
-    expect(anna.view!.bid!.yesterday).not.toBeNull();
-  });
-
   it('can come in at any moment and still finish', () => {
-    const world = new World();
+    const world = new World(ALL);
     const host = world.host();
     const random = new Random(1);
     autoplay(world.join('First'), random, CAREFUL);
@@ -227,10 +212,10 @@ describe('coming back after a crash of the server', () => {
     expect(host.view!.endsAt! - world.now).toBeGreaterThan(50_000);
     sign(world.join('Bram'));
     world.pass(5000);
-    expect(host.view!.at).toBe('auction:winter/open');
+    expect(host.view!.over).toBe(false);
     sign(world.join('Cor'));
     world.pass(2500);
-    expect(host.view!.at).toBe('question:cheapest/open');
+    expect(host.view!.over).toBe(true);
   });
 
   it('a phone that stays away only counts until the next step', () => {
@@ -241,8 +226,8 @@ describe('coming back after a crash of the server', () => {
     expect(host.view!.at).toBe('auction:winter/open');
     goTo(world, host, 'question:cheapest/open');
     for (const phone of back) phone.send({ t: 'answer', at: 'question:cheapest/open', pick: 1 });
-    world.pass(2500);
-    expect(host.view!.at).toBe('question:cheapest/shown');
+    world.pass(11_000);
+    expect(host.view!.over).toBe(true);
   });
 });
 
@@ -253,11 +238,11 @@ describe('leaving', () => {
     const [a, b] = [world.join('Anna'), world.join('Bram')];
     goTo(world, host, 'question:early/open');
     a.send({ t: 'answer', at: 'question:early/open', pick: 1 });
-    world.pass(5000);
-    expect(host.view!.at).toBe('question:early/open');
+    world.pass(12_000);
+    expect(host.view!.over).toBe(false);
     b.close();
     world.pass(2500);
-    expect(host.view!.at).toBe('question:early/shown');
+    expect(host.view!.over).toBe(true);
   });
 
   it('phones can come and go all the time without stopping the game', () => {
@@ -300,9 +285,9 @@ describe('leaving', () => {
     const host = world.host();
     const phone = world.join('Anna');
     const other = world.join('Bram');
-    for (const msg of [{ t: 'remove', id: 'p2' }, { t: 'next', at: 'lobby/open' }, { t: 'skip', at: 'lobby/open' }, { t: 'setup', lang: 'nl', parts: { summer: false } }]) phone.send(msg);
+    for (const msg of [{ t: 'remove', id: 'p2' }, { t: 'next', at: 'lobby/open' }, { t: 'jump', at: 'lobby/open', over: 'level' }, { t: 'reclaim' }, { t: 'lend', key: 'k'.repeat(20) }, { t: 'cover', what: 'break' }, { t: 'setup', lang: 'nl', auto: true, parts: { sunday: false } }]) phone.send(msg);
     world.pass(500);
-    expect(host.view).toMatchObject({ at: 'lobby/open', lang: 'en', parts: { summer: true } });
+    expect(host.view).toMatchObject({ at: 'lobby/open', lang: 'en', auto: false, cover: null, lentUntil: null, parts: { sunday: true } });
     expect(other.closed).toBe(false);
     expect(names(host)).toHaveLength(2);
   });

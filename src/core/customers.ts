@@ -36,24 +36,25 @@ const pair = (kadijk: KadijkKind, mw: number, cost: number, hemweg: HemwegKind, 
 });
 
 /**
- * The cards in winter. Each pair holds 4 MW and the two costs add up to 110: whoever has a
+ * The cards in winter. Each pair holds 3 MW and the two costs add up to 110: whoever has a
  * cheap customer on one side has an expensive one on the other. In summer the two costs
- * change places, so that others get their chance in the auction. Simulated games show that
- * the cards then explain only a few percent of the differences in score.
+ * change places, so that others get their chance in the auction. Nobody has more than 2 MW,
+ * so that it takes many people to relieve the cable. Simulated games show that the cards
+ * then explain only a few percent of the differences in score.
  */
 export const PAIRS: readonly Pair[] = [
-  pair('ferry', 2, 40, 'brewery', 2, 70),
-  pair('office', 1, 50, 'buses', 3, 60),
-  pair('icerink', 3, 50, 'pumps', 1, 60),
-  pair('hotel', 2, 60, 'greenhouse', 2, 50),
-  pair('pool', 1, 60, 'coldstore', 3, 50),
-  pair('datacentre', 3, 70, 'terminal', 1, 40),
-  pair('zoo', 2, 70, 'battery', 2, 40),
-  pair('office', 1, 80, 'greenhouse', 3, 30),
-  pair('icerink', 3, 80, 'cocoa', 1, 30),
-  pair('hotel', 2, 90, 'buses', 2, 20),
-  pair('bakery', 1, 90, 'coldstore', 3, 20),
-  pair('bakery', 3, 100, 'battery', 1, 10),
+  pair('ferry', 2, 40, 'brewery', 1, 70),
+  pair('office', 1, 50, 'buses', 2, 60),
+  pair('icerink', 2, 50, 'pumps', 1, 60),
+  pair('hotel', 1, 60, 'greenhouse', 2, 50),
+  pair('pool', 1, 60, 'coldstore', 2, 50),
+  pair('datacentre', 2, 70, 'terminal', 1, 40),
+  pair('zoo', 1, 70, 'battery', 2, 40),
+  pair('office', 1, 80, 'greenhouse', 2, 30),
+  pair('icerink', 2, 80, 'cocoa', 1, 30),
+  pair('hotel', 1, 90, 'buses', 2, 20),
+  pair('bakery', 2, 90, 'coldstore', 1, 20),
+  pair('bakery', 2, 100, 'battery', 1, 10),
 ];
 
 /** Order in which pairs are dealt, chosen so that any first few seats hold a fair mix. */

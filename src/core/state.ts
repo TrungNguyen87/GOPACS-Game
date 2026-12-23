@@ -54,17 +54,17 @@ export interface SeasonState {
   best: BestPrices;
 }
 
+/** A day of the first level has a call, a day of the second one orders; the other half stays empty. */
 export interface DayState {
+  /** Really called: less than what is needed when there are too few contracts. */
   callMw: number;
   called: { seat: number; mw: number }[];
   accepted: number[];
-  /** Overload on the day itself. */
+  /** Too much for the cable: in the hours of the contracts, or by surprise on the day itself. */
   needMw: number;
   orders: BySeat<SeatBid>;
   /** Players who chose not to place an order. */
   out: number[];
-  /** The side the game suggests to players who do this for the first time. */
-  advice: BySeat<Action>;
   match: RedispatchResult | null;
   best: BestPrices;
   links: Link[];
@@ -76,12 +76,33 @@ export interface DayState {
   meter: BySeat<boolean[]> | null;
 }
 
+/** A device with a control screen. */
+export interface ControlKey {
+  /** Public name of the device, for example `host:2`. */
+  id: string;
+  token: string;
+}
+
+/** What the game master can lay over the picture on the big screen. */
+export type Cover = 'join' | 'break';
+
 export interface State {
-  v: 1;
+  v: 2;
   code: string;
-  hostToken: string;
+  /** The first one started the game; it can hand the control to others. */
+  keys: ControlKey[];
+  /** Good for one device, for a short time: it stands on a screen that others may see. */
+  lent: { key: string; until: number } | null;
+  /** Of the big screen. */
   lang: Lang;
   parts: Parts;
+  /** The game goes on by itself; otherwise every step waits for the game master. */
+  auto: boolean;
+  /** May the big screen make sounds? */
+  sound: boolean;
+  cover: Cover | null;
+  /** An earlier step that the big screen shows once more, as a position in the script. */
+  look: number | null;
   openedAt: number;
   /** Position in the script. */
   beat: number;
@@ -90,6 +111,8 @@ export interface State {
   startedAt: number;
   endsAt: number | null;
   pausedLeft: number | null;
+  /** The time for the players is up: phones are locked, and the next step waits for the game master. */
+  over: boolean;
   /** Player per seat; null is a computer company. */
   seats: (string | null)[];
   players: Player[];

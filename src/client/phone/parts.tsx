@@ -1,9 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import type { Customer } from '../../core/customers';
 import type { Ticket } from '../../core/engine';
 import type { ClientMsg } from '../../core/protocol';
-import { helpingMove, MOVES, placeFor, type Action, type Place } from '../../core/scenario';
+import { helpingMove, MOVES, placeFor, type Action, type Place, type Season } from '../../core/scenario';
 import type { PlayerView } from '../../core/view';
 import { LOOK, PLACES } from '../areas';
 import { CompanyTile, Sign } from '../art/icons';
@@ -16,6 +15,10 @@ export interface PanelProps {
   view: PlayerView;
   send: Send;
   serverNow: () => number;
+  /** The season that began since the costs of the customers were shown last: they are different now. */
+  turned: Season | null;
+  /** Opens the explanation of the whole game. */
+  onHelp: () => void;
 }
 
 // ---------------------------------------------------------------- small pieces
@@ -61,30 +64,58 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
 
 // ---------------------------------------------------------------- the two customers
 
-export type CustomerState = keyof Texts['phone']['state'];
+type CustomerState = keyof Texts['phone']['state'];
 
-/** Can this customer still shift? Once a day is all it can do. */
-export function stateOf(view: PlayerView, place: Place): CustomerState {
+/** What has been agreed for this customer. A contract from the first level keeps nobody from taking part in the second. */
+function stateOf(view: PlayerView, place: Place): CustomerState {
   if (!view.season) return 'free';
   const mine = view.tickets.filter((x) => placeFor(view.season!, x.action) === place);
-  if (mine.some((x) => x.why !== 'redispatch')) return 'called';
-  if (mine.length > 0) return mine[0]!.action === 'more' ? 'bought' : 'sold';
+  if (view.section === 'intra') return mine.length === 0 ? 'free' : mine[0]!.action === 'more' ? 'bought' : 'sold';
+  if (mine.length > 0) return 'called';
   if (place !== 'kadijk' || !view.contract?.chosen) return 'free';
   // Before the phones have rung nobody knows whether this contract is needed.
   return view.day && view.kind !== 'call' ? 'idle' : 'promised';
 }
 
-export function CustomerRow({ customer, place, state, children }: { customer: Customer; place: Place; state?: CustomerState; children?: ComponentChildren }) {
+interface CustomerProps {
+  view: PlayerView;
+  place: Place;
+  /** What this customer is going to do, when that has been chosen. */
+  action?: Action;
+  /** Also say what it costs to shift. */
+  costs?: boolean;
+  /** The season has turned: these costs are new. */
+  fresh?: boolean;
+  children?: ComponentChildren;
+}
+
+export function CustomerRow({ view, place, action, costs = false, fresh = false, children }: CustomerProps) {
   const t = useT();
+  const { kind, mw, cost } = view.pair[place];
+  const state = stateOf(view, place);
+  // With the season the two costs of a pair change places.
+  const before = view.pair[place === 'kadijk' ? 'hemweg' : 'kadijk'].cost;
   return (
     <div class="customer-row">
-      <CompanyTile kind={customer.kind} area={place} />
+      <CompanyTile kind={kind} area={place} />
       <div class="customer-name">
-        <b>{t.customer[customer.kind].name}</b>
-        <span>{t.area[place]}, {t.mw(customer.mw)}</span>
-        {state && state !== 'free' && <span class={`state ${state}`}>{t.phone.state[state]}</span>}
+        <b>{t.customer[kind].name}</b>
+        <span>{action ? <strong>{t.mw(mw)} {t.LESS[action]}</strong> : `${t.area[place]}, ${t.mw(mw)}`}</span>
+        {costs && <span class={fresh ? 'fresh' : ''}>{t.phone.bid.costs} {fresh && <s>{t.f.eur(before)}</s>} <strong>{t.f.eur(cost)}</strong></span>}
+        {!costs && state !== 'free' && <span class={`state ${state}`}>{t.phone.state[state]}</span>}
       </div>
       {children}
+    </div>
+  );
+}
+
+/** What it costs now to shift the power use of each customer. */
+export function Costs({ view, turned }: Pick<PanelProps, 'view' | 'turned'>) {
+  const t = useT();
+  return (
+    <div class="costs">
+      {turned && <p>{t.phone.meet.season[turned]}</p>}
+      {PLACES.map((place) => <CustomerRow key={place} view={view} place={place} costs fresh={turned !== null} />)}
     </div>
   );
 }
@@ -109,23 +140,25 @@ export function Customers({ view }: { view: PlayerView }) {
 }
 
 /** Four buttons: two customers, less or more. The same everywhere in the game. */
-export function MoveGrid({ view, selected, busy = [], big = false, onPick }: {
+export function MoveGrid({ view, selected, off = false, big = false, costs = false, turned = null, onPick }: {
   view: PlayerView;
   /** Index in MOVES. */
   selected: number | null;
-  /** Moves that cannot be chosen today. */
-  busy?: readonly number[];
+  /** Nothing can be chosen any more; only what was chosen still stands out. */
+  off?: boolean;
   big?: boolean;
+  costs?: boolean;
+  turned?: Season | null;
   onPick: (move: number) => void;
 }) {
   const t = useT();
   return (
     <div class={`move-grid${big ? ' big' : ''}`}>
       {PLACES.map((place) => (
-        <CustomerRow key={place} customer={view.pair[place]} place={place} state={stateOf(view, place)}>
+        <CustomerRow key={place} view={view} place={place} costs={costs} fresh={turned !== null}>
           <div class="move-buttons" style={{ '--mark': LOOK[place].mark, '--on': LOOK[place].ink }}>
             {MOVES.map((m, i) => m.place === place && (
-              <button key={i} type="button" aria-pressed={selected === i} disabled={busy.includes(i)} onClick={() => onPick(i)} aria-label={`${t.area[place]}: ${t.LESS[m.action]}`}>
+              <button key={i} type="button" aria-pressed={selected === i} disabled={off && selected !== i} onClick={() => off || onPick(i)} aria-label={`${t.area[place]}: ${t.LESS[m.action]}`}>
                 <Sign name={m.action === 'less' ? 'down' : 'up'} />{t.LESS[m.action]}
               </button>
             ))}
@@ -136,26 +169,28 @@ export function MoveGrid({ view, selected, busy = [], big = false, onPick }: {
   );
 }
 
-/** What this button would do, in one sentence, right after it was pressed. */
-export function Effect({ view, move }: { view: PlayerView; move: number }) {
-  const t = useT();
+/** Would this button help now, and why? In the first level only the full cable counts; in the second also the other side. */
+export function effectOf(view: PlayerView, move: number, t: Texts): { good: boolean; text: string } {
   const E = t.phone.moves.effect;
   const { place, action } = MOVES[move]!;
   const helps = MOVES[helpingMove(view.season!)]!.action;
   const order = view.kind === 'order';
-  const facts = view.facts!;
-  const from = facts.cable + (order ? facts.need : facts.call);
+  const { cable, need, call } = view.facts!;
+  const from = cable + (order ? need : call);
   const { mw } = view.pair.kadijk;
-  let good = false;
-  let text: string;
   if (place === 'kadijk') {
-    good = action === helps;
-    text = !good ? E.worse(from, from + mw) : order ? E.solves : E.better(from, from - mw);
-  } else {
-    good = order && action !== helps;
-    text = !order ? E.nothing : good ? E.balances : E.wrongSide[helps];
+    const good = action === helps;
+    return { good, text: !good ? E.worse(from, from + mw) : order ? E.solves : E.better(from, from - mw) };
   }
-  return <p key={move} class={`effect ${good ? 'good' : 'bad'}`}><Sign name={good ? 'yes' : 'no'} />{text}{!good && <> {t.phone.moves.again}</>}</p>;
+  const good = order && action !== helps;
+  return { good, text: !order ? E.nothing : good ? E.balances : E.wrongSide[helps] };
+}
+
+/** What this button would do, in one sentence, right after it was pressed. */
+export function Effect({ view, move }: { view: PlayerView; move: number }) {
+  const t = useT();
+  const { good, text } = effectOf(view, move, t);
+  return <p key={move} class={`effect ${good ? 'good' : 'bad'}`}><Sign name={good ? 'yes' : 'no'} /><span>{text}{!good && ` ${t.phone.moves.again}`}</span></p>;
 }
 
 export const moveOf = (place: Place, action: Action): number => MOVES.findIndex((m) => m.place === place && m.action === action);

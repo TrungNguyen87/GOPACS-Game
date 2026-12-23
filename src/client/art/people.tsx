@@ -14,3 +14,28 @@ export function Figure({ body, skin, hair, talks }: { body: string; skin: string
     </g>
   );
 }
+
+/** Two neighbours. `both` when there is no turn: then they talk at the same time, as people do. */
+export function Talkers({ who }: { who: 'left' | 'right' | 'both' | null }) {
+  const person = (x: number, flip: boolean, body: string, skin: string, hair: string, talks: boolean) => (
+    <g transform={`translate(${x} 0)${flip ? ' scale(-1 1)' : ''}`}><Figure body={body} skin={skin} hair={hair} talks={talks} /></g>
+  );
+  const bubble = (x: number, y: number, flip: boolean) => (
+    <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`}>
+      <g class="bubble">
+        <path d="M-150 40H170a34 34 0 0 1 34 34V174a34 34 0 0 1 -34 34H-60L-132 262L-116 208H-150a34 34 0 0 1 -34 -34V74a34 34 0 0 1 34 -34z" fill="#fff" stroke="#c3cdd5" stroke-width="4" />
+        <path d="M-130 86H150M-130 124H120M-130 162H60" stroke="#c3cdd5" stroke-width="14" stroke-linecap="round" />
+      </g>
+    </g>
+  );
+  const left = who === 'left' || who === 'both';
+  const right = who === 'right' || who === 'both';
+  return (
+    <svg class="talkers" viewBox="0 0 1200 560" aria-hidden="true">
+      {person(250, false, '#145ec1', '#e8b48e', '#4a2c1a', left)}
+      {person(950, true, '#c43c0a', '#a86f4c', '#1d1a1a', right)}
+      {left && bubble(590, who === 'both' ? -34 : 0, false)}
+      {right && bubble(610, who === 'both' ? 190 : 0, true)}
+    </svg>
+  );
+}

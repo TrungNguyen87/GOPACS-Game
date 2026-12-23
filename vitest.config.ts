@@ -8,7 +8,7 @@ const testTimeout = 60_000;
 export default defineConfig({
   test: {
     projects: [
-      { test: { name: 'core', include: ['tests/core/**/*.test.ts'], testTimeout } },
+      { test: { name: 'core', include: ['tests/core/**/*.test.{ts,tsx}'], testTimeout } },
       {
         // Runs inside the real Workers runtime, with real Durable Objects.
         plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' } })],

@@ -1,0 +1,164 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { HOUR_MS } from '../../core/engine';
+import type { ClientMsg } from '../../core/protocol';
+import type { ControlView } from '../../core/view';
+import { Sign } from '../art/icons';
+import { useT } from '../text/lang';
+import { useSecondsLeft } from '../ui/controls';
+import { canLengthen, clockFace, faceOf, isDelivering, minSec, needsTwo, type Face } from './next';
+import { useWords } from './words';
+
+/** Right after a change, a press was meant for the step before: a clicker bounces, and a clock may run out just before it. */
+const SETTLE_MS = 1000;
+/** The second press has to be a decision, not the end of the first one. */
+const SURE_FROM_MS = 400;
+const SURE_UNTIL_MS = 4000;
+const LOST_AFTER_MS = 2000;
+
+/** True once `flag` has been true for `ms`. */
+export function useFor(flag: boolean, ms: number): boolean {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    setLong(false);
+    if (!flag) return;
+    const id = setTimeout(() => setLong(true), ms);
+    return () => clearTimeout(id);
+  }, [flag, ms]);
+  return flag && long;
+}
+
+export interface NextButton {
+  face: Face;
+  press: () => void;
+  /** Just after a change, or while nothing can be done: the button is there but does not listen. */
+  resting: boolean;
+}
+
+export function useNext(view: ControlView, connected: boolean, serverNow: () => number, send: (msg: ClientMsg) => void, nameOf: (at: string) => string): NextButton {
+  const w = useWords();
+  const seconds = useSecondsLeft(view.endsAt, serverNow);
+  const began = useRef({ at: '', time: 0 });
+  const [armedAt, arm] = useState<{ at: string; time: number } | null>(null);
+  const [sentAt, setSent] = useState<string | null>(null);
+  if (began.current.at !== view.at) began.current = { at: view.at, time: Date.now() };
+  const settled = Date.now() - began.current.time >= SETTLE_MS;
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    arm(null);
+    setSent(null);
+    const id = setTimeout(() => redraw((n) => n + 1), SETTLE_MS + 20);
+    return () => clearTimeout(id);
+  }, [view.at]);
+  useEffect(() => {
+    if (!armedAt) return;
+    const id = setTimeout(() => arm(null), SURE_UNTIL_MS);
+    return () => clearTimeout(id);
+  }, [armedAt]);
+  const sent = sentAt === view.at;
+  const lost = useFor(sent, LOST_AFTER_MS);
+  const armed = armedAt?.at === view.at;
+  const face = faceOf(view, { armed, sent: sent ? (lost ? 'lost' : 'now') : null }, connected, seconds, w, nameOf);
+  const press = () => {
+    if (face.tone === 'off' || Date.now() - began.current.time < SETTLE_MS) return;
+    if (needsTwo(view) && !sent) {
+      if (!armed) {
+        arm({ at: view.at, time: Date.now() });
+        return;
+      }
+      if (Date.now() - armedAt!.time < SURE_FROM_MS) return;
+    }
+    arm(null);
+    setSent(view.at);
+    send({ t: 'next', at: view.at });
+  };
+  return { face, press, resting: face.tone === 'off' || !settled };
+}
+
+/** Everything that the game master needs at any moment, always in the same place: the clock, more time, who is ready, and Next. */
+export function Bar({ view, connected, serverNow, send, next }: {
+  view: ControlView;
+  connected: boolean;
+  serverNow: () => number;
+  send: (msg: ClientMsg) => void;
+  next: NextButton;
+}) {
+  const w = useWords();
+  const seconds = useSecondsLeft(endOf(view), serverNow);
+  const since = useSince(view.at);
+  const clock = clockFace(view, seconds, since, w);
+  const { face } = next;
+  // In automatic the game master mostly wants to stop it for a moment, so that key is as large as Next.
+  const holdsBack = view.itself && view.reading && clock.does === 'pause';
+  // Nobody has to do anything: then only the way on matters.
+  const calm = connected && !canLengthen(view) && !isDelivering(view) && (!view.done || view.kind === 'lobby');
+  return (
+    <footer class={`control-bar${holdsBack ? ' auto' : ''}${calm ? ' calm' : ''}`}>
+      <button
+        type="button" class={`ctl-key clock${holdsBack ? ' wait' : ''}${view.pausedLeft !== null ? ' paused' : ''}`} disabled={!clock.does || !connected}
+        aria-label={clock.does === 'resume' ? w.resume : w.pause} onClick={() => clock.does && send({ t: clock.does })}
+      >
+        {clock.does && <Sign name={clock.does === 'resume' ? 'play' : 'pause'} />}
+        <span>
+          {holdsBack ? <b class="words">{w.wait}</b> : clock.seconds !== null && <b class="num">{minSec(clock.seconds)}</b>}
+          <small>{clock.does === 'resume' ? `${clock.label} · ${w.resume}` : clock.label}</small>
+        </span>
+      </button>
+      <button type="button" class="ctl-key longer" disabled={!canLengthen(view) || !connected} onClick={() => send({ t: 'longer' })}>{w.longer}</button>
+      <Status view={view} connected={connected} serverNow={serverNow} />
+      <button type="button" class={`next ${face.tone}`} aria-disabled={next.resting} onClick={next.press}>
+        {face.fills && <Fill view={view} serverNow={serverNow} />}
+        <span><b>{face.big}</b>{face.small && <small>{face.small}</small>}</span>
+        {face.tone !== 'off' && <Sign name="arrow" />}
+      </button>
+    </footer>
+  );
+}
+
+function Status({ view, connected, serverNow }: { view: ControlView; connected: boolean; serverNow: () => number }) {
+  const t = useT();
+  const w = useWords();
+  if (!connected) return <p class="status warning" role="alert"><Sign name="warn" /> {w.lost}</p>;
+  if (isDelivering(view)) {
+    const hour = view.hold!.findLast((h) => h.startsAt <= serverNow()) ?? view.hold![0]!;
+    const above = hour.need - hour.relief;
+    return <p class="status"><b class="num">{t.f.clock(hour.hour)}</b><span>{above > 0 ? w.results.above(above) : w.results.below}</span></p>;
+  }
+  const { done, waiting } = view;
+  if (!done || view.kind === 'lobby') return <p class="status" />;
+  return (
+    <p class="status">
+      <b class="num">{t.frame.ready(done.n, done.of)}</b>
+      <span>{waiting.length === 0 ? w.everybody : waiting.length <= 4 ? w.waiting(waiting) : w.busy(waiting.length)}</span>
+    </p>
+  );
+}
+
+/** When this step is over; during delivery that is the end of the last hour. */
+const endOf = (view: ControlView): number | null => (isDelivering(view) && view.hold ? view.hold.at(-1)!.startsAt + HOUR_MS : view.endsAt);
+
+/** Seconds that this step has been on. */
+function useSince(at: string): number {
+  const start = useRef({ at, time: Date.now() });
+  if (start.current.at !== at) start.current = { at, time: Date.now() };
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => redraw((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return Math.floor((Date.now() - start.current.time) / 1000);
+}
+
+/** How long a clock is, is not sent; the most that was left in this step is good enough. */
+function Fill({ view, serverNow }: { view: ControlView; serverNow: () => number }) {
+  const ends = endOf(view)!;
+  const [, redraw] = useState(0);
+  const most = useRef({ at: '', ms: 1 });
+  useEffect(() => {
+    const id = setInterval(() => redraw((n) => n + 1), 100);
+    return () => clearInterval(id);
+  }, []);
+  const left = Math.max(0, ends - serverNow());
+  if (most.current.at !== view.at) most.current = { at: view.at, ms: 1 };
+  most.current.ms = Math.max(most.current.ms, left);
+  return <i class="fill" style={{ width: `${(1 - left / most.current.ms) * 100}%` }} />;
+}

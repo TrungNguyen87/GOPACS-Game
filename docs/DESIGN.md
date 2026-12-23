@@ -11,13 +11,32 @@ in December 2026.
 3. **Redispatch.** On the day itself every MW here needs its opposite elsewhere. The grid operator pays the difference.
 4. **Meter.** The meter has the last word, every quarter-hour.
 
-The game asks about 1 to 3 on the phones before it starts and again at the end, so the room
-can see what it has learned.
+The game asks about 1 to 3 on the phones before it starts and, in a game of 45 minutes or more, again
+at the end, so the room can see what it has learned.
+
+## Two levels, with a door between them
+
+At 12:00 on the day before delivery the day-ahead market closes. In the game a door slams. That moment decides how a
+full cable can be solved, so it is the border between the two levels.
+
+| | Level 1: Day-ahead | Level 2: Intraday |
+|---|---|---|
+| Time | From the auction, months before, to 12:00 on the day before; then the delivery | From 15:00 on the day before to 45 minutes before delivery; then the delivery |
+| Goal | Keep the cable under its limit | Relieve the cable **and** keep the country in balance |
+| Actions | Bid for a contract, answer the call, hold | Choose LESS or MORE, name a price, hold together with a partner |
+| Consequence | No contract is no call. Whoever has a contract and lets go is not paid, and the cable goes over its limit | An order counts only if there is an opposite. If one side lets go, the cable or the country is in trouble |
+| Who finds the opposite of a MW | The market, because it is still open | The grid operator, who buys it elsewhere and pays the difference |
+
+In reality contracts and redispatch exist side by side, every day. The game shows them one after the other, because
+people can learn one thing at a time. In level 2 the big screen shows the contracts that were called as well, as a part of the
+load that is already solved.
+
+The second goal of level 2 is not told beforehand. The room votes on it first (see below), and the guide for players keeps the
+answer for its last page.
 
 ## The new part: GOPACS Auctions is not a day-ahead energy auction
 
-GOPACS Auctions went live on 13 October 2026. It is easy to misunderstand, so the game
-spends most of its first half on it:
+GOPACS Auctions went live on 13 October 2026. It is easy to misunderstand, so level 1 is about it:
 
 - The auction awards **contracts**, not electricity. A request usually covers several years.
 - The contract is a *capacity steering contract* (CSC, in Dutch *capaciteitssturingscontract*). The
@@ -27,28 +46,63 @@ spends most of its first half on it:
   less, and nobody elsewhere has to do the opposite.
 - The European day-ahead auction for electricity at 12:00 is separate and has not changed.
 
-One question carries this whole difference. The room answers it twice: *“Kadijk must use 5 MW
+One question carries this whole difference. The room answers it in both levels: *“Kadijk must use 5 MW
 less. Must somebody elsewhere use 5 MW more?”* At 06:52 the day before the answer is no. At
 16:00 on the day itself it is yes.
 
 ## The game
 
-| Part | Minutes | What happens | What it teaches |
+| Part | Playing time | What happens | What it teaches |
 |---|---|---|---|
 | Lobby | while people arrive | Scan, a test call, three questions, practise the button | Everybody's phone works |
-| Warm-up | 1½ | Everybody holds a button to push the load under the limit, then lets go | A cable has a limit, and only together you stay under it |
-| Auction | 6 | Two customers each; which button helps? Bid on a flex request | It must fit first, then the price counts |
-| Winter, day 1 | 13 | 06:52 call, 12:00 market closes, 16:00 surprise, redispatch, delivery, meter | Contract against redispatch; the spread |
-| Winter, day 2 | 5 | TenneT calls too; a cheap solution comes from an area that is full as well | Follow the latest message; no new congestion elsewhere |
-| Summer | 7 | Same cable, too much solar power, new auction | The mirror image: now MORE helps |
-| End | 7 and the debrief | Same three questions, explain it to your neighbour, results, talk | Saying it aloud makes it stick |
+| Start | 1½ min | Everybody holds a button to push the load under the limit, then lets go. Two customers each | A cable has a limit, and only together you stay under it |
+| **Level 1** | | | |
+| Auction | 3 min | Which button helps? Bid on a flex request | It must fit first, then the price counts |
+| A winter evening | 2 min | 06:52 call, delivery, meter | The call comes before the market closes, so nobody else has to do anything |
+| TenneT calls too *(extra)* | 2 min | Two calls for one contract | Accept both, follow the latest |
+| A sunny Sunday *(45 min and longer)* | 3 min | Same cable, too much solar power, new auction | The mirror image: now MORE helps |
+| Result of level 1 | ½ min | Up to three stars | |
+| **Level 2** | | | |
+| Sea eagles | 6 min | 12:00 the market closes, 16:00 wind turbines stop, vote, talk, vote again, orders in pairs, delivery | Every MW needs its opposite; the spread |
+| Colder than forecast *(60 min)* | 3 min | A cheap solution comes from an area that is full as well | No new congestion elsewhere |
+| The clouds stay away *(45 min and longer)* | 2½ min | More sun than forecast: redispatch the other way round | Sell and buy change places |
+| Result of level 2 | ½ min | Up to three stars, and what it cost next to level 1 | |
+| **End** | 3 to 4½ min and the talk | The same three questions, explain it to your neighbour, results, talk cards | Saying it aloud makes it stick |
 
-Winter day 2, summer and the questions can be switched off in the lobby. The shortest version is
-about 19 minutes of playing, the longest 29.
+The playing time is the time of the clocks and of reading; talking comes on top. The game master chooses 35, 45 or 60 minutes,
+or picks the rounds. `src/core/script.ts` is this table in code.
 
 Every player looks after **two customers**: one in Kadijk, where the cable is full, and one in
 Hemweg, across town. Both can use less or more. That gives four buttons, and they stay in the
 same place on the phone all game long. Which of them helps depends on the situation.
+
+## Three screens
+
+| Screen | For | What it shows | What it never shows |
+|---|---|---|---|
+| Control screen | The game master | What to say, what the room sees, the right answer, who is busy, what comes next | A name with a score |
+| Big screen | Everybody | The story, the question, the clock, what the room did | A right answer before its time; the name of somebody who did it wrong |
+| Phone | One player | Your two customers, what to do now, your own result | Anything of another player, except the name of your partner |
+
+The server makes a separate view for each of them, so a screen cannot leak what it does not get. The control screen gets the
+view of the big screen as well, and draws the same picture in small. So the game can be led from another room.
+
+The big screen cannot do anything. Whoever has the code can open one. A control screen needs the key that the first
+one got when the game was opened. That one can lend the key to a phone or tablet with a code that works once and for two minutes. Up to five can
+lead at the same time, and the first can take the lead back.
+
+## By hand or automatic
+
+The timeline is a fixed list of steps. A step has a clock for the players, or time to read, or neither.
+
+- **Time for the players** (answering, bidding, ringing, delivering) ends by itself in both cases: at zero, or as soon as everybody is ready.
+- **What comes after it** waits for *Next* by hand, and comes by itself in automatic.
+- **Time to read** exists only in automatic. By hand the game waits.
+- **Some steps always wait** for the game master: the lobby and the talk cards at the end. Nobody can say how long a good conversation takes.
+- **Some steps always follow** each other: a phone that rings, a delivery, and the two turns in *explain it to your neighbour*. There the timing is the scene.
+
+The switch works at any moment. A round or a level can be finished early, and a round can be left out as long as it has not begun. There is no way
+back, because bids and answers have been given. An earlier step can be shown again, and the game stands still meanwhile.
 
 ## What is real
 
@@ -71,9 +125,9 @@ same place on the phone all game long. Which of them helps depends on the situat
 | Workshop slides (2024) | Now | Why it matters in the game |
 |---|---|---|
 | Two products: redispatch and the capacity limitation contract (CLC) | Redispatch is still there. Over time the CSC replaces the CLC: it can ask for less **and** for more | A customer has both buttons |
-| Contracts exist; how you get one is not shown | Public auction since 13 October 2026 | First half of the game |
+| Contracts exist; how you get one is not shown | Public auction since 13 October 2026 | Level 1 |
 | Contract called at 08:00 | 07:00 at the latest | The clock says 06:52 |
-| One grid operator | TenneT may call contracts of the regional operators since 1 November 2026 | Winter, day 2 |
+| One grid operator | TenneT may call contracts of the regional operators since 1 November 2026 | An extra round in level 1 |
 | “> 5 min” before delivery | Redispatch orders can be used until 45 minutes before delivery | The surprise comes at 16:00 for 19:00 |
 | Every hour | Every quarter-hour | The button counts per quarter-hour |
 | The story ends when the deal is made | Verification decides whether you are paid | The meter |
@@ -114,8 +168,13 @@ Here the real rules are not public, or too slow for a workshop. The debrief says
 **Scores.** A price earns up to 100 points: the closer to the best price that would still have
 won, if everybody else had done the same, the more. Asking your costs is safe but earns little; asking
 too much earns nothing. Whoever could not have won anything gets no points and loses none. Insight and
-reliability together count about as much as prices. There are no points for speed, there is no ranking
+reliability together count about as much as prices. Whoever has nothing to deliver predicts whether the line will
+hold, for a few points. There are no points for speed, there is no ranking
 during the game, and the room's result comes before the three names at the end.
+
+**Stars.** The room earns up to three per level. *Enough offers*: every request was filled and no MW was left unsolved.
+*Kept our word*: in every hour at least nine tenths of what was agreed was delivered, on both sides. *Understood why*: more than half
+gave the right answer to the question above, in level 2 after the talk. A star that is missing says why.
 
 **Everything scales with the group.** The cable carries 40 MW for ten companies and grows with
 every ten more. Below ten players the computer adds companies, clearly labelled.
@@ -123,9 +182,9 @@ every ten more. Below ten players the computer adds companies, clearly labelled.
 **Nobody has to bid.** An untouched phone does nothing. A price somebody has set counts when the
 clock stops, even without the last tap. The computer plays only for a phone that has lost its connection.
 
-**The facilitator decides the pace.** Answering, bidding, ringing, the warm-up and the talks in pairs have a
-clock, and that clock can be paused or made longer. Delivering runs by itself. Everything else waits for
-*Next*. A step does not listen to *Next* in its first second, because there is no way back after a double press.
+**The game master decides the pace.** Every clock can be paused or made longer, except during a delivery. *Next* asks
+for a second press when people are still busy, and at the start. A step does not listen to *Next* in its first second,
+because there is no way back after a double press.
 
 **First answers are kept.** A wrong tap immediately shows what it would do, privately, and may be
 corrected. Only the first tap counts for the room's figures, so a discussion starts from what
@@ -150,6 +209,11 @@ To let people compare notes, the terms are these pairs everywhere:
 | redispatch, sell order, buy order | redispatch, verkooporder, kooporder |
 | the difference (spread) | het verschil (spread) |
 | quarter-hour | kwartier |
+| game master, players | spelleider, spelers |
+| control screen, big screen | regiescherm, groot scherm |
+| run sheet, step | draaiboek, stap |
+| by hand, automatic | met de hand, automatisch |
+| Next, Pause | Verder, Pauze |
 | LESS, MORE | MINDER, MEER |
 
 **Privacy.** The game asks for a first name only. A room and everything in it is deleted 24

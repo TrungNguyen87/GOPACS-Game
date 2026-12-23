@@ -7,15 +7,13 @@
 .chart text { font-family: var(--text); font-weight: 500; fill: var(--ink-2); }
 .chart .strong { font-family: var(--display); font-weight: 800; fill: var(--ink); }
 .chart text.on { fill: #fff; }
-.chart .halo { paint-order: stroke; stroke: #fff; stroke-width: 9; stroke-linejoin: round; }
+.chart .halo { paint-order: stroke; stroke: #fff; stroke-width: 14; stroke-linejoin: round; }
 .chart .axis { stroke: #8b96a0; stroke-width: 2; }
 .chart .limit, .chart .need { stroke: var(--ink); stroke-width: 4; stroke-dasharray: 14 9; }
 .chart .load { fill: #c3cdd5; }
 .chart .load.now { fill: #6d8191; }
 .chart .over { fill: var(--over); }
-.chart .removed { fill-opacity: 0.2; stroke-width: 3; }
-.chart .removed.by-contract { fill: var(--contract); stroke: var(--contract); }
-.chart .removed.by-redispatch { fill: var(--redispatch); stroke: var(--redispatch); }
+.chart .called { fill: var(--contract); fill-opacity: 0.2; stroke: var(--contract); stroke-width: 3; }
 /* Dark enough for a weak projector in a bright hall. */
 .chart .bid { fill: #8794a0; }
 .chart .bid.taken.redispatch { fill: var(--redispatch); }
@@ -26,8 +24,5 @@
 .beam .plank { fill: var(--ink); }
 .beam .weight { fill: var(--redispatch); }
 .beam .weight.empty { fill: #fff; stroke: #8b96a0; stroke-width: 3; stroke-dasharray: 9 7; }
-.key { display: flex; gap: 32px; font: 500 28px/1.2 var(--text); color: var(--ink); }
-.key span { display: inline-flex; align-items: center; gap: 12px; }
-.key i { width: 26px; height: 26px; border-radius: 6px; border: 3px solid; }
-.key i.contract { border-color: var(--contract); background: var(--contract-soft); }
-.key i.redispatch { border-color: var(--redispatch); background: var(--redispatch-soft); }
+.key { display: flex; align-items: center; gap: 12px; font: 500 28px/1.2 var(--text); color: var(--ink); }
+.key i { width: 26px; height: 26px; border: 3px solid var(--contract); border-radius: 6px; background: var(--contract-soft); }

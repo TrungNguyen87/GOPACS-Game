@@ -1,13 +1,31 @@
-.demo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem; height: 100dvh; padding: 1.25rem; background: #cfd8de; }
-.demo-big { align-self: center; aspect-ratio: 16 / 9; width: 100%; max-height: 100%; border-radius: 0.75rem; overflow: hidden; box-shadow: 0 0 0 0.45rem #15181d, 0 1.2rem 2.5rem rgb(0 0 0 / 0.3); }
-.demo-phone { align-self: center; height: min(100%, 50rem); aspect-ratio: 9 / 18.5; padding: 0.55rem; border-radius: 2.2rem; background: #15181d; box-shadow: 0 1.2rem 2.5rem rgb(0 0 0 / 0.3); }
-.demo-phone > div { height: 100%; border-radius: 1.7rem; overflow: hidden; background: #fff; }
+/* Three screens on one page: for the room, for the game master, and for one player. */
+.demo {
+  display: grid; height: 100vh; height: 100dvh; gap: 0.6rem 1.25rem; padding: 0.6rem 1.25rem 1rem; background: #cfd8de;
+  grid-template: minmax(0, 1.2fr) minmax(17rem, 1fr) / minmax(0, 1fr) min(27vw, 25rem, 48vh);
+  grid-template-areas: 'big phone' 'control phone';
+}
+.demo > section { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0.35rem; }
+.demo > section > h2 { font-size: 1rem; line-height: 1.2; color: var(--ink-2); }
+.demo > section > div { overflow: hidden; border-radius: 0.75rem; background: #15181d; box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25); }
+.demo > .demo-big { grid-area: big; }
+.demo > .demo-big > div { border: 0.3rem solid #15181d; background: #fff; }
+.demo > .demo-control { grid-area: control; }
+.demo > .demo-phone { grid-area: phone; }
+.demo > .demo-phone > div { align-self: center; width: 100%; height: min(100%, 50rem); border: 0.5rem solid #15181d; border-radius: 2rem; background: #fff; }
 .demo-tabs { display: none; }
 
-/* Not enough room for both: the big screen above, the phone below it. */
-@media (max-width: 62rem) {
-  .demo { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 0; padding: 0; }
-  .demo-big { border-radius: 0; box-shadow: none; }
-  .demo-phone { width: 100%; height: 100%; aspect-ratio: auto; padding: 0; border-radius: 0; background: none; }
-  .demo-phone > div { border-radius: 0; }
+/* No room for three: one at a time. */
+@media (max-width: 62rem), (max-height: 40rem) {
+  .demo { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: 'one' 'tabs'; gap: 0; padding: 0; }
+  .demo > section[class] { grid-area: one; grid-template-rows: minmax(0, 1fr); visibility: hidden; }
+  .demo > section > h2 { display: none; }
+  .demo > section > div, .demo > .demo-big > div, .demo > .demo-phone > div { width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  /* Lying down, as on a wall, also when the phone stands up. */
+  .demo > section.demo-big { background: #15181d; }
+  .demo > section.demo-big > div { align-self: center; height: auto; max-height: 100%; aspect-ratio: 16 / 10; }
+  .show-big > section.demo-big, .show-control > section.demo-control, .show-phone > section.demo-phone { visibility: visible; }
+  .demo-tabs { grid-area: tabs; display: flex; gap: 0.25rem; padding: 0.3rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom)); background: #cfd8de; }
+  .demo-tabs button { position: relative; flex: 1; min-height: 2.75rem; padding: 0.3rem; border: 0; border-radius: 0.6rem; background: none; color: var(--ink-2); font: 700 1rem/1.1 var(--display); }
+  .demo-tabs button[aria-pressed='true'] { background: #fff; color: var(--ink); }
+  .demo-tabs .wanted::after { content: ''; position: absolute; top: 0.3rem; right: 0.5rem; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--contract); }
 }
