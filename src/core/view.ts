@@ -1,7 +1,7 @@
 import { pairOfSeat, type CustomerKind, type Pair } from './customers';
 import {
-  billAtCost, bookOf, cableOf, chartOf, contractBids, contractCost, customerOf, GOOD_ENOUGH, hourStart, orderCost,
-  outcomeOf, ownQuarters, pressCounts, quartersOf, requestOf, seatOf, shareOf, shareSoFar, startsLater, tanks, ticketsOf, waitingPrice,
+  billAtCost, bookOf, byComputer, cableOf, chartOf, contractBids, contractCost, customerOf, GOOD_ENOUGH, hourStart, orderCost,
+  outcomeOf, ownQuarters, pressCounts, quartersOf, requestOf, seatOf, shareOf, shareSoFar, tanks, ticketsOf, waitingPrice,
   type Book, type Chart, type DayOutcome, type Ticket,
 } from './engine';
 import { meritOrder, misfit, type Misfit } from './market';
@@ -627,7 +627,7 @@ function holdHours(s: State, live: Live, dayId: DayId): HoldHour[] {
     need: why === 'quiet' ? 0 : day.needMw, relief: 0, counter: 0, read: { relief: 0, counter: 0 },
   }));
   s.seats.forEach((id, seat) => {
-    const automatic = id === null || !live.online.has(id) || startsLater(s, seat);
+    const automatic = byComputer(s, seat, live.online);
     const since = id === null ? undefined : live.down.get(id);
     const tickets = ticketsOf(s, dayId, seat);
     const mine = tickets.map((t) => t.i);

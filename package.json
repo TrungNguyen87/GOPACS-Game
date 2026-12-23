@@ -1,6 +1,6 @@
 {
   "name": "gopacs-game",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "Multiplayer learning game: solve grid congestion together with GOPACS. A control screen for the game master, a big screen for the room, and everybody plays on their own phone.",
   "type": "module",

@@ -1,6 +1,6 @@
 import {
-  addHeld, closeAuction, closeOrders, holdLength, isComputer, keepHelp, openAuction, openOrders,
-  placeContractBid, placeOrder, prepareDay, prepareSeason, readMeters, ring, startsLater, ticketsOf, HOLD,
+  addHeld, byComputer, closeAuction, closeOrders, holdLength, keepHelp, openAuction, openOrders,
+  placeContractBid, placeOrder, prepareDay, prepareSeason, readMeters, ring, ticketsOf, HOLD,
 } from './engine';
 import { cleanName } from './ids';
 import { LENT_MS, type ClientMsg, type Lang, type Refusal, type Signal } from './protocol';
@@ -167,17 +167,23 @@ export class Room {
     const open = this.stage.seconds !== undefined && !s.over && (s.endsAt === null || s.endsAt - now > 5000);
     // While a step is being explained, or between two votes, its clock still has to start: then nothing is missed.
     const ahead = this.beat.stages.slice(s.stage + 1).some((x) => x.seconds !== undefined);
-    const player: Player = { id: `p${++s.count}`, token, name: unique, seat, since: s.beat === 0 || open || ahead ? s.beat : s.beat + 1, tookOver };
+    const player: Player = { id: `p${++s.count}`, token, name: unique, seat, since: s.beat === 0 || ahead ? s.beat : s.beat + 1, tookOver };
     s.seats[seat] = player.id;
     s.players.push(player);
-    if (open) {
-      // While there is time to bid, a latecomer decides, and not the computer that sat here.
-      const { kind, season, day } = this.beat;
-      if (kind === 'auction') delete s.seasons[season!]!.bids[seat];
-      else if (kind === 'order') delete s.days[day!]!.orders[seat];
-    }
+    if (open) this.takePart(player);
     this.touchAll();
     return player;
+  }
+
+  /** There is time for this step, so a latecomer decides, and not whoever ran this company before. */
+  private takePart(player: Player): void {
+    const { s } = this;
+    const { kind, season, day } = this.beat;
+    player.since = s.beat;
+    const state = kind === 'auction' ? s.seasons[season!]! : kind === 'order' ? s.days[day!]! : null;
+    if (!state) return;
+    delete ('bids' in state ? state.bids : state.orders)[player.seat];
+    state.out = state.out.filter((seat) => seat !== player.seat);
   }
 
   private removePlayer(id: string): void {
@@ -414,7 +420,7 @@ export class Room {
     const { s } = this;
     const { kind, season, day } = this.beat;
     const { id } = this.stage;
-    const absent = (seat: number) => isComputer(s, seat) || !this.online.has(s.seats[seat]!) || startsLater(s, seat);
+    const absent = (seat: number) => byComputer(s, seat, this.online);
     if (kind === 'lobby') while (s.seats.length < MIN_COMPANIES) s.seats.push(null);
     else if (kind === 'auction' && id === 'open') closeAuction(s, season!, absent);
     else if (kind === 'order' && id === 'open') closeOrders(s, day!, absent);
@@ -594,6 +600,8 @@ export class Room {
       s.stopped = true;
     } else s.endsAt = (s.endsAt ?? now) + LONGER_MS;
     s.over = false;
+    // Whoever came in when it was too late, has time after all.
+    for (const player of s.players) if (player.since > s.beat) this.takePart(player);
     s.unhurried = this.asked()?.waiting.length === 0;
     this.touchAll();
   }
@@ -652,6 +660,8 @@ export class Room {
     }
     // Everything else belongs to one moment; a tap that arrives late is ignored.
     if (!('at' in msg) || msg.at !== this.here || s.over) return;
+    // Also in the last seconds: whoever does something takes part.
+    if (player.since > s.beat) this.takePart(player);
     const { kind, season, day } = this.beat;
     const { id } = this.stage;
     if (msg.t === 'answer') this.answer(player, msg.pick, msg.q);

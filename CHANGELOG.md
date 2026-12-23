@@ -2,6 +2,26 @@
 
 What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 
+## 0.2.4 – 23 December 2026
+
+### For the players
+
+- Do you come in when the time is just up, in a full room? Then the computer no longer makes a bid for your new company. Your phone says that you were too late,
+  and it stays silent until you can take part.
+- Do you come in when the time is just up, and does the game master give 20 seconds more? Then you take part after all, and it counts. In the last seconds you
+  also take part as soon as you do something.
+- Have you taken over a company that had already bid? Then your phone says at once that the computer did that.
+
+### Nieuw in het Nederlands
+
+**Voor de spelers**
+
+- Kom je binnen als de tijd net om is, in een volle zaal? Dan doet de computer geen bod meer voor je nieuwe bedrijf. Je telefoon zegt dat je te laat was,
+  en blijft stil tot je mee kunt doen.
+- Kom je binnen als de tijd net om is, en geeft de spelleider 20 seconden extra? Dan doe je alsnog mee, en het telt. In de laatste seconden doe je ook mee
+  zodra je iets doet.
+- Neem je een bedrijf over dat al een bod had? Dan zegt je telefoon meteen dat de computer dat deed.
+
 ## 0.2.3 – 23 December 2026
 
 After a last check of only what was new in version 0.2.2.

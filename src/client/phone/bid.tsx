@@ -125,6 +125,12 @@ function Closed({ view }: { view: PlayerView }) {
   );
 }
 
+/** Whoever took over a company when it was too late to decide, sees what the computer had decided. */
+function Before({ view }: { view: PlayerView }) {
+  const t = useT();
+  return view.late ? <p class="note">{t.phone.before}</p> : null;
+}
+
 /** Which customer does what. */
 export function Offer({ view, action }: { view: PlayerView; action: Action }) {
   const t = useT();
@@ -166,6 +172,7 @@ export function AuctionPanel(props: PanelProps) {
         <p>{promise}</p>
         <p class="yours">{B.yours(t.f.eur(priceOf(view, action, now.margin)))}</p>
         <p>{B.signedS}</p>
+        <Before view={view} />
       </div>
     );
   }
@@ -259,6 +266,7 @@ export function OrderPanel(props: PanelProps) {
         <Price view={view} action={now.action} margin={now.margin} />
         <BookBars view={view} />
         <Standing view={view} />
+        <Before view={view} />
         {!view.over && <><p>{B.placedS}</p><button type="button" class="btn quiet" onClick={() => change(true)}>{B.change}</button></>}
       </div>
     );

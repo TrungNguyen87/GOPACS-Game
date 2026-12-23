@@ -18,7 +18,7 @@ wat nog open staat. De handleidingen voor de spelleider en de spelers staan in [
 
 ## Status
 
-Version 0.2.3, December 2026. The game is complete in both languages. It has not been put online yet, and it has not been played with a
+Version 0.2.4, December 2026. The game is complete in both languages. It has not been put online yet, and it has not been played with a
 real audience. What was tested, and what was not, is in the [README](README.md#what-has-been-tested-and-what-has-not).
 
 ## Decisions, and why
@@ -40,6 +40,7 @@ real audience. What was tested, and what was not, is in the [README](README.md#w
 | No way back, but an earlier step can be shown again | Answers and bids have been given; going back would have to undo them. Showing it once more is what people really want |
 | No points for speed, no ranking during the game, never a worst player | Speed rewards guessing, and a ranking makes the slower half give up |
 | Whoever comes in starts with the step that is on, as long as its clock still has to start or has more than five seconds left | Then they miss nothing that counts. What was decided earlier is not theirs: it gives no points, and the phone says who did it |
+| Later than that they wait for the next step, unless they do something or get more time | Five seconds is too short to think. The computer finishes what it began for a company that they take over, and does nothing for a new one |
 | A score is a percentage of what somebody could have earned | Then it does not matter who came late, or whose customers had nothing to win. It can also go down |
 | The line holds from nine tenths (`GOOD_ENOUGH` in `src/core/engine.ts`) | One slow thumb must not spoil the round for a whole room. Every screen tells it |
 | Three stars per level for the room | The goal of a level is a goal of the group. A missing star says why, and that starts a conversation |
@@ -74,6 +75,9 @@ real audience. What was tested, and what was not, is in the [README](README.md#w
 - Whoever changes what is in `State` (`src/core/state.ts`) raises its number `v` as well. A room from before the update is then deleted at once, instead of breaking halfway a round.
 - A break, the join code and an earlier step can follow each other in any order. `rest` in the state remembers that there is a break, also while the code covers it.
   A press says which of them it is about and whether it goes on or off, because two control screens can be a moment apart. `tests/core/control.test.ts` tries the orders that went wrong.
+- Many faults in the last versions were about people who come in halfway. `addPlayer` and `takePart` in `src/core/room.ts`, and `byComputer` in `src/core/engine.ts`, decide about it.
+  `tests/core/people.test.ts` lets somebody come in at every auction, call, delivery and order round: at the start, in the last seconds, after the end, and with 20 seconds
+  more. It checks that the phone tells one story until the end of the level.
 - Two reasons for no points are two facts: nothing could be earned (`hopeless`), or it was not this player who did it (`late`, `helped`). When they were one, a phone told somebody
   who came in later that there had been nothing to earn.
 - Rules for `.control main` also hit the small copy of the big screen inside it. Styles of the three screens live on one page in the trial, so

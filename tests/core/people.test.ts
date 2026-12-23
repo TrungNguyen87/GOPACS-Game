@@ -3,9 +3,10 @@ import { CAREFUL } from '../../src/core/bots';
 import { Random } from '../../src/core/random';
 import { QUESTIONS } from '../../src/core/questions';
 import { MAX_PLAYERS } from '../../src/core/room';
+import { buildScript } from '../../src/core/script';
 import { MARGIN } from '../../src/core/state';
 import type { ControlView, PlayerView } from '../../src/core/view';
-import { ALL, autoplay, goTo, playThrough, World, type Screen } from './world';
+import { ALL, autoplay, goTo, longer, playThrough, World, type Screen } from './world';
 
 const names = (host: Screen<ControlView>) => host.view!.people.map((p) => p.name);
 
@@ -137,6 +138,21 @@ describe('latecomers', () => {
     expect(late.view!.contract).toMatchObject({ price: null, chosen: false, points: null });
   });
 
+  it('decide for themselves too when the person before them stayed out', () => {
+    for (const at of ['auction:winter/open', 'order:eagles/open']) {
+      const world = new World();
+      const host = world.host();
+      const anna = world.join('Anna');
+      goTo(world, host, at);
+      anna.send({ t: 'out', at });
+      expect(anna.view!.bid!.now.out).toBe(true);
+      host.send({ t: 'remove', id: host.view!.people[0]!.id });
+      expect(world.join('Ben').view!.bid!.now).toMatchObject({ out: false, final: false, counts: false });
+      world.pass(300);
+      expect(host.view!.done).toEqual({ n: 0, of: 1 });
+    }
+  });
+
   it('take part in all of an auction that is still being explained', () => {
     const world = new World();
     const host = world.host();
@@ -152,6 +168,66 @@ describe('latecomers', () => {
     // At the end of the level the auction for the summer has been added, for both of them.
     goTo(world, host, 'done:ahead/show');
     expect([quiet, quick].map((p) => p!.view!.tally!.market.of)).toEqual([100, 200]);
+  });
+
+  it('get nothing from a step that was over, unless they took over a company with a bid', () => {
+    for (const [people, tookOver] of [[20, false], [3, true]] as const) {
+      for (const [at, after, own] of [['auction:winter/open', 'award:winter/show', 'contract'], ['order:eagles/open', 'match:eagles/both', 'order']] as const) {
+        const world = new World(ALL);
+        const host = world.host();
+        for (let i = 0; i < people; i++) autoplay(world.join(`P${i}`), new Random(i), CAREFUL);
+        goTo(world, host, at);
+        world.pass(host.view!.endsAt! - world.now + 500);
+        const late = Array.from({ length: 4 }, (_, i) => world.join(`Late ${i}`));
+        // Even a phone that is gone again: the computer had not begun anything for a new company.
+        late[3]!.close();
+        expect(world.state.players.at(-1)!.tookOver).toBe(tookOver);
+        for (const p of late.slice(0, 3)) expect(p.view!).toMatchObject({ over: true, late: true, bid: { now: { counts: tookOver } } });
+        goTo(world, host, after);
+        for (const p of [...late.slice(0, 3), world.join('Late 3')]) {
+          expect(p.view!).toMatchObject({ late: true, helped: false });
+          expect(p.view![own]!.price !== null).toBe(tookOver);
+          expect(p.view![own]!.points).toBeNull();
+          if (!tookOver) expect([p.view![own]!.chosen, p.view!.tickets, p.view!.partner]).toEqual([false, [], null]);
+        }
+      }
+    }
+  });
+
+  it('take part after all when they get more time', () => {
+    for (const people of [20, 3]) {
+      for (const [at, after, own] of [['auction:winter/open', 'award:winter/show', 'contract'], ['order:eagles/open', 'match:eagles/both', 'order']] as const) {
+        const world = new World(ALL);
+        const host = world.host();
+        for (let i = 0; i < people; i++) autoplay(world.join(`P${i}`), new Random(i), CAREFUL);
+        goTo(world, host, at);
+        world.pass(host.view!.endsAt! - world.now + 500);
+        const [signs, waits] = ['Signs', 'Waits'].map((name) => world.join(name));
+        host.send({ t: 'longer', at, left: 0 });
+        world.pass(300);
+        // From here on nobody has decided for them.
+        for (const p of [signs, waits]) expect(p!.view!).toMatchObject({ over: false, late: false, bid: { now: { counts: false, final: false } } });
+        signs!.send({ t: 'bid', at, action: 'less', margin: 0, final: true });
+        goTo(world, host, after);
+        expect(signs!.view!).toMatchObject({ late: false, helped: false });
+        expect(signs!.view![own]!.price).toBe(signs!.view![own]!.own);
+        expect(signs!.view![own]!.points).not.toBeNull();
+        expect(waits!.view!).toMatchObject({ late: false, helped: false });
+        expect(waits!.view![own]).toMatchObject({ price: null, points: null });
+      }
+    }
+  });
+
+  it('take part in the last seconds when they do something', () => {
+    const world = new World();
+    const host = world.host();
+    for (let i = 0; i < 12; i++) world.join(`P${i}`);
+    goTo(world, host, 'question:cheapest/open');
+    world.pass(host.view!.endsAt! - world.now - 3_000);
+    const [quick, quiet] = ['Quick', 'Quiet'].map((name) => world.join(name));
+    quick!.send({ t: 'answer', at: 'question:cheapest/open', pick: QUESTIONS.cheapest.right });
+    goTo(world, host, 'question:cheapest/shown');
+    expect([quick, quiet].map((p) => p!.view!.ask!.points)).toEqual([50, null]);
   });
 
   it('deliver themselves when they come in just before, and it counts', () => {
@@ -231,6 +307,59 @@ describe('latecomers', () => {
     late.send({ t: 'bid', at: 'order:eagles/open', action: 'more', margin: 0, final: true });
     goTo(world, host, 'match:eagles/both');
     expect(late.view!.order).toMatchObject({ action: 'more', chosen: true });
+  });
+
+  it('hear one story until the end of the level, whatever the moment they come in', () => {
+    const faults: string[] = [];
+    let games = 0;
+    const play = (people: number, at: string, moment: string, wait: number | null, more: boolean) => {
+      const world = new World(ALL);
+      const host = world.host();
+      for (let i = 0; i < people; i++) autoplay(world.join(`P${i}`), new Random(i), CAREFUL);
+      goTo(world, host, at);
+      if (wait !== null) world.pass(host.view!.endsAt! - world.now + wait);
+      const idle = world.join('Idle');
+      if (more) longer(host);
+      const { section } = host.view!;
+      games++;
+      /** What the phone said when the time was up: does a price count for this company? */
+      let said: boolean | null = null;
+      for (let i = 0; i < 60 && host.view!.section === section; i++) {
+        const { kind, stage } = host.view!;
+        const view = idle.view!;
+        const fault = (what: string) => faults.push(`${people} people, joined ${at} ${moment}, at ${view.at}: ${what}`);
+        const outcome = kind === 'award' ? view.contract : kind === 'match' ? view.order : null;
+        if (outcome) {
+          if (said !== null && said !== (outcome.price !== null)) fault(`first said ${said ? 'a price' : 'no price'}, and then the opposite`);
+          if (outcome.price !== null && !view.late) fault('a price that nobody asked');
+          if (stage !== 'relief') said = null;
+        }
+        if (view.helped) fault('says that the phone had no connection');
+        // A new company of somebody who does nothing stays out of everything.
+        if (people === 10 && (outcome?.chosen || view.ringing || view.partner || view.tickets.length > 0)) fault('has something to do without having decided anything');
+        world.pass(host.view!.endsAt === null ? 100 : host.view!.endsAt - world.now + 130);
+        if (host.view!.over && idle.view!.bid) said = idle.view!.bid.now.counts;
+        host.send({ t: 'next', at: view.at });
+        world.pass(130);
+      }
+    };
+    for (const { id, stages } of buildScript(ALL)) {
+      if (!/^(auction|call|hold|order):/.test(id)) continue;
+      for (const { id: stage, seconds } of stages) {
+        const at = `${id}/${stage}`;
+        // Ten people leave no company for the computer, so whoever comes in gets a new one.
+        for (const people of [3, 10]) {
+          play(people, at, 'at the start', null, false);
+          if (seconds === undefined || id.startsWith('hold')) continue;
+          for (const more of [false, true]) {
+            play(people, at, `in the last seconds${more ? ', 20 s more' : ''}`, -3_000, more);
+            play(people, at, `after the end${more ? ', 20 s more' : ''}`, 500, more);
+          }
+        }
+      }
+    }
+    expect(faults).toEqual([]);
+    expect(games).toBeGreaterThan(100);
   });
 
   it('can come in at any moment and still finish', () => {

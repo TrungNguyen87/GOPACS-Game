@@ -398,8 +398,16 @@ export const quartersOf = (day: DayState, seat: number, i: number): boolean[] | 
 export const ownQuarters = (day: DayState, seat: number, i: number): (boolean | null)[] =>
   (quartersOf(day, seat, i) ?? []).map((ok, q) => (ok && (day.held[seat]?.[i * HOLD.quarters + q] ?? 0) < HOLD.enough ? null : ok));
 
-/** Whoever comes in when a step is nearly over, or during a delivery, starts with the next one. Until then the computer finishes what it began. */
-export const startsLater = (s: State, seat: number): boolean => s.players.some((p) => p.seat === seat && p.since > s.beat);
+/**
+ * Does the computer act for this company in the step that is on? For its own, and for a phone that is gone. Whoever comes in when a
+ * step is nearly over, or during a delivery, starts with the next one: until then the computer finishes what it began. For a new
+ * company it had not begun anything, so that one simply stays out.
+ */
+export function byComputer(s: State, seat: number, online: Pick<Set<string>, 'has'>): boolean {
+  const player = s.players.find((p) => p.seat === seat);
+  if (!player) return true;
+  return player.since > s.beat ? player.tookOver : !online.has(player.id);
+}
 
 /** Delivered part of one hour. */
 export const shareOf = (day: DayState, seat: number, i: number): number =>
