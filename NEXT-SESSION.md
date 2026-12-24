@@ -18,7 +18,7 @@ Before you change anything:
 While you work:
 - Keep everything in Dutch and in English, in simple words, and change both at the same time.
 - Look at the screens yourself after a change. tools/README.md says how to check every step on every screen, how to make
-  the pictures of the guides, and how to play complete games.
+  the pictures of the guides and the tutorial video, and how to play complete games.
 - When something is finished: update CHANGELOG.md, MEMORY.md and TODO.md, commit, and push to main.
 - Ask me first before you use something that costs money, such as the Mac computers of GitHub.
 - There is a private trial page: https://claude.ai/artifact/Qh872i9dNa1UohsWPEcy5z

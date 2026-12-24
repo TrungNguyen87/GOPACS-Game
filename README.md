@@ -30,6 +30,7 @@ and prices are invented; [what is real and what is not](docs/DESIGN.md) is writt
 |---|---|---|
 | For the game master | [Read](docs/GAME-MASTER.md) · [PDF](docs/GAME-MASTER.pdf) | [Lees](docs/SPELLEIDER.md) · [Pdf](docs/SPELLEIDER.pdf) |
 | For players | [Read](docs/PLAYERS.md) · [PDF](docs/PLAYERS.pdf) | [Lees](docs/SPELERS.md) · [Pdf](docs/SPELERS.pdf) |
+| Video for both: from the three screens to leading a game | [Watch](docs/video/tutorial-en.mp4) (6½ minutes) | [Kijk](docs/video/tutorial-nl.mp4) (7 minuten) |
 
 The game shows them as well, for example at `/players` and `/game-master`. Players do not have to read anything
 beforehand: their phone tells them what to do. The last page of their guide has the answers.
@@ -206,6 +207,7 @@ prijzen zijn verzonnen; [wat echt is en wat niet](docs/DESIGN.md) staat op een r
 spelers is er een [korte handleiding](docs/SPELERS.md) ([pdf](docs/SPELERS.pdf)), maar vooraf lezen hoeft niet: hun telefoon
 vertelt wat ze moeten doen. Op de laatste pagina ervan staan de antwoorden. Het spel laat de handleidingen ook zelf zien, op
 `/spelleider` en `/spelers`.
+Liever kijken? Er is een [uitlegvideo](docs/video/tutorial-nl.mp4) van zo’n zeven minuten, die niet verklapt waar level 2 om draait.
 
 **Zelf proberen.** Haal eerst het project op: druk op GitHub op **Code** en dan op **Download ZIP**, en pak het uit. Installeer
 [Node.js](https://nodejs.org) 22.19 of nieuwer. Open een terminalvenster in de map van het project en typ dit één keer:

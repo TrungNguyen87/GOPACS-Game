@@ -23,7 +23,7 @@ Wat nog open staat, staat in [TODO.md](TODO.md). De handleidingen voor de spelle
 ## Status
 
 Version 0.3.0, 23 December 2026. The game is complete in both languages, and everything is on the branch `main`. A dress rehearsal with a game master and
-five players passed. On 23 December the game was also put on a temporary Cloudflare account, and the owner saw it work there in a short check. Such a copy
+five players passed. There are step-by-step guides and a tutorial video in both languages; nobody has listened to the video yet. On 23 December the game was also put on a temporary Cloudflare account, and the owner saw it work there in a short check. Such a copy
 is deleted after an hour unless somebody claims it. The game has not been played with a real audience. What was tested, and what was not, is in the
 [README](README.md#what-has-been-tested-and-what-has-not). The next step is a rehearsal by people: see [TODO.md](TODO.md).
 
@@ -37,6 +37,7 @@ There is a private trial page, where the three screens play side by side without
 | The border between the two levels is 12:00 on the day before, when the day-ahead market closes | That moment decides everything. Before it, the market itself finds the opposite of every MW. After it, the grid operator has to buy the opposite elsewhere |
 | Level 1 is contracts from GOPACS Auctions, level 2 is redispatch | In reality both exist side by side. The game shows them one after the other, because players can learn one thing at a time. The guide says so |
 | The second goal of level 2 (balance) is not told beforehand | The room votes on it first. A goal that people find by themselves sticks. So the word *balance* is in no text for players before that vote |
+| The tutorial video may be seen before a game | So it never shows the second goal of level 2. It skips the screens that do, and covers the lines of the phone that would |
 | The control screen has everything, the big screen has no buttons | The game master must be able to lead with their back to the wall. One place to press is easier than two |
 | The control screen shows a small copy of the big screen, made from the same data | It is not a video of the window. So it also works when the big screen is on another computer |
 | Three things on the control screen: say, watch, and answers to questions | A longer script is not read during a game. Once the game has started, every step fits on one screen without scrolling on a laptop |
@@ -79,6 +80,8 @@ There is a private trial page, where the three screens play side by side without
 - `npm run crowd -- http://localhost:8787 CODE 30` lets thirty players join a running game.
 - `node tools/games/rehearsal.cjs`, with `npm run dev`, is a dress rehearsal: a game master and five players in windows of their own, with a latecomer,
   a lost connection, a silent Wi-Fi drop and a page that loads again.
+- `node tools/video/make.cjs` makes the tutorial video again, from the real game. The video is a recording: after a change in a screen or a text that is
+  in it, it shows the old game. Make it again, and look at the pictures, because the rule about level 2 holds there too. How: the top of the file.
 - **Try it on your own** on the first page shows all three screens together. This is the quickest way to see a change.
 - [tools/README.md](tools/README.md): does every step fit on every screen, photos of any step, the pictures of the guides, and complete games over the network.
 

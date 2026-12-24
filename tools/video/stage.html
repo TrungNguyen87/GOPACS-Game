@@ -1,0 +1,182 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tutorial</title>
+<!--
+  What the video films: the real screens of the game in frames, with captions, labels, title cards and a finger on top.
+  make.cjs serves this page from the address of the game, and tells it what to show.
+-->
+<style>
+  @font-face { font-family: Barlow; font-weight: 500; src: url(/__tutorial__/barlow-500.woff2) format('woff2'); }
+  @font-face { font-family: Barlow; font-weight: 700; src: url(/__tutorial__/barlow-700.woff2) format('woff2'); }
+  @font-face { font-family: Barlow; font-weight: 800; src: url(/__tutorial__/barlow-800.woff2) format('woff2'); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1920px; height: 1080px; overflow: hidden; color: #fff; font-family: Barlow, sans-serif;
+    background: radial-gradient(1400px 900px at 70% 0%, #2a2f55, #14161f 70%);
+  }
+
+  .slot { position: absolute; transition: left .6s ease, top .6s ease, opacity .4s ease; }
+  .slot.off { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+  .slot .label {
+    position: absolute; left: 0; bottom: 100%; margin-bottom: 22px; font-weight: 700; font-size: 28px; letter-spacing: .02em;
+    color: #cfd4ea; white-space: nowrap;
+  }
+  .slot .screen { position: relative; overflow: hidden; background: #fff; transition: width .6s ease, height .6s ease; }
+  .slot iframe { border: 0; display: block; transform-origin: 0 0; transition: transform .6s ease; }
+  .slot.phone .frame { position: absolute; left: -14px; top: -14px; padding: 14px; background: #05060a; border-radius: 54px; box-shadow: 0 30px 70px #0009, inset 0 0 0 2px #3a3f55; }
+  .slot.phone .screen { border-radius: 40px; }
+  .slot.phone .label { margin-bottom: 30px; }
+  .slot.wall .frame, .slot.control .frame { position: absolute; left: -6px; top: -6px; padding: 6px; background: #05060a; border-radius: 14px; box-shadow: 0 30px 70px #0009; }
+  .slot.wall .screen, .slot.control .screen { border-radius: 8px; }
+
+  #chip {
+    position: absolute; right: 40px; top: 20px; font-weight: 700; font-size: 28px; color: #14161f; background: #ffd66b;
+    border-radius: 999px; padding: 6px 24px 8px; z-index: 5;
+  }
+  #chip:empty { display: none; }
+
+  #caption {
+    position: absolute; display: flex; align-items: center; justify-content: center; text-align: center;
+    font-weight: 700; line-height: 1.22; text-wrap: balance; z-index: 5;
+  }
+  #caption span { display: block; text-shadow: 0 2px 8px #000a; text-wrap: balance; }
+  /* Under a title card the caption has a place of its own. */
+  #caption.over-title { left: 160px !important; top: 870px !important; width: 1600px !important; height: 160px !important; font-size: 40px !important; font-weight: 500; color: #cfd4ea; z-index: 25; }
+
+  #glow {
+    position: absolute; border: 7px solid #ffd66b; border-radius: 18px; box-shadow: 0 0 0 6px #14161f88, 0 0 40px 10px #ffd66b99;
+    pointer-events: none; z-index: 6; opacity: 0; transition: opacity .25s ease, left .3s, top .3s, width .3s, height .3s;
+  }
+  #glow.on { opacity: 1; animation: glow 1.4s ease-in-out infinite; }
+  @keyframes glow { 50% { box-shadow: 0 0 0 6px #14161f88, 0 0 62px 18px #ffd66bcc; } }
+
+  #finger {
+    position: absolute; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; z-index: 8; pointer-events: none;
+    background: #ffd66b73; border: 5px solid #fff; box-shadow: 0 6px 24px #0008, 0 0 0 3px #14161f66; opacity: 0;
+    transform: scale(1.35); transition: opacity .18s ease, transform .18s ease, left .35s ease, top .35s ease;
+  }
+  #finger.near { opacity: 1; transform: scale(1); }
+  #finger.down { transform: scale(.82); background: #ffc21f99; }
+  #finger.down::after {
+    content: ''; position: absolute; inset: -14px; border-radius: 50%; border: 4px solid #ffd66b; animation: ring 1s ease-out infinite;
+  }
+  @keyframes ring { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+
+  #pointer { position: absolute; width: 46px; height: 62px; z-index: 8; pointer-events: none; opacity: 0; transition: opacity .2s, left .65s ease, top .65s ease; filter: drop-shadow(0 4px 8px #000a); }
+  #pointer.on { opacity: 1; }
+  .ripple { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 6px solid #ffd66b; z-index: 7; pointer-events: none; animation: ripple .6s ease-out forwards; }
+  @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+  #key {
+    position: absolute; right: 60px; bottom: 170px; min-width: 120px; padding: 14px 30px 20px; text-align: center; z-index: 8;
+    font-weight: 800; font-size: 54px; color: #14161f; background: #fff; border-radius: 18px; border-bottom: 10px solid #b9bfd6;
+    box-shadow: 0 16px 40px #000a; opacity: 0; transform: translateY(20px); transition: opacity .2s, transform .2s;
+  }
+  #key.on { opacity: 1; transform: none; }
+
+  #title {
+    pointer-events: none; position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(1200px 800px at 50% 30%, #3b3f73, #14161f 75%); opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s .45s;
+  }
+  #title.on { opacity: 1; visibility: visible; transition: opacity .45s ease; }
+  #title .num { font-weight: 800; font-size: 40px; color: #14161f; background: #ffd66b; border-radius: 999px; padding: 8px 34px 12px; margin-bottom: 40px; }
+  #title .num:empty { display: none; }
+  #title h1 { font-weight: 800; font-size: 112px; line-height: 1.05; max-width: 1600px; text-wrap: balance; }
+  #title p { font-weight: 500; font-size: 46px; color: #cfd4ea; margin-top: 30px; max-width: 1500px; text-wrap: balance; }
+  #title p:empty { display: none; }
+</style>
+
+<div class="slot wall off" id="wall"><div class="label"></div><div class="frame"><div class="screen"><iframe name="wall" title="wall"></iframe></div></div></div>
+<div class="slot control off" id="control"><div class="label"></div><div class="frame"><div class="screen"><iframe name="control" title="control"></iframe></div></div></div>
+<div class="slot phone off" id="phone"><div class="label"></div><div class="frame"><div class="screen"><iframe name="phone" title="phone"></iframe></div></div></div>
+<div id="chip"></div>
+<div id="caption"><span></span></div>
+<div id="glow"></div>
+<div id="finger"></div>
+<svg id="pointer" viewBox="0 0 23 31"><path d="M1 1v23l6-5 4 11 5-2-4-10h8z" fill="#fff" stroke="#14161f" stroke-width="1.8" stroke-linejoin="round" /></svg>
+<div id="key"></div>
+<div id="title"><div class="num"></div><h1></h1><p></p></div>
+
+<script>
+  const BASE = { phone: [360, 740], wall: [1920, 1080], control: [1366, 768] };
+  const $ = (s) => document.querySelector(s);
+  const el = (name) => document.getElementById(name);
+
+  window.stage = {
+    /** Where each screen stands: the top left of its picture, and how wide it is. A screen that is left out is hidden. */
+    layout(spec) {
+      for (const name of Object.keys(BASE)) {
+        const slot = el(name);
+        const place = spec[name];
+        slot.classList.toggle('off', !place);
+        if (!place) continue;
+        const [w, h] = BASE[name];
+        const scale = place.w / w;
+        Object.assign(slot.style, { left: `${place.x}px`, top: `${place.y}px`, zIndex: place.z ?? 1 });
+        Object.assign(slot.querySelector('.screen').style, { width: `${w * scale}px`, height: `${h * scale}px` });
+        const frame = slot.querySelector('iframe');
+        Object.assign(frame.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${scale})` });
+        slot.querySelector('.label').textContent = place.label ?? '';
+      }
+      const c = spec.caption;
+      if (c) Object.assign(el('caption').style, { left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px`, fontSize: `${c.size}px` });
+    },
+    load(name, url) {
+      el(name).querySelector('iframe').src = url;
+    },
+    caption(text) {
+      $('#caption span').textContent = text;
+    },
+    chip(text) {
+      el('chip').textContent = text;
+    },
+    title(card) {
+      const box = el('title');
+      if (card) {
+        box.querySelector('.num').textContent = card.num ?? '';
+        box.querySelector('h1').textContent = card.title;
+        box.querySelector('p').textContent = card.sub ?? '';
+      }
+      box.classList.toggle('on', !!card);
+      el('caption').classList.toggle('over-title', !!card);
+    },
+    glow(r) {
+      const g = el('glow');
+      if (r) {
+        // From one place to the next it moves; when it was off, it appears on the spot.
+        g.style.transition = g.classList.contains('on') ? '' : 'opacity .25s ease';
+        Object.assign(g.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px` });
+        g.getBoundingClientRect();
+      }
+      g.classList.toggle('on', !!r);
+    },
+    finger(x, y, state) {
+      const f = el('finger');
+      if (x !== null) {
+        f.style.transition = f.classList.contains('near') ? '' : 'opacity .18s ease, transform .18s ease';
+        Object.assign(f.style, { left: `${x}px`, top: `${y}px` });
+        f.getBoundingClientRect();
+      }
+      f.classList.toggle('near', state !== 'gone');
+      f.classList.toggle('down', state === 'down');
+    },
+    pointer(x, y, show = true) {
+      const p = el('pointer');
+      p.classList.toggle('on', show);
+      if (x !== null) Object.assign(p.style, { left: `${x - 2}px`, top: `${y - 2}px` });
+    },
+    ripple(x, y) {
+      const r = document.createElement('div');
+      r.className = 'ripple';
+      Object.assign(r.style, { left: `${x}px`, top: `${y}px` });
+      document.body.append(r);
+      setTimeout(() => r.remove(), 700);
+    },
+    key(label) {
+      const k = el('key');
+      if (label) k.textContent = label;
+      k.classList.toggle('on', !!label);
+    },
+  };
+</script>

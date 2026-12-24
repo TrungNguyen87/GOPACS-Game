@@ -11,6 +11,8 @@ What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 - The guides now go step by step. For players: the parts you play, what each customer can do and what that costs, and every step with what you do and what happens then.
   For the game master: your role, every step with its goal, what to say and press, and what happens if somebody is not ready.
 - The guide for players now has six pages. Hand out pages 1 to 5 before the game: page 6 gives away the answers.
+- New is a tutorial video, in [English](docs/video/tutorial-en.mp4) and in [Dutch](docs/video/tutorial-nl.mp4), made from the real game: from the three screens to
+  leading a game. It does not give away what level 2 is about, so players may see it before a game. After a change on a screen, [tools](tools/README.md) makes it again.
 
 ### Nieuw in het Nederlands
 
@@ -21,6 +23,8 @@ What changed in the game, newest first. *Nederlands: zie onder elke versie.*
 - De handleidingen gaan nu stap voor stap. Voor spelers: je rollen, wat elke klant kan en wat dat kost, en elke stap met wat je doet en wat er dan gebeurt.
   Voor de spelleider: jouw rol, elke stap met het doel, wat je zegt en drukt, en wat er gebeurt als iemand niet klaar is.
 - De handleiding voor spelers heeft nu zes pagina’s. Deel voor het spel pagina 1 tot en met 5 uit: pagina 6 verraadt de antwoorden.
+- Nieuw is een uitlegvideo, in het [Nederlands](docs/video/tutorial-nl.mp4) en in het [Engels](docs/video/tutorial-en.mp4), gemaakt van het echte spel: van de drie
+  schermen tot een spel leiden. Hij verklapt niet waar level 2 om draait, dus spelers mogen hem vooraf zien. Na een verandering op een scherm maakt [tools](tools/README.md) hem opnieuw.
 
 ## 0.2.4 – 23 December 2026
 

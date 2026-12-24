@@ -19,6 +19,7 @@ npm install --no-save playwright && npx playwright install chromium
 | How long does an automatic game take? | `npm run dev`, and in a second window `node tools/games/automatic.cjs 45 100` | as long as the game: 24 minutes |
 | Does a whole game go well for a game master and five players, also when phones drop out? | `npm run dev`, and in a second window `node tools/games/rehearsal.cjs` | 5½ minutes |
 | Does anything break when people do anything at any moment? | `GAMES=400 npx vitest run tests/core/chaos.test.tsx --project core` | 2 minutes |
+| Is the tutorial video still true to the game? Make it again in both languages. It needs a voice as well: see the top of `tools/video/make.cjs`, and `narration.cjs` for the words. | `npm run dev` in a copy of the project, and here `node tools/video/make.cjs` | 20 minutes |
 
 Everything that they make goes to `tools/out`. Git ignores that folder. What you can add to a command is explained at the top of each file.
 

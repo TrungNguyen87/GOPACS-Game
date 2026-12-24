@@ -20,12 +20,13 @@ volgende sessie het spel aanpassen aan wat je hebt gezien.*
   - how long the steps really take. All minutes in the guides are estimates;
   - how often the line holds. Simulated players are better at it than people;
   - where people ask *what do I have to do?* That is where a text has to change.
+- [ ] **Watch both tutorial videos with the sound on.** Nobody has listened to them yet. Listen above all to how the voice says names and terms, such
+  as GOPACS, Kadijk, day-ahead and *regiescherm*. The words are in `tools/video/narration.cjs`.
 - [ ] **Ask somebody from a grid operator to read the texts**: the guides, *What is real and what is not*, and [docs/DESIGN.md](docs/DESIGN.md).
 - [ ] **Let somebody with a screen reader play along** on the phone.
 
 ## For a next session
 
-- [ ] **A tutorial video**, from simple to complex (asked on 23 December). The step-by-step guides per role and level are done.
 - [ ] **Say on the phone that the computer held for you** (found by the dress rehearsal; your choice). Did the connection drop during a delivery? Then the
   phone says *Everything delivered*, and not that the computer held some of the quarter-hours. That note only appears when none of the delivery was the
   player's own (`src/core/view.ts`).
